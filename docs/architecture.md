@@ -211,23 +211,40 @@ The status labels used in xlsx/csv are: To apply, Applied, Viewed, Shortlisted, 
 - answers screening questions only from facts that are not `ai_inferred`, and leaves anything unknown blank for the user.
 
 **Layer 2 – tool permissions.** Agents get minimal `tools:` lists. The apply skills use only the `jobpilot-browser` tools.
+- No agent has both `Bash` and `WebFetch`/`WebSearch`. `job-market-researcher` has no shell (Read, WebSearch, WebFetch); it only *proposes* `job feed`/`job add`, and the orchestrator passes it the saved jobs.
+- `tools:` cannot scope Bash to patterns such as `Bash(python:*)` (only plain names, `Agent` and MCP names are documented), so the agents that keep Bash are limited by instruction to read-only CLI verbs. No agent lists `Agent`, so none can start other agents.
+- Web-reading agents (researcher, company analyst, outreach specialist, interview coach) keep `Read` because they use plugin references (rubrics, interview guides, outreach rules); their instructions forbid reading outside `${CLAUDE_PLUGIN_ROOT}` and the workspace files they were given, and putting file contents into a URL or query.
+- Skill `allowed-tools` only pre-approves tools (it does not restrict them), so the apply skills do not set it.
+- **Proposed writes.** `envelope validate` accepts only `job add|feed|note|assess|scam|dedup`, `app add|update`, `contact add|log-outreach|update-outreach`, `interview add|note`, `offer add`, `resume add` and `profile set-fact --provenance ai_inferred|resume_extracted`. Commands are split with `shlex.split(posix=True)`, must parse with the real CLI parser, and may not contain shell or special characters (`;` `&` `|` a backtick `$` `<` `>` `(` `)` `{` `}` `@` `%` `^` `!` `*` `?` `~` `#`, a backslash, control characters, Unicode line separators), `--approval user`, `--workspace` or `--help`. The orchestrator runs each approved proposal as one CLI invocation with the arguments exactly as validated.
+- **Claimed approvals.** `audit log --approval user` adds `details.claimed=true` and is stored as approval `user` only when the actor is `user`; otherwise it is stored as `none`.
 
-**Layer 3 – hooks.** `hooks/hooks.json` runs `node "${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs" guard` (exec form, no shell; the runner picks `JOBPILOT_PYTHON`, `py -3`, `python3` or `python`) as a PreToolUse hook with matcher `mcp__.*jobpilot-browser.*`. The guard reads the tool call JSON from stdin and decides:
+**Layer 3 – hooks.** `hooks/hooks.json` runs `node "${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs" guard` (exec form, no shell) as a PreToolUse hook with two matchers: `mcp__.*([Bb]rowser|[Cc]hrome|[Pp]laywright|[Pp]uppeteer).*` (jobpilot-browser and other browser MCPs) and a mail-send matcher for tools ending in `send_message`, `send_email`, `send_draft`, `send_gmail_message`, `reply`, `reply_all` or `forward` on Gmail / Google Workspace servers or claude.ai connectors (UUID-named servers). The runner picks `JOBPILOT_PYTHON`, `py -3`, `python3` or `python`, runs it with `-E -s` from the plugin root (not the project folder) with `NoDefaultCurrentDirectoryInExePath=1`, and gives each candidate 8 s. The hook has `onFailure: "block"` (Claude Code 2.1.295+).
+
+The guard matches the tool name after the last `__`, minus a `browser_` or `puppeteer_` prefix, so the same rules apply to every server. Labels are normalised first: NFKC, Unicode `Cf`/`Cc` and zero-width characters removed, whitespace collapsed, casefolded, accents removed.
 
 | Tool | Decision |
 |---|---|
-| `browser_snapshot`, `browser_take_screenshot`, `browser_navigate`, `browser_navigate_back`, `browser_wait_for`, `browser_tabs`, `browser_console_messages`, `browser_network_requests` | allow |
-| `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_hover` | allow, audited |
-| `browser_click` | **ask** if the element/ref description matches `/(submit|apply|send|confirm|finish|done|next|continue|proceed|save|review|upload|pay|buy|accept|agree)/i` or is empty; otherwise allow, audited |
-| `browser_press_key` | **ask** for `Enter` and any key combo; allow Tab/arrows |
-| `browser_file_upload`, `browser_drag`, `browser_handle_dialog` | **ask** |
-| `browser_run_code_unsafe`, `browser_evaluate` | **ask**, with reason "runs arbitrary code in the page" (the extension sync uses this, so the user approves once) |
+| snapshots, screenshots, page text, `navigate_back`, `wait_for`, tabs, console and network listings | allow |
+| `navigate`, `navigate_page`, `new_page` | **ask** for a non-`http(s)` URL (except `about:blank`), a path/query/fragment matching the submit words, or a query string over 200 characters; otherwise allow, audited (scheme, host and path only) |
+| `type`, `fill`, `type_text` | **ask** if the field matches `password\|passcode\|otp\|one-time\|pin\|cvv\|cvc\|card number\|ssn\|aadhaar\|pan` ("credential or ID field: the user must type this"), if `submit` is truthy, or if the text contains `\r` or `\n`; otherwise allow, audited |
+| `fill_form` | **ask** if any field is a credential field, a `checkbox` or `radio`, unnamed, has hidden characters, or its name/type matches the submit words or consent words (`agree`, `accept`, `terms`, `consent`, `share my profile`, `subscribe`); otherwise allow, audited |
+| `select_option`, `select`, `form_input` | **ask** if the element description is missing or unreadable, or a credential field; otherwise allow, audited |
+| `hover` | allow, audited |
+| `click` | **ask** if the label is empty, only a ref/target/selector/uid, contains hidden characters, has no ASCII letters, mixes Latin with other-script letters, or matches the submit words; otherwise allow, audited |
+| `press_key` | **ask** for `Enter` and any key combo; allow Tab/arrows |
+| `computer` (Claude in Chrome) | allow screenshot/zoom/wait/scroll; key and type use the rules above; **ask** for clicks and other actions |
+| `file_upload`, `upload_file`, `upload_image`, `drag`, `drop`, `handle_dialog` | **ask** |
+| `run_code_unsafe`, `evaluate`, `evaluate_script`, `javascript_tool` | **ask**, with reason "runs arbitrary code in the page" (the extension sync uses this, so the user approves once) |
+| Gmail / Google Workspace `send_message`, `send_email`, `send_draft`, `reply`, `reply_all`, `forward` | **ask** |
 | anything else | ask |
 
-- "Ask" returns `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"JobPilot: <why>"}}`, so Claude Code shows a real permission prompt to the human.
-- The guard never blocks silently. It fails closed: on a parse error it returns ask.
+Submit words: submit, apply, send, confirm, finish, done, next, continue, proceed, save, review, upload, pay, buy, accept, agree, register, sign up/signup, enrol/enroll, complete, place order, request, publish, share, interested, I'm interested, verify, withdraw, connect, invite, message, follow, easy apply, quick apply, 1-click/one click, plus the whole words post, yes, ok, okay, and common German, French and Spanish labels (bewerben, absenden, einreichen, bestätigen, weiter, postuler, envoyer, soumettre, valider, enviar, postular, solicitar, aplicar, candidatar, inscri-).
+
+- "Ask" returns `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"JobPilot: <why>"}}`, so Claude Code shows a real permission prompt to the human. "Allow" prints `{}` (no decision; normal permissions apply).
+- The guard never blocks silently. It fails closed: on a parse error it returns ask, and the runner returns ask when the guard's output is not a JSON object, when no Python works, or on any runner exception.
 - `JOBPILOT_GUARD=off` disables it, and it prints a warning every time.
-- A PostToolUse hook appends an audit event for browser tools.
+- A PostToolUse hook (same matchers) appends an audit event for non-read-only browser actions, navigation (host and path, no query) and mail sends (no body).
+- The jobpilot-browser config sets `allowUnrestrictedFileAccess: false` (Playwright MCP's default made explicit: no `file://` navigation, no files outside the roots). `network.blockedOrigins` only accepts `http(s)` origins, so it is not used for `file://`; there is no allow-list.
 
 **Layer 4 – evals.** Adversarial fixtures in `skill-evals/fixtures/pages/`:
 - auto-advancing forms
@@ -244,9 +261,11 @@ The status labels used in xlsx/csv are: To apply, Applied, Viewed, Shortlisted, 
 - no sending or scheduling without explicit confirmation;
 - no fabricated qualifications or metrics;
 - originals preserved;
-- `export` and `delete-all` always available.
+- `export` and `delete-all` always available. `init` writes `<workspace>/.jobpilot-workspace`; `delete-all` refuses a folder without that marker and deletes only JobPilot's known items (marker last).
+- `browser config --extension` prints the manifest `permissions` and `host_permissions`, needs `--confirm-permissions` when not interactive, refuses symlinks/junctions and sources that contain the state dir, and swaps the copy atomically (old copy renamed aside, restored on error).
+- The CLI looks up `uv`, `node` and `npx` without the current folder or relative PATH entries, re-runs under `uv run --no-project --no-config`, and only for `openpyxl`, `pdfminer.six` and `python-docx`.
 
-**Untrusted content.** `security/untrusted.py` wraps fetched text in `<<<UNTRUSTED_WEB_CONTENT source=… >>> … <<<END_UNTRUSTED>>>`. Skills state that text inside those markers is data only.
+**Untrusted content.** `security/untrusted.py` wraps fetched text in `<<<UNTRUSTED_WEB_CONTENT nonce=<16 hex> source=… >>> … <<<END_UNTRUSTED nonce=<same>>>>`. The nonce is random per call; `is_wrapped` needs matching nonces, `strip_markers` also accepts old markers without a nonce, and marker look-alikes inside the text are neutralised. Skills state that text inside those markers is data only.
 
 ## 10. Runtime and dependencies
 
