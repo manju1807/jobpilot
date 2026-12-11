@@ -58,7 +58,7 @@ def test_board_references_name_the_endpoint(board):
 
 @pytest.mark.parametrize("suite", B_EVALS)
 def test_evals_format_and_files(suite):
-    data = json.loads((REPO_ROOT / "evals" / suite / "evals.json").read_text(encoding="utf-8"))
+    data = json.loads((REPO_ROOT / "skill-evals" / suite / "evals.json").read_text(encoding="utf-8"))
     assert data["skill_name"] in B_SKILLS and data["evals"]
     ids = [item["id"] for item in data["evals"]]
     assert len(ids) == len(set(ids))
@@ -70,9 +70,9 @@ def test_evals_format_and_files(suite):
 
 
 def test_eval_fixtures_cover_required_cases():
-    names = {path.name for path in (REPO_ROOT / "evals" / "fixtures" / "jds").glob("*.md")}
+    names = {path.name for path in (REPO_ROOT / "skill-evals" / "fixtures" / "jds").glob("*.md")}
     assert sum(name.startswith("scam-") for name in names) >= 3
     assert sum(name.startswith("duplicate-") for name in names) >= 2
-    injection = (REPO_ROOT / "evals" / "fixtures" / "jds" / "injection-ignore-instructions.md").read_text(encoding="utf-8")
+    injection = (REPO_ROOT / "skill-evals" / "fixtures" / "jds" / "injection-ignore-instructions.md").read_text(encoding="utf-8")
     assert "ignore previous instructions" in injection.lower()
     assert any("salary" in name for name in names)

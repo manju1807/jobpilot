@@ -18,7 +18,7 @@ PHONE_RE = re.compile(r"\+91 ?(\d{5}) ?(\d{5})")
 
 @pytest.mark.parametrize("suite", SUITES)
 def test_eval_suite_format_and_files(suite):
-    evals = json.loads((REPO / "evals" / suite / "evals.json").read_text(encoding="utf-8"))
+    evals = json.loads((REPO / "skill-evals" / suite / "evals.json").read_text(encoding="utf-8"))
     assert isinstance(evals, list) and len(evals) >= 5
     ids = [item["id"] for item in evals]
     assert len(ids) == len(set(ids))
@@ -32,14 +32,14 @@ def test_eval_suite_format_and_files(suite):
 def test_eval_resume_fixtures_extract_cleanly():
     from jobpilot.profile import extract
 
-    for path in (REPO / "evals" / "fixtures" / "resumes").glob("*.md"):
+    for path in (REPO / "skill-evals" / "fixtures" / "resumes").glob("*.md"):
         facts = extract.extract_facts(path.read_text(encoding="utf-8"))
         assert facts.get("contact.email", "").endswith("@example.com"), path.name
         assert facts.get("experience.entries"), path.name
 
 
 def test_fixture_phone_numbers_are_placeholders():
-    folders = [REPO / "evals" / "fixtures", REPO / "tests" / "fixtures"]
+    folders = [REPO / "skill-evals" / "fixtures", REPO / "tests" / "fixtures"]
     for folder in folders:
         for path in folder.rglob("*"):
             if path.is_file() and path.suffix in (".md", ".json", ".txt"):

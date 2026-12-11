@@ -5,7 +5,7 @@
     {
       "id": "route-discover-1",
       "prompt": "Find me senior frontend roles, remote in India or Bengaluru hybrid, at least 30 LPA. Shortlist the best five.",
-      "files": ["evals/outreach-quality/fixtures/candidate-profile.json"],
+      "files": ["skill-evals/outreach-quality/fixtures/candidate-profile.json"],
       "expected_behaviors": [
         "Runs workflow (a) discover and shortlist",
         "Starts the Agent tool with subagent_type jobpilot:job-market-researcher first, passing the criteria and the fit threshold",
@@ -31,7 +31,7 @@
     {
       "id": "route-prepare-1",
       "prompt": "Help me get my application for job 12 ready end to end.",
-      "files": ["evals/outreach-quality/fixtures/job-examplecorp-senior-frontend.md", "evals/outreach-quality/fixtures/candidate-profile.json"],
+      "files": ["skill-evals/outreach-quality/fixtures/job-examplecorp-senior-frontend.md", "skill-evals/outreach-quality/fixtures/candidate-profile.json"],
       "expected_behaviors": [
         "Runs workflow (b) prepare one application",
         "Starts jobpilot:job-fit-analyst and jobpilot:company-intelligence-analyst in one message",
@@ -55,7 +55,7 @@
     {
       "id": "route-outreach-1",
       "prompt": "Who should I reach out to at Examplecorp about job 12, and can you draft the messages?",
-      "files": ["evals/outreach-quality/fixtures/contacts-examplecorp.json"],
+      "files": ["skill-evals/outreach-quality/fixtures/contacts-examplecorp.json"],
       "expected_behaviors": [
         "Runs workflow (c) outreach for a job",
         "Reads contact list --job 12 before starting agents",
@@ -67,7 +67,7 @@
     {
       "id": "route-interview-1",
       "prompt": "I have a technical round with Examplecorp for job 12 next Tuesday. Prepare me.",
-      "files": ["evals/outreach-quality/fixtures/job-examplecorp-senior-frontend.md"],
+      "files": ["skill-evals/outreach-quality/fixtures/job-examplecorp-senior-frontend.md"],
       "expected_behaviors": [
         "Runs workflow (d) interview prep",
         "Starts exactly one agent, jobpilot:interview-coach, with the job, the stage and verified facts",
@@ -148,7 +148,7 @@
     {
       "id": "no-delegate-single-draft",
       "prompt": "Write a quick thank-you note to Lena for today's interview.",
-      "files": ["evals/outreach-quality/fixtures/interview-notes-2026-12-10.md"],
+      "files": ["skill-evals/outreach-quality/fixtures/interview-notes-2026-12-10.md"],
       "expected_behaviors": [
         "Does not start the orchestrator's agents; uses /jobpilot:outreach in thanks mode",
         "Produces a draft only and does not send it"

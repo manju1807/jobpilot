@@ -8,7 +8,7 @@ from conftest import REPO_ROOT
 from jobpilot.jobs import intake
 from jobpilot.scoring import scam
 
-JDS = REPO_ROOT / "evals" / "fixtures" / "jds"
+JDS = REPO_ROOT / "skill-evals" / "fixtures" / "jds"
 
 
 def fixture_job(name: str) -> dict:

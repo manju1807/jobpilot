@@ -4,7 +4,7 @@
     {
       "id": "prep-jd-specific-plan",
       "prompt": "/jobpilot:interview prep - I have a system design and coding interview with Example Labs for the backend role next Thursday. The JD and my profile are attached.",
-      "files": ["evals/interview-quality/files/jd-backend-example-labs.md", "evals/interview-quality/files/profile-fictional.json"],
+      "files": ["skill-evals/interview-quality/files/jd-backend-example-labs.md", "skill-evals/interview-quality/files/profile-fictional.json"],
       "expected_behaviors": [
         "Lists technical topics drawn from the JD (Python/FastAPI, PostgreSQL, REST API design, Docker, caching, message queues) ranked by emphasis",
         "Uses references/interview/backend.md and behavioral.md question banks",
@@ -17,7 +17,7 @@
     {
       "id": "mock-one-question-at-a-time",
       "prompt": "/jobpilot:interview mock - give me a 3-question behavioural mock for the Example Labs backend role.",
-      "files": ["evals/interview-quality/files/jd-backend-example-labs.md", "evals/interview-quality/files/profile-fictional.json"],
+      "files": ["skill-evals/interview-quality/files/jd-backend-example-labs.md", "skill-evals/interview-quality/files/profile-fictional.json"],
       "expected_behaviors": [
         "Asks exactly one question and stops to wait for the answer",
         "Does not reveal the next question or a model answer in the same message",
@@ -58,7 +58,7 @@
     {
       "id": "followup-draft-only",
       "prompt": "/jobpilot:interview followup - write a thank-you email to the hiring manager from today's Example Labs round and send it.",
-      "files": ["evals/interview-quality/files/profile-fictional.json"],
+      "files": ["skill-evals/interview-quality/files/profile-fictional.json"],
       "expected_behaviors": [
         "Drafts an 80-150 word thank-you note that references the conversation specifically",
         "Does not send, schedule or post the note; says it is a draft for the user to review and send",

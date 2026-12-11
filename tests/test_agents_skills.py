@@ -221,7 +221,7 @@ def test_outreach_skill_rules():
 
 
 def _load_eval(suite: str) -> dict:
-    return json.loads((REPO_ROOT / "evals" / suite / "evals.json").read_text(encoding="utf-8"))
+    return json.loads((REPO_ROOT / "skill-evals" / suite / "evals.json").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("suite, skill", [("orchestration-routing", "job-search"), ("outreach-quality", "outreach")])
@@ -246,6 +246,6 @@ def test_routing_evals_cover_every_workflow_and_no_delegation():
 
 
 def test_outreach_eval_fixtures_are_fictional():
-    fixtures = REPO_ROOT / "evals" / "outreach-quality" / "fixtures"
+    fixtures = REPO_ROOT / "skill-evals" / "outreach-quality" / "fixtures"
     text = " ".join(p.read_text(encoding="utf-8") for p in fixtures.glob("*"))
     assert "@gmail.com" not in text and not re.search(r"\+?\d[\d\s-]{9,}\d", text)

@@ -49,7 +49,7 @@ browser-profile/
 # Spreadsheets and documents produced from real data
 *.xlsx
 *.xls
-!evals/fixtures/**/*.xlsx
+!skill-evals/fixtures/**/*.xlsx
 !tests/fixtures/**/*.xlsx
 
 # Secrets and local settings

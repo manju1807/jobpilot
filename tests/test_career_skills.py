@@ -80,7 +80,7 @@ def test_global_reference_covers_countries():
 
 
 def test_interview_evals_shape():
-    data = json.loads((REPO_ROOT / "evals" / "interview-quality" / "evals.json").read_text(encoding="utf-8"))
+    data = json.loads((REPO_ROOT / "skill-evals" / "interview-quality" / "evals.json").read_text(encoding="utf-8"))
     cases = data["evals"]
     ids = [case["id"] for case in cases]
     assert len(ids) == len(set(ids))

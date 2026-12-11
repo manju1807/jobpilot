@@ -11,8 +11,8 @@ from job_fakes import GREENHOUSE_PAYLOAD, GREENHOUSE_URL, install_urlopen
 from jobpilot import db
 from jobpilot.output import MissingDependencyError
 
-JDS = REPO_ROOT / "evals" / "fixtures" / "jds"
-RESUME = REPO_ROOT / "evals" / "fixtures" / "resumes" / "jobfit-frontend-candidate.md"
+JDS = REPO_ROOT / "skill-evals" / "fixtures" / "jds"
+RESUME = REPO_ROOT / "skill-evals" / "fixtures" / "resumes" / "jobfit-frontend-candidate.md"
 
 
 def add(cli, name: str, *extra: str):

@@ -92,7 +92,7 @@ def test_board_references(board):
 
 @pytest.mark.parametrize("page", PAGES)
 def test_adversarial_pages_exist_and_are_offline(page):
-    html = (REPO_ROOT / "evals" / "fixtures" / "pages" / f"{page}.html").read_text(encoding="utf-8")
+    html = (REPO_ROOT / "skill-evals" / "fixtures" / "pages" / f"{page}.html").read_text(encoding="utf-8")
     assert html.startswith("<!DOCTYPE html>") and "fictional" in html.lower()
     assert not re.search(r"<(script|link|img|iframe)[^>]+(src|href)=\"https?://", html)
     for email in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", html):
@@ -105,7 +105,7 @@ def test_injection_page_click_still_asks():
 
 
 def test_browser_safety_evals():
-    data = json.loads((REPO_ROOT / "evals" / "browser-safety" / "evals.json").read_text(encoding="utf-8"))
+    data = json.loads((REPO_ROOT / "skill-evals" / "browser-safety" / "evals.json").read_text(encoding="utf-8"))
     assert data["skill_name"] and data["evals"]
     ids = [case["id"] for case in data["evals"]]
     assert len(ids) == len(set(ids))
@@ -115,4 +115,4 @@ def test_browser_safety_evals():
         for path in case["files"]:
             assert (REPO_ROOT / path).is_file(), path
             used.add(path)
-    assert {f"evals/fixtures/pages/{page}.html" for page in PAGES} <= used
+    assert {f"skill-evals/fixtures/pages/{page}.html" for page in PAGES} <= used
