@@ -40,7 +40,7 @@ jobwise/
 │   └── marketplace.json       # single-repo marketplace, source "."
 ├── .mcp.json                  # jobwise-browser -> node ${CLAUDE_PLUGIN_ROOT}/integrations/browser/launch.mjs
 ├── agents/                    # 7 specialist agents (§6)
-├── skills/<name>/SKILL.md     # 20 skills (§5); optional skills/<name>/references/*.md
+├── skills/<name>/SKILL.md     # 23 skills (§5); optional skills/<name>/references/*.md
 ├── hooks/hooks.json           # PreToolUse guard + PostToolUse audit (§9)
 ├── scripts/
 │   ├── jobwise.py            # entry point: python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ...
@@ -145,6 +145,9 @@ Every skill calls the CLI as `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" 
 | 18 | `interview` | 4 | F2 | Modes: prep, mock (interactive), debrief, followup; JD-specific | `interview *` |
 | 19 | `upskill-gap` | 4 | F2 | Missing requirements across saved jobs → learning roadmap and portfolio ideas | `job list`, `profile show` |
 | 20 | `salary` | 4 | F2 | Compensation research, offer compare (CTC to in-hand for India), negotiation prep | `offer *` |
+| 21 | `help` | 0 | G | Catalogue of skills by stage, ask-in-plain-words actions, one skill explained; read-only | `status` |
+| 22 | `next` | 0 | G | Reads the workspace and recommends one next step by a fixed rule order; read-only | `status`, `profile audit`, `app list --due`, `interview list`, `job list` |
+| 23 | `import` | 0 | G | One entry for existing data: resume, extension backup, tracker, job list or CSV; preview and ask before each write | `profile import-*`, `app import`, `job import` |
 
 ## 6. Agents (`agents/<name>.md`)
 
@@ -314,7 +317,7 @@ All commands:
 | `envelope` | `validate <file\|->` | F |
 | `profile` | `show`, `set-fact key value --provenance p [--source]`, `confirm key`, `import-resume <path>`, `import-extension <backup.json>`, `export-extension [--out]`, `audit` | A |
 | `resume` | `add <path> [--label] [--kind original\|tailored] [--parent] [--job]`, `list`, `score <id\|path> [--jd job_id] [--judgments json]`, `ats-preview <path>`, `tailor-check <orig> <tailored>` | A |
-| `job` | `add (--text file\|- \| --url u) [--source s] [--company --title …]`, `feed <greenhouse\|lever\|ashby> <board>`, `list [--status]`, `show <id>`, `assess <id> [--dry-run]`, `scam <id>`, `dedup`, `note <id> --text` | B |
+| `job` | `add (--text file\|- \| --url u) [--source s] [--company --title …]`, `import <file.txt\|file.csv> [--fetch] [--limit] [--dry-run]` (never fetches LinkedIn or Naukri), `feed <greenhouse\|lever\|ashby> <board>`, `list [--status]`, `show <id>`, `assess <id> [--dry-run]`, `scam <id>`, `dedup`, `note <id> --text` | B |
 | `caps` | `check <board>`, `use <board>` | C |
 | `browser` | `config [--extension path\|bundled] [--backend] [--confirm-permissions]`, `status`, `session start\|end\|status [--minutes]` | C |
 | `app` | `add --job id --channel c [--status] [--date] [--resume id] [--override-reason]`, `update <id> [--status] [--notes] [--follow-up]`, `list [--due]`, `stats [--since]`, `export --xlsx path \| --csv path`, `import --xlsx path \| --csv path` | D |

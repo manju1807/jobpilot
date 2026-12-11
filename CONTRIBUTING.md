@@ -55,6 +55,12 @@ Always call pytest as `python -m pytest`. On Windows, Application Control can bl
 - `tests/test_skill_cli_references.py` checks that every CLI command written in a skill
   or agent exists, with the flags it uses. If you rename a verb or flag, update the
   skills in the same change.
+- `docs/cli-reference.md` is generated from the CLI. After changing a command, run
+  `python scripts/gen_cli_reference.py`; `tests/test_cli_reference_doc.py` fails until
+  you do.
+- A new skill must also appear in the `/jobwise:help` catalogue
+  (`skills/help/SKILL.md`) and in the README; `tests/test_onboarding_skills.py` and
+  `tests/test_release_docs.py` check both.
 - The browser launcher has Node tests: `node --test integrations/browser/`.
 - CI runs pytest on Ubuntu, Windows and macOS with Python 3.10 and 3.13, the Node tests,
   `claude plugin validate . --strict` and a secret scan.

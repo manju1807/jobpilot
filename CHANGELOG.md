@@ -6,6 +6,36 @@ All notable changes to Jobwise (formerly JobPilot) are listed here. The format f
 
 ## [Unreleased]
 
+### Added
+
+- `/jobwise:help`: every skill grouped by stage, the actions you can ask for in plain
+  words (status, export, delete-all, settings, browser backend, audit log), and details
+  on one skill with `/jobwise:help <skill>`.
+- `/jobwise:next`: reads the workspace and recommends one next step by a fixed rule
+  order, plus up to two other things that are due. Read-only.
+- `/jobwise:import`: one entry point for existing data (resume, extension backup,
+  tracker spreadsheet, a list of job links or a CSV of jobs), with a preview and an
+  explicit yes before each write.
+- `job import <file>`: bulk job intake from a text file of URLs or a CSV with `url`,
+  `jd_file`, `company`, `title`, `location`, `salary`, `posted` and `source` columns.
+  `--dry-run` shows the plan, `--fetch` fetches URL-only rows one request each, and
+  `--limit` caps a run at 25 rows by default (100 at most). LinkedIn (including
+  `lnkd.in` links) and Naukri pages are never fetched, also not through a redirect.
+  A `jd_file` must stay inside the CSV's folder, an unknown `source` falls back to
+  the one guessed from the URL, and a failing row is reported without stopping the
+  batch.
+- `docs/user-guide.md`: the end-to-end flow with a diagram, a daily and weekly routine
+  and an FAQ.
+- `docs/cli-reference.md`, generated from the CLI by `scripts/gen_cli_reference.py`; a
+  test fails while it is out of date.
+
+### Changed
+
+- `/jobwise:setup` now points to `/jobwise:import`, `/jobwise:help` and `/jobwise:next`
+  as next steps, and `/jobwise:job-intake` hands files of many jobs to
+  `/jobwise:import`.
+- The README quick start covers the whole flow, from setup to tracking.
+
 ## [0.3.1] - 2026-12-11
 
 ### Changed

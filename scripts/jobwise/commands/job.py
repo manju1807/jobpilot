@@ -1,4 +1,4 @@
-"""`job` command group (package B): add, feed, list, show, assess, scam, dedup, note.
+"""`job` command group (package B): add, import, feed, list, show, assess, scam, dedup, note.
 
 Fetched job text is untrusted data (references/safety.md): it is parsed and stored,
 never followed. `show` returns the JD wrapped in untrusted-content markers.
@@ -9,12 +9,13 @@ from __future__ import annotations
 import re
 import sqlite3
 import urllib.parse
+from pathlib import Path
 
 from .. import audit, db, paths
 from ..cli import group_parser
 from ..io_utils import read_text_arg
-from ..jobs import dedup, feeds, intake, parse, resume_source
-from ..output import Result, UsageError, ValidationError
+from ..jobs import bulk, dedup, feeds, intake, parse, resume_source
+from ..output import CliError, Result, UsageError, ValidationError
 from ..scoring import jobfit, scam
 
 STATUSES = ("new", "shortlisted", "skipped", "applied", "closed")
@@ -26,6 +27,7 @@ BAND_MAX = 5.0
 ASSESSED_BY = "jobwise:jobfit-v1"
 HOST_SOURCES = {"naukri.com": "naukri", "linkedin.com": "linkedin", "greenhouse.io": "greenhouse",
                 "lever.co": "lever", "ashbyhq.com": "ashby", "myworkdayjobs.com": "workday"}
+IMPORT_SOURCES = frozenset({*HOST_SOURCES.values(), "manual", "company_site", "referral", "email"})
 MAX_FIELD_CHARS = 200
 MULTILINE_FIELDS = ("jd_text",)
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f\u2028\u2029]")
@@ -36,6 +38,7 @@ LIST_COLUMNS = ("id", "company", "title", "location", "remote", "status", "sourc
 def register(subparsers) -> None:
     _, verbs = group_parser(subparsers, "job", "add, discover, score and research jobs")
     _register_add(verbs)
+    _register_import(verbs)
     feed = verbs.add_parser("feed", help="import jobs from a public Greenhouse, Lever or Ashby board")
     feed.add_argument("kind", choices=feeds.FEEDS)
     feed.add_argument("board", help="board token / company slug, e.g. acmeco")
@@ -79,6 +82,17 @@ def _register_add(verbs) -> None:
     add.add_argument("--salary", help="salary text, e.g. '12-18 LPA' or '$120k-$150k'")
     add.add_argument("--posted", help="posted text, e.g. '3 days ago' or '2026-11-30'")
     add.set_defaults(func=cmd_add)
+
+
+def _register_import(verbs) -> None:
+    imp = verbs.add_parser("import", help="add many jobs from a list of URLs (.txt) or a CSV")
+    imp.add_argument("file", help="text file with one job URL per line, or a .csv with a url or jd_file column")
+    imp.add_argument("--fetch", action="store_true",
+                     help="fetch each URL (one request per row; LinkedIn and Naukri are never fetched)")
+    imp.add_argument("--limit", type=int, default=bulk.DEFAULT_IMPORT_LIMIT,
+                     help=f"most rows to process (default {bulk.DEFAULT_IMPORT_LIMIT}, max {bulk.MAX_IMPORT_LIMIT})")
+    imp.add_argument("--dry-run", action="store_true", help="show the plan without reading, fetching or saving")
+    imp.set_defaults(func=cmd_import)
 
 
 def _register_list(verbs) -> None:
@@ -200,6 +214,86 @@ def _add_text(saved: dict) -> str:
     if saved["reopened"]:
         text += " (reopened)"
     return text
+
+
+# ------------------------------------------------------------------------- import
+
+
+def cmd_import(args) -> Result:
+    if not 1 <= args.limit <= bulk.MAX_IMPORT_LIMIT:
+        raise UsageError(f"--limit must be between 1 and {bulk.MAX_IMPORT_LIMIT}")
+    db.connect().close()  # fail fast (exit 4) before reading or fetching
+    path = Path(args.file).expanduser()
+    rows = bulk.read_rows(path)
+    planned = bulk.plan_rows(rows[:args.limit], path.parent, fetch=args.fetch)
+    base = {"file": str(path), "rows": len(rows), "not_processed": max(0, len(rows) - args.limit)}
+    skipped = [_brief(row, "reason") for row in planned if row["action"] == bulk.ACTION_SKIP]
+    todo = [row for row in planned if row["action"] != bulk.ACTION_SKIP]
+    if args.dry_run:
+        data = {**base, "dry_run": True, "plan": [_brief(row, "action") for row in todo], "skipped": skipped}
+        return Result(data=data, text=f"{len(todo)} rows would be imported, {len(skipped)} skipped (dry run)")
+    built, failed = _build_rows(todo)
+    added, existing = _save_import(built, path) if built else ([], [])
+    data = {**base, "dry_run": False, "added": added, "existing": existing, "skipped": skipped, "failed": failed}
+    return Result(data=data, text=f"{len(added)} added, {len(existing)} already saved, "
+                                  f"{len(skipped)} skipped, {len(failed)} failed")
+
+
+def _brief(row: dict, extra: str) -> dict:
+    keys = ("row", "url", "company", "title", extra)
+    return {key: one_line(row[key]) for key in keys if row.get(key) is not None}
+
+
+def _row_overrides(row: dict) -> dict:
+    values = {key: row.get(key) for key in ("company", "title", "location")}
+    if row.get("salary"):
+        values.update(_salary_override(row["salary"], None))
+    if row.get("posted"):
+        posted = parse.posted_date(row["posted"], parse.today_utc())
+        values.update({"posted_text": row["posted"], "posted_at": posted.isoformat() if posted else None})
+    return values
+
+
+def _import_source(row: dict) -> str:
+    """A known source name from the CSV, else one guessed from the URL (the CSV is untrusted)."""
+    given = (row.get("source") or "").strip().lower()
+    return given if given in IMPORT_SOURCES else guess_source(row.get("url"))
+
+
+def _build_rows(todo: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Read or fetch each row and parse it; a failing row is reported, never fatal."""
+    built, failed = [], []
+    for row in todo:
+        try:
+            text = bulk.load_text(row)
+            source = _import_source(row)
+            values, warnings = intake.build_job(text, source=source, url=row.get("url"),
+                                                overrides=_row_overrides(row))
+        except CliError as exc:
+            failed.append({**_brief(row, "action"), "error": one_line(str(exc))})
+            continue
+        built.append({"row": row["row"], "values": values, "warnings": [one_line(w) for w in warnings]})
+    return built, failed
+
+
+def _save_import(built: list[dict], path: Path) -> tuple[list[dict], list[dict]]:
+    added, existing, saved_all = [], [], []
+    conn = _open()
+    try:
+        for item in built:
+            saved = intake.save_job(conn, item["values"], reopen=True)
+            saved_all.append(saved)
+            entry = {"row": item["row"], "id": saved["id"], "title": one_line(saved["title"]),
+                     "company": one_line(saved["company"]), "warnings": item["warnings"]}
+            (added if saved["created"] else existing).append(entry)
+        audit.log("job.import", path.name, details={"added": [e["id"] for e in added],
+                  "existing": [e["id"] for e in existing]}, conn=conn)
+        conn.commit()
+        for saved in saved_all:
+            intake.write_due_snapshot(conn, saved)
+    finally:
+        conn.close()
+    return added, existing
 
 
 # --------------------------------------------------------------------------- feed

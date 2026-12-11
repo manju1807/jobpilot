@@ -38,8 +38,8 @@ REFRESH_FIELDS = ("jd_text", "jd_hash")
 # ------------------------------------------------------------------------ network
 
 
-def fetch_jd_text(url: str) -> str:
-    body, content_type = fetch(url)
+def fetch_jd_text(url: str, *, deny_hosts: tuple[str, ...] = ()) -> str:
+    body, content_type = fetch(url, deny_hosts=deny_hosts)
     looks_html = "html" in content_type or body.lstrip()[:200].lower().startswith(("<!doctype", "<html"))
     return parse.html_to_text(body) if looks_html else parse.tidy_text(body)
 

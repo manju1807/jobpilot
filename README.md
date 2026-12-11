@@ -39,8 +39,10 @@ and runs a weekly review.
 
 ## Features
 
-There are 20 skills, grouped here by stage of the job search. Run each one as
+There are 23 skills, grouped here by stage of the job search. Run each one as
 `/jobwise:<name>`. Skills marked *user-only* run only when you type them.
+`/jobwise:help` lists them inside Claude Code, and `/jobwise:next` tells you what to do
+now. The [user guide](docs/user-guide.md) walks through the whole flow.
 
 **Get started**
 
@@ -48,6 +50,9 @@ There are 20 skills, grouped here by stage of the job search. Run each one as
 |---|---|
 | `/jobwise:setup` | First run (*user-only*): chooses the workspace folder and region, creates the database and points to the optional steps |
 | `/jobwise:doctor` | Health check (*user-only*): Python, uv, Node.js, workspace, migrations, browser, extension and caps, each with a fix |
+| `/jobwise:help` | Lists every skill by stage and the actions you can just ask for; `/jobwise:help <skill>` explains one |
+| `/jobwise:next` | Reads your data and recommends the one next step, plus anything else that is due |
+| `/jobwise:import` | Loads what you already have: resume, extension backup, tracker spreadsheet, a list of job links or a CSV of jobs, with a preview before each save |
 
 **Profile and resume**
 
@@ -186,13 +191,19 @@ claude --plugin-dir ./jobwise-kit
 ## Quick start
 
 1. `/jobwise:setup`: choose your workspace folder and region.
-2. `/jobwise:profile build path/to/resume.pdf`: extract your facts, then confirm them.
-3. `/jobwise:resume-review`: get your score and the top 5 fixes.
-4. `/jobwise:job-intake`: paste a job description or a job URL.
-5. `/jobwise:job-fit`: score the job against your profile.
-6. `/jobwise:track`: log the application once you have submitted it yourself.
+2. `/jobwise:import path/to/resume.pdf`: load your resume (and any tracker or list of
+   job links you already keep).
+3. `/jobwise:profile confirm`: check the facts Jobwise extracted.
+4. `/jobwise:resume-review`: get your score and the top 5 fixes.
+5. `/jobwise:job-intake`: paste a job description or a job URL.
+6. `/jobwise:scam-check` and `/jobwise:job-fit`: is it safe, and do you fit?
+7. `/jobwise:tailor`, then the apply skill for the site. You click submit.
+8. `/jobwise:track`: log the application and follow up when it is due.
 
-Run `/jobwise:doctor` whenever something looks wrong.
+Type `/jobwise:next` at the start of each session for what to do now, and
+`/jobwise:doctor` whenever something looks wrong. The [user guide](docs/user-guide.md)
+covers every step, a daily and weekly routine and an FAQ; the
+[CLI reference](docs/cli-reference.md) lists every command.
 
 ## Browser and autofill extension
 
@@ -288,7 +299,7 @@ flowchart TB
     you ==>|final submit| sites
 ```
 
-- **Skills** (20, run as `/jobwise:<name>`) are the workflows. **Agents** (7) research
+- **Skills** (23, run as `/jobwise:<name>`) are the workflows. **Agents** (7) research
   and analyse in parallel, return structured JSON envelopes with proposed writes, and
   never write anything themselves.
 - **The jobwise CLI** (`scripts/jobwise.py`, standard-library Python) is the only

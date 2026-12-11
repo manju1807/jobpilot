@@ -12,6 +12,7 @@ from conftest import REPO_ROOT
 RELEASE_FILES = (
     "README.md", "CONTRIBUTING.md", "SECURITY.md", "NOTICE", "CHANGELOG.md", "LICENSE",
     "docs/installation.md", "docs/integrations.md", "docs/privacy.md", "docs/troubleshooting.md",
+    "docs/user-guide.md", "docs/cli-reference.md",
     "integrations/google-workspace/README.md", ".github/workflows/ci.yml",
     ".github/PULL_REQUEST_TEMPLATE.md",
 )
@@ -26,7 +27,7 @@ def test_release_file_exists(name):
 
 def test_readme_lists_every_skill():
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert len(SKILLS) == 20
+    assert len(SKILLS) == 23
     missing = [name for name in SKILLS if f"/jobwise:{name}`" not in readme]
     assert not missing, f"README does not list: {missing}"
 
