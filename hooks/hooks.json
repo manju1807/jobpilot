@@ -15,7 +15,7 @@
         ]
       },
       {
-        "matcher": "^mcp__(.*([Gg]mail|[Gg]oogle[-_]?[Ww]orkspace).*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__)(send_message|send_email|send_draft|reply|reply_all|forward)$",
+        "matcher": "^mcp__(.*([Gg]mail|[Gg]oogle[-_]?[Ww]orkspace).*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__)(send_message|send_email|send_draft|send_gmail_message|reply|reply_all|forward)$",
         "hooks": [
           {
             "type": "command",
@@ -40,7 +40,7 @@
         ]
       },
       {
-        "matcher": "^mcp__(.*([Gg]mail|[Gg]oogle[-_]?[Ww]orkspace).*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__)(send_message|send_email|send_draft|reply|reply_all|forward)$",
+        "matcher": "^mcp__(.*([Gg]mail|[Gg]oogle[-_]?[Ww]orkspace).*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__)(send_message|send_email|send_draft|send_gmail_message|reply|reply_all|forward)$",
         "hooks": [
           {
             "type": "command",

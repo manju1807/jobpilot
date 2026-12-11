@@ -95,7 +95,7 @@ SEND_REASON = "sends an email on your behalf. Approve only if you have read this
 MAIL_SEND_RE = re.compile(
     r"^mcp__(.*([Gg]mail|[Gg]oogle[-_]?[Ww]orkspace).*"
     r"|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__)"
-    r"(send_message|send_email|send_draft|reply|reply_all|forward)$"
+    r"(send_message|send_email|send_draft|send_gmail_message|reply|reply_all|forward)$"
 )
 
 SUBMIT_TERMS = (

@@ -259,7 +259,7 @@ def test_other_browser_servers_allow_safe_actions(tool_name, tool_input):
     "mcp__gmail__send_message", "mcp__plugin_x_gmail__send_email", "mcp__Gmail__send_draft",
     "mcp__google-workspace__reply", "mcp__google_workspace__forward", "mcp__googleworkspace__gmail_send_message",
     "mcp__f3c9edec-5d82-45e0-a8d2-a3c2c51f7078__send_message",
-    "mcp__f3c9edec-5d82-45e0-a8d2-a3c2c51f7078__reply_all",
+    "mcp__f3c9edec-5d82-45e0-a8d2-a3c2c51f7078__reply_all", "mcp__google_workspace__send_gmail_message",
 ])
 def test_mail_send_tools_ask(tool_name):
     asks(tool_name, "sends an email", to="hr@example.test", body="hi")
