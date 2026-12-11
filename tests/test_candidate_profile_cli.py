@@ -97,7 +97,9 @@ def test_import_resume_keeps_confirmed_values_as_conflicts(initialised, cli):
 
 
 def test_import_resume_missing_file(initialised, cli):
-    assert cli("profile", "import-resume", "nope.md").code == 2
+    assert cli("profile", "import-resume", "nope.md").code == 1  # missing file: usage
+    assert cli("profile", "import-extension", "nope.json").code == 1
+    assert cli("resume", "add", "nope.md").code == 1
 
 
 def test_import_extension_then_reimport_merges_qa_bank(initialised, cli, tmp_path):

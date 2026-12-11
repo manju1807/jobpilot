@@ -10,6 +10,7 @@ import csv
 import os
 from pathlib import Path
 
+from ..io_utils import require_file
 from ..output import ValidationError
 from . import atomic, layout
 from .xlsx import rows_from_table
@@ -38,9 +39,7 @@ def write_tracker(path: str | os.PathLike, rows: list[dict]) -> dict:
 
 def read_tracker(path: str | os.PathLike) -> list[dict]:
     """Read tracker rows from a CSV file with the same headers (aliases accepted)."""
-    source = Path(path).expanduser()
-    if not source.is_file():
-        raise ValidationError(f"no such file: {source}")
+    source = require_file(path, "tracker")
     try:
         with source.open("r", encoding=ENCODING, newline="") as handle:
             values = [list(row) for row in csv.reader(handle)]

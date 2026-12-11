@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import deps
+from ..io_utils import require_file
 from ..output import ValidationError
 from . import atomic, layout
 
@@ -277,9 +278,7 @@ def read_tracker(path: str | os.PathLike) -> list[dict]:
     deps.require("openpyxl")
     from openpyxl import load_workbook
 
-    source = Path(path).expanduser()
-    if not source.is_file():
-        raise ValidationError(f"no such file: {source}")
+    source = require_file(path, "tracker")
     workbook = load_workbook(str(source), data_only=True, read_only=True)
     try:
         sheet = workbook[TRACKER_SHEET] if TRACKER_SHEET in workbook.sheetnames else workbook.worksheets[0]

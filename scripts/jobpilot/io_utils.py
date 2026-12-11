@@ -2,8 +2,9 @@
 
 Every command that takes text through a FILE|- argument (job add --text, job note,
 contact log-outreach, interview note --questions, resume score --judgments) uses
-`read_text_arg`, so a missing file is always a usage error (exit 1, architecture.md
-section 10) and undecodable bytes are always a validation error (exit 2).
+`read_text_arg`, and every other file argument (resumes, extension backups, tracker
+imports) goes through `require_file`. A missing file is always a usage error (exit 1,
+architecture.md section 10); undecodable bytes are a validation error (exit 2).
 """
 
 from __future__ import annotations
@@ -21,6 +22,14 @@ def read_stdin() -> str:
     return sys.stdin.read()
 
 
+def require_file(spec: str | Path, label: str = "") -> Path:
+    """The path of an existing file the user named; a missing file is a usage error (exit 1)."""
+    path = Path(spec).expanduser()
+    if not path.is_file():
+        raise UsageError(f"{label + ' ' if label else ''}file not found: {spec}")
+    return path
+
+
 def read_text_arg(spec: str, label: str, *, errors: str = "strict") -> str:
     """Return the text of ``spec``: stdin for '-', otherwise a UTF-8 file.
 
@@ -30,9 +39,7 @@ def read_text_arg(spec: str, label: str, *, errors: str = "strict") -> str:
     """
     if spec == STDIN_MARK:
         return read_stdin()
-    path = Path(spec).expanduser()
-    if not path.is_file():
-        raise UsageError(f"{label} file not found: {spec}")
+    path = require_file(spec, label)
     try:
         return path.read_text(encoding="utf-8-sig", errors=errors)
     except UnicodeDecodeError as exc:

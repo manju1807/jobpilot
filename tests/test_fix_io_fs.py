@@ -159,3 +159,38 @@ def test_caps_use_clears_a_stale_lock(jp_env, cli):
     os.utime(lock, (old, old))
     assert cli("caps", "use", "naukri", "--json").json["data"]["used"] == 1
     assert not lock.exists()
+
+
+# ------------------------------------------------------------- L8 file arguments
+
+
+@pytest.mark.parametrize("args", [
+    ("profile", "import-resume", "{missing}.md"),
+    ("profile", "import-extension", "{missing}.json"),
+    ("resume", "add", "{missing}.md"),
+    ("resume", "ats-preview", "{missing}.md"),
+    ("app", "import", "--csv", "{missing}.csv"),
+    ("app", "import", "--xlsx", "{missing}.xlsx"),
+])
+def test_missing_file_arguments_exit_1(initialised, cli, tmp_path, args):
+    missing = str(tmp_path / "missing")
+    result = cli(*[arg.replace("{missing}", missing) for arg in args])
+    assert result.code == 1, result.out + result.err
+
+
+def test_assess_with_a_vanished_resume_file_is_a_validation_error(initialised, cli, tmp_path):
+    from jobpilot import db
+
+    db.insert("resumes", {"label": "gone", "kind": "original", "path": str(tmp_path / "gone.md")})
+    jd = tmp_path / "jd.md"
+    jd.write_text("Job Title: Engineer\nCompany: Acme\n" + "Build things with React and TypeScript. " * 3,
+                  encoding="utf-8")
+    assert cli("job", "add", "--text", str(jd)).code == 0
+    result = cli("job", "assess", "1", "--json")
+    assert result.code == 2 and "resume file is missing" in result.json["error"]
+
+
+def test_resume_source_reuses_the_profile_reader():
+    from jobpilot.jobs import resume_source
+
+    assert not hasattr(resume_source, "read_text") and not hasattr(resume_source, "latest_original")

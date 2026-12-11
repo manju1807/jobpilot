@@ -14,6 +14,7 @@ from typing import Any
 from .. import audit, db, paths, schema
 from ..cli import group_parser
 from ..fsutil import write_json_atomic
+from ..io_utils import require_file
 from ..output import Result, UsageError, ValidationError
 from ..profile import checklist, extension_backup, extract, resumes, store
 from ..profile import text as doc_text
@@ -153,9 +154,7 @@ def cmd_import_resume(args) -> Result:
 
 
 def _load_backup(path: str) -> Any:
-    target = Path(path).expanduser()
-    if not target.is_file():
-        raise ValidationError(f"file not found: {path}")
+    target = require_file(path, "backup")
     if target.stat().st_size > extension_backup.MAX_IMPORT_BYTES:
         raise ValidationError("backup file is larger than 1 MB")
     try:
