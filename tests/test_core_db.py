@@ -261,3 +261,27 @@ def test_audit_rejects_bad_approval_and_limit(initialised):
         audit.log("", "y")
     with pytest.raises(ValidationError):
         audit.list_events(0)
+
+
+def test_migrate_applies_gap_below_current_max(tmp_path, monkeypatch):
+    """A lower-numbered migration merged later still runs on an existing database."""
+    import sqlite3
+
+    from jobpilot import db as db_module
+
+    mig = tmp_path / "migrations"
+    mig.mkdir()
+    (mig / "001_a.sql").write_text(
+        "CREATE TABLE schema_meta (version INTEGER PRIMARY KEY, applied_at TEXT);", encoding="utf-8"
+    )
+    (mig / "003_c.sql").write_text("CREATE TABLE c (id INTEGER);", encoding="utf-8")
+    files = lambda: sorted(  # noqa: E731
+        (int(p.name[:3]), p) for p in mig.glob("*.sql")
+    )
+    monkeypatch.setattr(db_module, "migration_files", files)
+    conn = sqlite3.connect(":memory:")
+    assert db_module.migrate(conn) == [1, 3]
+    (mig / "002_b.sql").write_text("CREATE TABLE b (id INTEGER);", encoding="utf-8")
+    assert db_module.pending_migrations(conn) == [2]
+    assert db_module.migrate(conn) == [2]
+    assert db_module.pending_migrations(conn) == []

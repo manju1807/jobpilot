@@ -22,12 +22,12 @@ JobPilot is an open-source Claude Code plugin for running a complete job search.
 | Mechanism | Used for | Must not |
 |---|---|---|
 | Skills (`skills/<name>/SKILL.md`) | User-facing workflows and procedures | Exceed 500 lines; reference files go one level deep in `references/` |
-| Agents (`agents/*.md`) | Specialist research and analysis started by the `job-search` skill | Write to the database; start other agents (Claude Code subagents cannot) |
+| Agents (`agents/*.md`) | Specialist research and analysis started by the `job-search` skill | Write to the database; start other agents (their `tools:` lists omit `Agent`) |
 | Scripts (`scripts/jobpilot/`) | Parsing, scoring, validation, persistence, export | Make career decisions |
 | Hooks (`hooks/hooks.json`) | Guard browser actions, audit sensitive actions | Claim perfect security |
 | MCP (`.mcp.json`) | `jobpilot-browser` (Playwright) | Become mandatory for the core |
 
-**Orchestration.** The `/jobpilot:job-search` skill runs in the main conversation. It starts specialist agents in parallel through the Agent tool, collects their JSON envelopes (§7), resolves conflicts, asks the user for approval, and then commits changes through the CLI.
+**Orchestration.** The `/jobpilot:job-search` skill runs in the main conversation, so one place owns approvals and writes; agents never get the `Agent` tool. It starts specialist agents in parallel through the Agent tool, collects their JSON envelopes (§7), resolves conflicts, asks the user for approval, and then commits changes through the CLI.
 
 **Single writer.** Only the `jobpilot` CLI writes to the database or the workspace. Agents return `proposed_writes`. The main conversation runs those writes after approval.
 
@@ -211,7 +211,7 @@ The status labels used in xlsx/csv are: To apply, Applied, Viewed, Shortlisted, 
 
 **Layer 2 – tool permissions.** Agents get minimal `tools:` lists. The apply skills use only the `jobpilot-browser` tools.
 
-**Layer 3 – hooks.** `hooks/hooks.json` runs `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot/security/guard.py"` as a PreToolUse hook with matcher `mcp__.*jobpilot-browser.*`. The guard reads the tool call JSON from stdin and decides:
+**Layer 3 – hooks.** `hooks/hooks.json` runs `node "${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs" guard` (exec form, no shell; the runner picks `JOBPILOT_PYTHON`, `py -3`, `python3` or `python`) as a PreToolUse hook with matcher `mcp__.*jobpilot-browser.*`. The guard reads the tool call JSON from stdin and decides:
 
 | Tool | Decision |
 |---|---|
@@ -387,6 +387,7 @@ New regions or boards add files only: a `references/regions/*.md` file, a `refer
   - browser-safety
   - outreach-quality
   - orchestration-routing
+  - interview-quality
 - **Fixture data:** fictional only. No real names, phones, emails or CTCs.
 - **CI** (`.github/workflows/ci.yml`):
   - pytest on ubuntu, windows and macos with Python 3.10 and 3.13;

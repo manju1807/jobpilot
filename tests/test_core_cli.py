@@ -8,7 +8,7 @@ import types
 import pytest
 
 from jobpilot import cli as cli_module
-from jobpilot import output, paths
+from jobpilot import db, output, paths
 
 WORKSPACE_DIRS = ["profile", "resumes/original", "resumes/tailored", "jobs", "applications",
                   "contacts", "reports", "audit"]
@@ -22,14 +22,14 @@ def test_init_creates_everything(jp_env, cli):
     assert result.code == 0
     data = result.json["data"]
     assert result.json["ok"] is True and result.json["error"] is None
-    assert data["schema_version"] == 1 and data["already_initialised"] is False
+    assert data["schema_version"] == db.latest_version() and data["already_initialised"] is False
     for sub in WORKSPACE_DIRS:
         assert (jp_env.workspace / sub).is_dir(), sub
     assert (jp_env.workspace / "jobpilot.db").is_file()
     config = json.loads((jp_env.state / "config.json").read_text(encoding="utf-8"))
     assert config["region"] == "global" and config["currency"] == "USD"
     assert config["daily_caps"] == {"naukri": 10, "linkedin": 5, "ats": 15}
-    assert config["schema_version"] == 1
+    assert config["schema_version"] == db.latest_version()
     assert config["workspace"] == str(jp_env.workspace.resolve())
 
 
@@ -90,7 +90,7 @@ def test_status_counts(initialised, cli):
     assert data["counts"]["jobs"] == 1 and data["counts"]["applications"] == 1
     assert data["jobs_by_status"] == {"new": 1}
     assert data["applications_by_status"] == {"applied": 1}
-    assert data["schema_version"] == 1 and data["region"] == "global"
+    assert data["schema_version"] == db.latest_version() and data["region"] == "global"
 
 
 # --------------------------------------------------------------------------- doctor
@@ -343,7 +343,7 @@ def test_render_human_shapes():
 def test_subprocess_roundtrip(cli_subprocess, jp_env):
     first = cli_subprocess("init", "--json")
     assert first.code == 0, first.err
-    assert json.loads(first.out)["data"]["schema_version"] == 1
+    assert json.loads(first.out)["data"]["schema_version"] == db.latest_version()
     status = cli_subprocess("status", "--json")
     assert status.code == 0 and json.loads(status.out)["ok"] is True
     assert cli_subprocess("delete-all").code == 1

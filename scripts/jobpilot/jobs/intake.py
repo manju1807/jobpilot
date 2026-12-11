@@ -88,8 +88,10 @@ def read_text_input(spec: str) -> str:
 
 
 def wrap_untrusted(text: str, source: str | None) -> str:
-    """Mark fetched text as data (same markers as security/untrusted.py, section 9)."""
-    return f"<<<UNTRUSTED_WEB_CONTENT source={source or 'unknown'} >>>\n{text}\n<<<END_UNTRUSTED>>>"
+    """Mark fetched text as data, using the shared section 9 wrapper."""
+    from jobpilot.security.untrusted import wrap
+
+    return wrap(text, source)
 
 
 # -------------------------------------------------------------------------- build

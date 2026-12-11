@@ -65,17 +65,25 @@ def schema_version(conn: sqlite3.Connection) -> int:
     return int(row[0] or 0)
 
 
+def applied_versions(conn: sqlite3.Connection) -> set[int]:
+    """Every migration version recorded in schema_meta."""
+    if schema_version(conn) == 0:
+        return set()
+    return {int(row[0]) for row in conn.execute("SELECT version FROM schema_meta")}
+
+
 def pending_migrations(conn: sqlite3.Connection) -> list[int]:
-    current = schema_version(conn)
-    return [version for version, _ in migration_files() if version > current]
+    """Versions not yet applied, including gaps below the current maximum."""
+    done = applied_versions(conn)
+    return [version for version, _ in migration_files() if version not in done]
 
 
 def migrate(conn: sqlite3.Connection) -> list[int]:
     """Apply pending migrations in order; return the versions applied."""
     applied = []
-    current = schema_version(conn)
+    done = applied_versions(conn)
     for version, path in migration_files():
-        if version <= current:
+        if version in done:
             continue
         script = path.read_text(encoding="utf-8")
         # The version row is written in the same transaction as the migration itself.
