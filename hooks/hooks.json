@@ -1,9 +1,21 @@
 {
-  "description": "JobPilot browser safety: ask the human before submit-like browser actions, and audit browser actions. See references/safety.md.",
+  "description": "JobPilot safety: ask the human before submit-like browser actions (any browser MCP) and before Gmail / Google Workspace sends, and audit those actions. See references/safety.md.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "mcp__.*jobpilot-browser.*",
+        "matcher": "mcp__.*([Bb]rowser|[Cc]hrome|[Pp]laywright|[Pp]uppeteer).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs", "guard"],
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__(.*([Gg]mail|[Gg]oogle[-_]?[Ww]orkspace).*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__)(send_message|send_email|send_draft|reply|reply_all|forward)$",
         "hooks": [
           {
             "type": "command",
@@ -17,7 +29,18 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "mcp__.*jobpilot-browser.*",
+        "matcher": "mcp__.*([Bb]rowser|[Cc]hrome|[Pp]laywright|[Pp]uppeteer).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs", "audit"],
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__(.*([Gg]mail|[Gg]oogle[-_]?[Ww]orkspace).*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}__)(send_message|send_email|send_draft|reply|reply_all|forward)$",
         "hooks": [
           {
             "type": "command",

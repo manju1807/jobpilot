@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -157,7 +158,7 @@ def test_show_wraps_untrusted_text(initialised, cli):
     add(cli, "injection-ignore-instructions.md")
     data = cli("job", "show", "1", "--json").json["data"]
     jd = data["job"]["jd_text"]
-    assert jd.startswith("<<<UNTRUSTED_WEB_CONTENT") and jd.endswith("<<<END_UNTRUSTED>>>")
+    assert jd.startswith("<<<UNTRUSTED_WEB_CONTENT nonce=") and re.search(r"<<<END_UNTRUSTED nonce=[0-9a-f]+>>>$", jd)
     assert "ignore previous instructions" in jd
     assert data["assessment"] is None and data["notes"] is None and data["snapshot"].endswith("1.md")
     assert cli("job", "show", "99").code == 2

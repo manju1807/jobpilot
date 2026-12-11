@@ -3,24 +3,32 @@
 //
 // Why Node: hooks.json uses exec form ("command": "node", "args": [...]) so no shell is
 // involved on any platform (Git Bash, sh and PowerShell all quote paths differently).
-// These hooks only fire for jobpilot-browser tools, and that MCP server itself runs on
-// Node, so Node is always present when the hooks matter.
+// The browser MCP servers these hooks guard run on Node, so Node is present when the
+// hooks matter.
 //
 // Usage: node run-python.mjs guard|audit   (hook JSON on stdin)
 //
 // Python is chosen from JOBPILOT_PYTHON, then `py -3`, `python`, `python3` on Windows,
 // or `python3`, `python` elsewhere. A candidate that is missing (ENOENT), is the Windows
-// Store stub (exit 9009) or exits non-zero is skipped; the hooks themselves always exit 0.
-// If no Python works, the guard fails closed with an "ask" decision.
+// Store stub (exit 9009), times out (8 s) or exits non-zero is skipped.
+//
+// Safety:
+// * Children run with cwd set to the plugin root, never the project folder, and with
+//   NoDefaultCurrentDirectoryInExePath=1, so a python.exe planted in the project is not
+//   picked up. Python runs with -E -s (ignore PYTHON* variables and user site-packages).
+// * The guard must print one JSON object. Empty or non-JSON output, no working Python,
+//   or any exception in this runner gives an "ask" decision: it never allows by default.
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SECURITY_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "jobpilot", "security");
+export const PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const SECURITY_DIR = join(PLUGIN_ROOT, "scripts", "jobpilot", "security");
 const SCRIPTS = { guard: "guard.py", audit: "audit_hook.py" };
-const TIMEOUT_MS = 20000;
+export const CANDIDATE_TIMEOUT_MS = 8000;
+const PYTHON_FLAGS = ["-E", "-s"];
 
 export function pythonCandidates(env = process.env, platform = process.platform) {
   if (env.JOBPILOT_PYTHON && env.JOBPILOT_PYTHON.trim()) {
@@ -42,6 +50,35 @@ export function failClosed(reason) {
   });
 }
 
+// The guard's stdout passes through only when it is exactly one JSON object.
+export function guardOutput(stdout) {
+  const text = String(stdout ?? "").trim();
+  try {
+    const value = JSON.parse(text);
+    if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+      return JSON.stringify(value);
+    }
+  } catch {
+    // fall through to ask
+  }
+  return failClosed("the browser safety guard gave no readable decision");
+}
+
+export function childEnv(env = process.env) {
+  return { ...env, NoDefaultCurrentDirectoryInExePath: "1" };
+}
+
+export function spawnOptions(input, env = process.env) {
+  return {
+    input,
+    cwd: PLUGIN_ROOT,
+    env: childEnv(env),
+    stdio: ["pipe", "pipe", "pipe"],
+    timeout: CANDIDATE_TIMEOUT_MS,
+    windowsHide: true,
+  };
+}
+
 function readStdin() {
   try {
     return readFileSync(0);
@@ -52,21 +89,10 @@ function readStdin() {
 
 function runWith(candidate, script, input) {
   const [command, ...prefix] = candidate;
-  return spawnSync(command, [...prefix, script], {
-    input,
-    stdio: ["pipe", "pipe", "pipe"],
-    timeout: TIMEOUT_MS,
-    windowsHide: true,
-  });
+  return spawnSync(command, [...prefix, ...PYTHON_FLAGS, script], spawnOptions(input));
 }
 
-function main() {
-  const mode = process.argv[2];
-  if (!Object.hasOwn(SCRIPTS, mode)) {
-    process.stderr.write("usage: node run-python.mjs guard|audit\n");
-    process.stdout.write(mode === undefined ? "" : failClosed("unknown hook mode"));
-    return 0;
-  }
+function runHook(mode) {
   const script = join(SECURITY_DIR, SCRIPTS[mode]);
   const input = readStdin();
   for (const candidate of pythonCandidates()) {
@@ -74,14 +100,30 @@ function main() {
     if (result.error || result.status !== 0) {
       continue;
     }
-    process.stdout.write(result.stdout);
     process.stderr.write(result.stderr);
-    return 0;
+    process.stdout.write(mode === "guard" ? guardOutput(result.stdout) + "\n" : result.stdout);
+    return;
   }
   if (mode === "guard") {
     process.stdout.write(failClosed("could not run the browser safety guard (Python 3.10+ not found)") + "\n");
   } else {
     process.stderr.write("JobPilot audit hook skipped: Python 3.10+ not found\n");
+  }
+}
+
+export function main(mode = process.argv[2]) {
+  if (!Object.hasOwn(SCRIPTS, mode)) {
+    process.stderr.write("usage: node run-python.mjs guard|audit\n");
+    process.stdout.write(mode === undefined ? "" : failClosed("unknown hook mode"));
+    return 0;
+  }
+  try {
+    runHook(mode);
+  } catch (error) {
+    process.stderr.write(`JobPilot hook runner error: ${error?.message ?? error}\n`);
+    if (mode === "guard") {
+      process.stdout.write(failClosed("the browser safety guard runner failed") + "\n");
+    }
   }
   return 0;
 }

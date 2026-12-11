@@ -1,8 +1,10 @@
-"""PostToolUse hook: audit jobpilot-browser actions (architecture.md section 9).
+"""PostToolUse hook: audit browser and mail-send actions (architecture.md section 9).
 
-Claude Code runs this after each jobpilot-browser tool call. Every call except the
-read-only ones (snapshot, screenshot, navigate, ...) becomes an audit event with
-actor ``hook``. Typed text is never stored, only its length and the field names.
+Claude Code runs this after each browser tool call (any server the guard covers) and
+each Gmail / Google Workspace send. Every call except the read-only ones (snapshot,
+screenshot, tabs, ...) becomes an audit event with actor ``hook``. Navigation is recorded
+as scheme, host and path only (no query string or fragment). Typed text is never stored,
+only its length and the field names.
 
 The hook must never fail the tool call: it always exits 0, also when JobPilot is not
 initialised or the database is locked. Problems go to stderr only.
@@ -23,6 +25,7 @@ if _SCRIPTS_DIR not in sys.path:
 from jobpilot.security import guard  # noqa: E402
 
 ACTION_PREFIX = "browser."
+MAIL_PREFIX = "mail."
 MAX_TARGET_CHARS = 200
 MAX_FIELDS = 30
 
@@ -48,6 +51,11 @@ def _result(tool_response: Any) -> str:
     return "ok"
 
 
+def _action(tool_name: str, category: str) -> str:
+    prefix = MAIL_PREFIX if category == guard.SEND else ACTION_PREFIX
+    return prefix + guard.canonical_tool(tool_name)
+
+
 def build_event(payload: Mapping[str, Any], env: Mapping[str, str]) -> dict | None:
     """Return audit.log() keyword arguments, or None when the call is not audited."""
     tool_name = payload.get("tool_name")
@@ -67,9 +75,10 @@ def build_event(payload: Mapping[str, Any], env: Mapping[str, str]) -> dict | No
         "text_length": _text_length(tool_input),
         "fields": _field_names(tool_input),
     }
-    target = decision.details.get("element") or decision.details.get("key") or tool
+    target = (decision.details.get("element") or decision.details.get("key")
+              or decision.details.get("url") or tool)
     return {
-        "action": ACTION_PREFIX + tool.removeprefix("browser_"),
+        "action": _action(tool_name, decision.category),
         "target": str(target)[:MAX_TARGET_CHARS],
         "actor": "hook",
         "approval": "user" if decision.asks and not guard_off else "none",
