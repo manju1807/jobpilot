@@ -1,6 +1,6 @@
 ---
 name: scam-check
-description: Checks a saved job posting for fraud - registration or deposit fees, WhatsApp or Telegram-only recruiters, offers without interviews, fake offer letters, early requests for ID or bank details, crypto or gift-card payments, pay far above band and mismatched domains - combining a rule-based score with the model's judgement into a low, medium or high risk with each signal explained. Use when a job, recruiter message or offer looks suspicious, before sharing personal documents, or when job-intake flags red flags.
+description: Checks a saved job posting for fraud - registration or deposit fees, WhatsApp or Telegram-only recruiters, offers without interviews, fake offer letters, early requests for ID or bank details, crypto or gift-card payments, pay far above band and mismatched domains - combining a rule-based score with the model's judgement into a low, medium or high risk with each signal explained. Use when the user pastes or forwards a job offer, recruiter message or posting (saved or not) and asks whether it is genuine, safe or worth accepting - especially offers received on WhatsApp or Telegram, ones asking for a fee, ID or bank details, or ones with a deadline, or when job-intake flags red flags. Load it before answering.
 argument-hint: "[job id]"
 ---
 

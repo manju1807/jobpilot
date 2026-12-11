@@ -1,6 +1,6 @@
 ---
 name: tailor
-description: Tailors a resume to one saved job without fabrication - proposes a reviewable change set (diff) using only the original resume and confirmed facts, keeps the original untouched, runs JobPilot's tailor-check to block any unsupported number, skill, employer, title or date, and registers the approved version as a tailored resume linked to its parent and job. Use when the user wants to tailor, customise or optimise their resume for a specific job or job description.
+description: Tailors a resume to one saved job without fabrication - proposes a reviewable change set (diff) using only the original resume and confirmed facts, keeps the original untouched, runs JobPilot's tailor-check to block any unsupported number, skill, employer, title or date, and registers the approved version as a tailored resume linked to its parent and job. Use when the user wants resume bullets, a summary or a whole resume tailored, rewritten, customised or optimised for a job, role or job description - including pasted bullets and unsaved JDs, and requests to add or invent metrics, which it never fabricates. Load it before rewriting anything.
 argument-hint: "[job-id] [original-resume-id]"
 ---
 
