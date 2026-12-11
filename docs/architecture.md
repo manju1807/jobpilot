@@ -136,7 +136,7 @@ Every skill calls the CLI as `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" 
 | 10 | `naukri-apply` | 1 | C | Plan (default) or assisted fill on Naukri; human submits; tracker update | `app add`, `caps check` |
 | 11 | `linkedin-apply` | 3 | C | Hand-off kit by default; assisted Easy Apply opt-in; human submits | same |
 | 12 | `ats-apply` | 3 | C | Greenhouse, Lever, Ashby, Workday assisted fill; human submits | same |
-| 13 | `add-extension` (user-only) | 3 | C | Load the user's unpacked autofill extension into jobwise-browser; sync profile + Q&A bank | `browser config`, `profile export-extension` |
+| 13 | `add-extension` (user-only) | 3 | C | Load the bundled Job Autofill India extension (or the user's unpacked one) into jobwise-browser; sync profile + Q&A bank | `browser config`, `profile export-extension` |
 | 14 | `track` | 1 | D | Add or update applications, follow-ups due, status, xlsx/csv export and import | `app *` |
 | 15 | `weekly-review` | 4 | D | Funnel by channel, response rate, rejection patterns, experiments; north star = qualified interviews per week | `app stats`, `report weekly` |
 | 16 | `job-search` | 2 | E | Orchestrator: plans the workflow, starts agents in parallel, merges envelopes, asks approval, commits | all (read) + approved writes |
@@ -284,7 +284,7 @@ Submit words: submit, apply, send, confirm, finish, done, next, continue, procee
   - The config uses `browserName: "chromium"`, `launchOptions.channel: "chromium"`, `headless: false`, `userDataDir: ~/.jobwise/browser-profile`, and no `isolated`.
   - When an extension is configured it adds `--disable-extensions-except=<stable copy>` and `--load-extension=<stable copy>`.
 - **Extension:**
-  - `add-extension` copies the user's built `dist` to `~/.jobwise/extension/<slug>/`. The stable path gives a stable extension ID, so the extension's stored data isn't orphaned when the source folder moves.
+  - `add-extension` copies the bundled extension (`integrations/extension/job-autofill-india/`, selected with `--extension bundled`) or the user's built `dist` to `~/.jobwise/extension/<slug>/`. The stable path gives a stable extension ID, so the extension's stored data isn't orphaned when the source folder moves.
   - Profile sync writes `jaf_profile` and `jaf_qa_bank` through the extension service worker (`chrome.storage.local.set`). It merges the Q&A bank by `label_variants` overlap, never replacing it.
   - The backup format is `{format:"job-autofill-india", version:2, exported_at, profile, qa_bank}`.
 - **Exit codes:**

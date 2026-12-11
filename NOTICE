@@ -29,6 +29,14 @@ give credit.
   the skill-creator eval format (prompt, files, expected behaviours) used in
   skill-evals/.
 
+Bundled software
+----------------
+
+* Job Autofill India 2.0.0 (MIT License), Copyright (c) 2026 manju1807 and
+  contributors. https://github.com/manju1807/job-autofill-india
+  The built extension is included in integrations/extension/job-autofill-india/ with
+  its LICENSE file.
+
 All trademarks (including LinkedIn, Naukri, Greenhouse, Lever, Ashby, Workday, Google,
 Chrome and Claude) belong to their owners. Jobwise is not affiliated with or endorsed by
 any of them.

@@ -6,6 +6,16 @@ All notable changes to Jobwise (formerly JobPilot) are listed here. The format f
 
 ## [Unreleased]
 
+### Added
+
+- **Built-in autofill extension.** Jobwise now ships the built
+  [Job Autofill India](https://github.com/manju1807/job-autofill-india) 2.0.0 extension
+  (MIT) in `integrations/extension/job-autofill-india/`. `/jobwise:add-extension` loads
+  it by default with `browser config --extension bundled`: no download or build. Your own
+  unpacked extension still works by giving its folder.
+- `browser status` shows the loaded extension's version next to the bundled version, so
+  you can tell when to refresh after a plugin update.
+
 ## [0.2.0] - 2026-12-11
 
 ### Changed
