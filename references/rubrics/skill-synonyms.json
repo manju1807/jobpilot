@@ -347,7 +347,6 @@
     "continuous deployment"
   ],
   "git": [
-    "github",
     "gitlab",
     "bitbucket",
     "version control"

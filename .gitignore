@@ -62,3 +62,6 @@ browser-profile/
 Thumbs.db
 .idea/
 .vscode/
+
+# local tool config
+/.impeccable/
