@@ -7,5 +7,6 @@
       "headless": false,
       "args": []
     }
-  }
+  },
+  "allowUnrestrictedFileAccess": false
 }

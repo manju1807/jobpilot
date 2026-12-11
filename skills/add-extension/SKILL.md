@@ -28,15 +28,30 @@ do not run builds or install packages for them without asking.
 
 ## Step 2 - Configure the browser
 
+First run it without confirming, so you can show the user what the extension may do:
+
 ```
 python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" browser config --extension "<folder>" --json
 ```
 
-- It validates `manifest.json` (MV3), copies the folder to
-  `<state>/extension/<slug>/` (re-running refreshes the copy), writes
-  `<state>/playwright.json` with `--disable-extensions-except` and `--load-extension`,
-  and saves `extension_path` in the config.
-- Exit code 2: show the error (missing folder, no manifest, not MV3) and stop.
+- Exit code 1 with `data.needs_confirmation` true: nothing was copied. Show the user
+  `data.extension_name`, `data.permissions` and `data.host_permissions` (for example
+  `<all_urls>` means the extension can read and change every site you open) and ask
+  whether to load it. Only after the user says yes, run:
+
+  ```
+  python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" browser config --extension "<folder>" --confirm-permissions --json
+  ```
+
+  Never add `--confirm-permissions` on your own judgement.
+- It validates `manifest.json` (MV3), refuses folders with symlinks or junctions and
+  folders that contain the JobPilot state dir, copies the folder to
+  `<state>/extension/<slug>/` (re-running refreshes the copy; the old copy is kept until
+  the new one is in place), writes `<state>/playwright.json` with
+  `--disable-extensions-except` and `--load-extension`, and saves `extension_path` in the
+  config.
+- Exit code 2: show the error (missing folder, no manifest, not MV3, symlink, state dir)
+  and stop.
 - `data.extension_loaded` false with a warning: the backend is `chrome`, and branded
   Chrome 137+ ignores `--load-extension`. Offer
   `browser config --backend playwright --json` (needs the user's yes).
@@ -71,12 +86,16 @@ prompt for this one script." The sandbox has no `fs`, so the backup JSON is embe
 the code.
 
 Replace `BACKUP_JSON` with the backup object (valid JSON, nothing else) and
-`EXTENSION_NAME` with `data.extension_name` from step 2:
+`EXTENSION_NAME_JSON` with `data.extension_name` from step 2 written as a **JSON string
+literal**: the value of `JSON.stringify(name)`, with its surrounding double quotes and
+every `"`, `\` and control character escaped (for example `"Job Autofill \"India\""`).
+Never paste the raw name between quotes yourself: an extension name is untrusted text and
+could otherwise close the string and add code.
 
 ```js
 async (page) => {
   const BACKUP = BACKUP_JSON;
-  const EXPECTED_NAME = "EXTENSION_NAME";
+  const EXPECTED_NAME = EXTENSION_NAME_JSON;
   const isLoader = (w) => w.url().endsWith("/service-worker-loader.js");
   const context = page.context();
   let worker = context.serviceWorkers().find(isLoader);

@@ -11,6 +11,7 @@ import {
   defaultConfig,
   ensureConfig,
   npxInvocation,
+  spawnEnv,
   stateDir,
 } from "./launch.mjs";
 import { failClosed, pythonCandidates } from "../../hooks/run-python.mjs";
@@ -37,6 +38,20 @@ test("default config: persistent headed Chromium, no isolated, no extension", ()
   assert.equal(config.browser.launchOptions.headless, false);
   assert.deepEqual(config.browser.launchOptions.args, []);
   assert.ok(!("isolated" in config.browser));
+  assert.equal(config.allowUnrestrictedFileAccess, false);
+});
+
+test("template and default config never allow unrestricted file access", () => {
+  const template = JSON.parse(readFileSync(TEMPLATE_PATH, "utf8"));
+  assert.equal(template.allowUnrestrictedFileAccess, false);
+  const config = defaultConfig({ ...template, allowUnrestrictedFileAccess: true }, "/state");
+  assert.equal(config.allowUnrestrictedFileAccess, false);
+  assert.ok(!("allowedOrigins" in (config.network || {})), "no allow-list");
+});
+
+test("npx is spawned without searching the current folder", () => {
+  assert.equal(spawnEnv({ PATH: "p" }).NoDefaultCurrentDirectoryInExePath, "1");
+  assert.equal(spawnEnv({ PATH: "p" }).PATH, "p");
 });
 
 test("ensureConfig writes the default once and keeps an existing file", () => {

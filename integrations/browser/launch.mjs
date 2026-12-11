@@ -5,7 +5,8 @@
 //
 // 1. Resolve the state dir: JOBPILOT_STATE, else ~/.jobpilot.
 // 2. If <state>/playwright.json is missing, write the default from
-//    playwright.config.template.json (persistent Chromium profile, headed, no extension).
+//    playwright.config.template.json (persistent Chromium profile, headed, no extension,
+//    allowUnrestrictedFileAccess false).
 //    `jobpilot.py browser config` writes the same file with extension args.
 // 3. Spawn `npx -y @playwright/mcp@<pinned> --config <file>` with stdio inherited, forward
 //    signals, and exit with the child's exit code.
@@ -46,7 +47,16 @@ export function defaultConfig(template, state) {
   launch.args = Array.isArray(launch.args) ? launch.args : [];
   browser.launchOptions = launch;
   config.browser = browser;
+  // Keep Playwright MCP's default: no file:// navigation and no file access outside the
+  // workspace roots. (`network.blockedOrigins` only takes http(s) origins, not file://.)
+  config.allowUnrestrictedFileAccess = false;
   return config;
+}
+
+// cmd.exe (used for npx.cmd on Windows) searches the current folder before PATH unless
+// NoDefaultCurrentDirectoryInExePath is set, so a planted npx.cmd in the project is ignored.
+export function spawnEnv(env = process.env) {
+  return { ...env, NoDefaultCurrentDirectoryInExePath: "1" };
 }
 
 export function ensureConfig(state, templatePath = TEMPLATE_PATH) {
@@ -81,7 +91,7 @@ function run() {
     process.stderr.write(`jobpilot-browser: wrote default config ${file}\n`);
   }
   const { command, args, shell } = npxInvocation(file);
-  const child = spawn(command, args, { stdio: "inherit", shell, windowsHide: true });
+  const child = spawn(command, args, { stdio: "inherit", shell, windowsHide: true, env: spawnEnv() });
   const forward = (signal) => {
     if (!child.killed) {
       child.kill(signal);
