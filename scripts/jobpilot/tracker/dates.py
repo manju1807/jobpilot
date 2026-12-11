@@ -7,7 +7,7 @@ Stored dates are ISO `YYYY-MM-DD` text.
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone, tzinfo
 
 from ..output import ValidationError
 
@@ -59,6 +59,28 @@ def parse_date(value, *, field: str = "date") -> str | None:
         except ValueError:
             continue
     raise ValidationError(f"{field}: not a date: {text!r} (use YYYY-MM-DD)")
+
+
+def local_date(stamp: str | None, zone: tzinfo | None = None) -> str | None:
+    """The local calendar date (ISO) of a stored timestamp.
+
+    Timestamps are stored in UTC ("2026-03-15T20:30:00Z"); a status reached at 23:30
+    in India is 18:00Z, and late-evening UTC times belong to the next local day. A plain
+    date stays as it is; a time without a zone is read as UTC. ``zone`` defaults to the
+    computer's local time zone.
+    """
+    if not stamp:
+        return None
+    text = str(stamp).strip()
+    if len(text) <= len("YYYY-MM-DD"):
+        return text
+    try:
+        moment = datetime.fromisoformat(text.replace("Z", "+00:00").replace(" ", "T", 1))
+    except ValueError:
+        return text[:10]
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(zone).date().isoformat()
 
 
 def to_date(iso: str | None) -> date | None:

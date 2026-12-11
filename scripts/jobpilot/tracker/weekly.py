@@ -79,14 +79,15 @@ def _rejections(conn: sqlite3.Connection, apps: list[dict], end: date) -> list[d
 
 
 def _interviews_scheduled(conn: sqlite3.Connection, start: date, end: date) -> list[dict]:
-    return db.query(
+    """Interviews whose local date (scheduled_at is stored in UTC) falls in the week."""
+    rows = db.query(
         "SELECT i.id, i.application_id, i.stage, i.scheduled_at, j.company, j.title "
         "FROM interviews i LEFT JOIN applications a ON a.id = i.application_id "
         "LEFT JOIN jobs j ON j.id = a.job_id "
-        "WHERE substr(i.scheduled_at, 1, 10) BETWEEN ? AND ? ORDER BY i.scheduled_at",
-        (start.isoformat(), end.isoformat()),
+        "WHERE i.scheduled_at IS NOT NULL ORDER BY i.scheduled_at",
         conn=conn,
     )
+    return [row for row in rows if analytics.in_range(dates.local_date(row["scheduled_at"]), start, end)]
 
 
 def _follow_ups_due(apps: list[dict], as_of: date) -> list[dict]:
