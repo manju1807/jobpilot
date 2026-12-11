@@ -151,7 +151,7 @@ def test_code_tools_ask_with_reason(tool):
 # ------------------------------------------------------------ row 7: anything else
 
 
-@pytest.mark.parametrize("tool", ["browser_close", "browser_install", "browser_route", "something_new"])
+@pytest.mark.parametrize("tool", ["browser_install", "browser_route", "something_new"])
 def test_unknown_tools_ask(tool):
     assert_ask(call(tool), "not on JobPilot's list")
 
@@ -290,3 +290,9 @@ def test_browser_session_cli(cli, initialised):
     ended = cli("browser", "session", "end", "--json")
     assert ended.code == 0 and ended.json["data"]["active"] is False
     assert cli("browser", "session", "start", "--minutes", "999").code == 1
+
+
+@pytest.mark.parametrize("tool", ["browser_close", "browser_resize", "browser_emulate_media"])
+def test_harmless_window_tools_are_allowed(tool):
+    """Seen in @playwright/mcp 0.0.87's live tool list; they cannot submit anything."""
+    assert guard.decide("mcp__plugin_jobpilot_jobpilot-browser__" + tool, {}).decision == guard.ALLOW

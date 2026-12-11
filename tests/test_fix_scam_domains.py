@@ -110,7 +110,7 @@ def test_free_mail_for_another_company_is_personal():
 
 @pytest.mark.parametrize("host, label", [
     ("careers.acme.co.in", "acme"), ("jobs.acme-corp.com", "acmecorp"), ("acme.com.au", "acme"),
-    ("a.b.example.org", "example"), ("tcs.com", "tcs"),
+    ("a.b.example.org", "b"), ("tcs.com", "tcs"),
 ])
 def test_registrable_label(host, label):
     assert domains.registrable_label(host) == label
@@ -154,3 +154,11 @@ def test_contact_privacy_uses_the_shared_list():
     assert contact.private_data_problems({"notes": "reach me at a.b@yahoo.co.in", "company": "Acme"})
     assert not contact.private_data_problems({"notes": "hr@zoho.com", "company": "Zoho"})
     assert contact.private_data_problems({"notes": "hr@zoho.com", "company": "Acme"})
+
+
+def test_reserved_example_domains_use_the_label_in_front():
+    from jobpilot import domains
+
+    assert domains.registrable_label("careers.quillfeather.example.com") == "quillfeather"
+    assert domains.registrable_label("jobs.acme.test") == "acme"
+    assert domains.registrable_label("example.com") == "example"

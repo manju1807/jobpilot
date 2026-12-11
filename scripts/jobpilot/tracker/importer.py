@@ -42,7 +42,7 @@ def parse_row(raw: dict) -> dict:
         "exp_min": exp_min,
         "exp_max": exp_max,
         "salary_text": text["salary"],
-        "url": text["link"],
+        "url": layout.safe_link(text["link"]),  # display text such as "Open job" is not a URL
         "source_job_id": text["job_id"],
         "source": layout.source_for(text["apply_via"], text["link"]),
     }

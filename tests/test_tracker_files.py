@@ -266,3 +266,40 @@ def test_source_detection():
     assert layout.source_for("Company site", "https://jobs.lever.co/acme/1") == "lever"
     assert layout.source_for(None, "https://acme.wd1.myworkdayjobs.com/x") == "workday"
     assert layout.source_for("Email", "https://example.org/careers") == "manual"
+
+
+def test_import_reads_hyperlink_targets_behind_display_text(initialised, cli, tmp_path):
+    """Regression: a tracker whose Link cells show "Open job" over the real URL.
+
+    Every row used to get the URL "Open job", so all rows matched the first job.
+    """
+    openpyxl = pytest.importorskip("openpyxl")
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "Tracker"
+    sheet.append(["#", "Date Applied", "Company", "Role", "Apply Via", "Status", "Naukri Job ID", "Link"])
+    rows = [("Northwind", "React Developer", "111111"), ("Contoso", "Frontend Engineer", "222222"),
+            ("Fabrikam", "UI Engineer", "333333")]
+    for number, (company, role, job_id) in enumerate(rows, start=1):
+        sheet.append([number, "2026-12-01", company, role, "Naukri", "Applied", job_id, "Open job"])
+        cell = sheet.cell(row=number + 1, column=8)
+        cell.hyperlink = f"https://jobs.example.test/{job_id}"
+    sheet.cell(row=2, column=3).hyperlink = "https://northwind.example.test"  # not the link column
+    path = tmp_path / "tracker.xlsx"
+    book.save(path)
+
+    result = cli("app", "import", "--xlsx", str(path), "--json")
+    assert result.code == 0, result.out + result.err
+    jobs = db.query("SELECT company, url, source_job_id FROM jobs ORDER BY id")
+    assert [j["company"] for j in jobs] == ["Northwind", "Contoso", "Fabrikam"]
+    assert [j["url"] for j in jobs] == [f"https://jobs.example.test/{r[2]}" for r in rows]
+    assert len(db.query("SELECT id FROM applications")) == 3
+
+
+def test_import_ignores_link_text_that_is_not_a_url(initialised, cli, tmp_path):
+    path = tmp_path / "plain.csv"
+    path.write_text("Company,Role,Apply Via,Status,Link\nNorthwind,React Developer,Naukri,To apply,Open job\n"
+                    "Contoso,Frontend Engineer,Naukri,To apply,Open job\n", encoding="utf-8")
+    assert cli("app", "import", "--csv", str(path)).code == 0
+    jobs = db.query("SELECT company, url FROM jobs ORDER BY id")
+    assert [(j["company"], j["url"]) for j in jobs] == [("Northwind", None), ("Contoso", None)]

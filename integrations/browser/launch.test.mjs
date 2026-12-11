@@ -71,9 +71,9 @@ test("npx invocation per platform", () => {
   const posix = npxInvocation("/s/playwright.json", "linux");
   assert.deepEqual(posix, { command: "npx", args: ["-y", MCP_PACKAGE, "--config", "/s/playwright.json"], shell: false });
   const win = npxInvocation("C:\\Users\\A B\\.jobpilot\\playwright.json", "win32");
-  assert.equal(win.command, "npx.cmd");
+  assert.equal(win.command, `npx.cmd -y ${MCP_PACKAGE} --config "C:\\Users\\A B\\.jobpilot\\playwright.json"`);
   assert.equal(win.shell, true);
-  assert.equal(win.args.at(-1), '"C:\\Users\\A B\\.jobpilot\\playwright.json"');
+  assert.deepEqual(win.args, []);
   assert.throws(() => npxInvocation('C:\\bad"path\\playwright.json', "win32"));
 });
 

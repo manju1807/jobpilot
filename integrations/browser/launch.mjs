@@ -81,7 +81,8 @@ export function npxInvocation(configFile, platform = process.platform) {
   if (/["%^&|<>]/.test(configFile)) {
     throw new Error(`state dir path has characters cmd.exe cannot quote safely: ${configFile}`);
   }
-  return { command: "npx.cmd", args: ["-y", MCP_PACKAGE, "--config", `"${configFile}"`], shell: true };
+  // One pre-quoted command string with no args: Node warns (DEP0190) when args go with shell:true.
+  return { command: `npx.cmd -y ${MCP_PACKAGE} --config "${configFile}"`, args: [], shell: true };
 }
 
 function run() {

@@ -78,6 +78,8 @@ READ_ONLY_TOOLS = frozenset({
     "get_page_text", "list_pages", "list_console_messages", "get_console_message",
     "list_network_requests", "get_network_request", "read_console_messages",
     "read_network_requests", "tabs_context", "tabs_context_mcp", "list_connected_browsers",
+    # Harmless window and display controls (seen in @playwright/mcp 0.0.87's tool list).
+    "close", "resize", "emulate_media",
 })
 NAVIGATE_TOOLS = frozenset({"navigate", "navigate_page", "new_page"})
 HISTORY_MOVES = frozenset({"back", "forward", "reload"})

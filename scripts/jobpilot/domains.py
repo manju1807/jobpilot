@@ -41,9 +41,21 @@ def is_free_mail(domain: str | None) -> bool:
     return host in FREE_MAIL_DOMAINS or host.startswith(FREE_MAIL_PREFIXES)
 
 
+# RFC 2606 / 6761 reserved names used in examples and fixtures: treat the label in front of
+# them as the registrable domain, so acme.example.com behaves like acme.com.
+RESERVED_SUFFIXES = (("example", "com"), ("example", "net"), ("example", "org"), ("test",), ("example",))
+
+
+def _strip_reserved(labels: list[str]) -> list[str]:
+    for suffix in RESERVED_SUFFIXES:
+        if len(labels) > len(suffix) and tuple(labels[-len(suffix):]) == suffix:
+            return labels[:-len(suffix)] + ["com"]
+    return labels
+
+
 def registrable_domain(host: str) -> str:
     """The registrable part of a host: careers.acme.co.in -> acme.co.in."""
-    labels = [label for label in host.lower().rstrip(".").split(".") if label]
+    labels = _strip_reserved([label for label in host.lower().rstrip(".").split(".") if label])
     if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in COUNTRY_SECOND_LEVELS:
         return ".".join(labels[-3:])
     return ".".join(labels[-2:])

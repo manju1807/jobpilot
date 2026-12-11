@@ -16,6 +16,7 @@ imports it lazily.
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -279,13 +280,29 @@ def read_tracker(path: str | os.PathLike) -> list[dict]:
     from openpyxl import load_workbook
 
     source = require_file(path, "tracker")
-    workbook = load_workbook(str(source), data_only=True, read_only=True)
+    # Not read_only: hyperlink targets are only available in the normal mode.
+    workbook = load_workbook(str(source), data_only=True)
     try:
         sheet = workbook[TRACKER_SHEET] if TRACKER_SHEET in workbook.sheetnames else workbook.worksheets[0]
-        values = [list(row) for row in sheet.iter_rows(values_only=True)]
+        values = [[_link_or_value(cell) for cell in row] for row in sheet.iter_rows()]
     finally:
         workbook.close()
     return rows_from_table(values)
+
+
+def _link_or_value(cell: Any) -> Any:
+    """A cell's value; a cell showing text such as "Open job" over an http(s) hyperlink
+    becomes a `LinkedText` that remembers both, so only the link column uses the target."""
+    link = getattr(getattr(cell, "hyperlink", None), "target", None)
+    if link and layout.safe_link(link) and not layout.safe_link(cell.value):
+        return LinkedText(cell.value, link)
+    return cell.value
+
+
+@dataclass(frozen=True)
+class LinkedText:
+    shown: Any
+    target: str
 
 
 def rows_from_table(values: list[list[Any]]) -> list[dict]:
@@ -293,7 +310,7 @@ def rows_from_table(values: list[list[Any]]) -> list[dict]:
     header_index, mapping = _find_header(values)
     rows = []
     for offset, raw in enumerate(values[header_index + 1:], start=header_index + 2):
-        row = {key: _plain(raw[col]) if col < len(raw) else None for col, key in mapping.items()}
+        row = {key: _column_value(key, raw[col]) if col < len(raw) else None for col, key in mapping.items()}
         if any(value not in (None, "") for key, value in row.items() if key != "num"):
             rows.append({**row, "_row": offset})
     return rows
@@ -314,6 +331,13 @@ def _find_header(values: list[list[Any]]) -> tuple[int, dict[int, str]]:
         "no tracker header row found: expected columns such as "
         + ", ".join(layout.HEADERS)
     )
+
+
+def _column_value(key: str, value: Any) -> Any:
+    """Hyperlink targets feed only the link column; elsewhere the shown text is kept."""
+    if isinstance(value, LinkedText):
+        return value.target if key == "link" else _plain(value.shown)
+    return _plain(value)
 
 
 def _plain(value: Any) -> Any:
