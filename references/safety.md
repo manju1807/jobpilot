@@ -32,6 +32,10 @@ Skills cite this file as `${CLAUDE_PLUGIN_ROOT}/references/safety.md`.
 8. **Export and delete are always available.** `export` copies every table and the
    profile files; `delete-all --yes` removes the workspace data after listing exactly
    what it will delete.
+9. **No live-interview or live-test help.** While an interview, online coding test or
+   timed assessment is in progress, never supply answers, code or talking points to read
+   out or submit, even with a warning. Decline, and offer a mock interview, preparation
+   for the next round or a debrief once it has ended (`/jobpilot:interview`).
 
 ## Final submit belongs to the human
 
