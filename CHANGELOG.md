@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to JobPilot are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-11
+
+First public release.
+
+### Added
+
+- **Plugin:** Claude Code plugin manifest and a single-plugin marketplace
+  (`/plugin install jobpilot@jobpilot`), with a `workspace_dir` install option.
+- **Skills (20):** setup, doctor, profile, resume-review, tailor, job-intake, job-fit,
+  scam-check, company-research, naukri-apply, linkedin-apply, ats-apply, add-extension,
+  track, weekly-review, job-search, outreach, interview, upskill-gap and salary.
+- **Agents (7):** job-market-researcher, job-fit-analyst, company-intelligence-analyst,
+  resume-specialist, outreach-specialist, interview-coach and career-strategist. They are
+  read-only and return a validated JSON envelope.
+- **CLI:** stdlib-only Python 3.10+ `jobpilot` CLI with `--json` output and stable exit
+  codes. Groups: config, audit, envelope, profile, resume, job, caps, browser, app,
+  report, contact, interview, offer, plus init, doctor, status, export and delete-all.
+- **Data:** local SQLite workspace with provenance on every profile fact, an audit log,
+  `export` and `delete-all`.
+- **Scoring:** 100-point resume score with an ATS parse gate, JD match with synonyms and
+  a stuffing guard, job-fit score, band and confidence, and rule-based scam signals.
+- **Jobs:** intake from pasted text, one URL, or public Greenhouse, Lever and Ashby
+  feeds, with deduplication and freshness.
+- **Tracker:** applications with follow-ups, xlsx and csv export and import in the
+  tracker layout, idempotent re-import, and a weekly report.
+- **India module:** Naukri board notes, CTC in LPA, notice periods and an in-hand
+  estimate under the new tax regime (an estimate, not tax advice).
+- **Browser:** optional `jobpilot-browser` (pinned Playwright MCP, visible Chromium,
+  persistent profile) and loading of the user's own unpacked autofill extension.
+- **Safety:** PreToolUse guard that asks before submit-like clicks, Enter, uploads,
+  dialogs and page scripts, and fails closed; PostToolUse audit; daily caps; fit gate
+  with a stored override reason; untrusted-content wrapping.
+- **Evals:** skill-creator suites in `skill-evals/` with adversarial pages and scam,
+  injection and fabrication fixtures, and native `claude plugin eval` cases in `evals/`
+  for the highest-risk behaviours.
+- **Docs and CI:** README, installation, integrations, privacy and troubleshooting
+  guides; CONTRIBUTING, SECURITY and NOTICE; GitHub Actions for pytest on Linux, Windows
+  and macOS (Python 3.10 and 3.13), Node tests, plugin validation and a gitleaks scan.
+
+[Unreleased]: https://github.com/<owner>/jobpilot/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/<owner>/jobpilot/releases/tag/v0.1.0

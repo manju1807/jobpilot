@@ -1,0 +1,34 @@
+JobPilot
+Copyright (c) 2026 JobPilot contributors
+
+This product is licensed under the MIT License (see LICENSE).
+
+Acknowledgements
+----------------
+
+JobPilot was designed after studying the following open-source projects. Only ideas and
+general approaches were borrowed. No source code, prompts, templates or other files from
+these projects are included in JobPilot. Their names and licences are listed here to
+give credit.
+
+* career-ops (MIT License)
+  Idea: running a job search as a structured pipeline inside an AI coding assistant,
+  with an evaluation step per offer and a local tracker.
+
+* AIHawk Jobs_Applier_AI_Agent (MIT License)
+  Idea: using a structured candidate profile to answer application questions. JobPilot
+  deliberately departs from automatic submission: a human reviews and submits every
+  application.
+
+* Resume-Matcher (Apache License 2.0)
+  Idea: comparing a resume with a job description through keyword and requirement
+  matching to surface missing terms.
+
+* anthropics/skills (Apache License 2.0)
+  Approach: the SKILL.md structure, progressive disclosure through reference files, and
+  the skill-creator eval format (prompt, files, expected behaviours) used in
+  skill-evals/.
+
+All trademarks (including LinkedIn, Naukri, Greenhouse, Lever, Ashby, Workday, Google,
+Chrome and Claude) belong to their owners. JobPilot is not affiliated with or endorsed by
+any of them.
