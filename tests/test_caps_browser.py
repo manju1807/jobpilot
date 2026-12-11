@@ -33,10 +33,10 @@ def test_caps_check_counts_and_limits(jp_env, cli):
     assert last.code == 0 and last.json["data"]["allowed"] is False
     reached = cli("caps", "check", "naukri", "--json")
     assert reached.code == 2 and reached.json["ok"] is False and "cap reached" in reached.json["error"]
-    refused = cli("caps", "use", "naukri")
-    assert refused.code == 2 and "cap reached" in refused.err
+    over = cli("caps", "use", "naukri", "--json")
+    assert over.code == 0 and over.json["data"]["used"] == 3 and over.json["data"]["remaining"] == 0
     stored = json.loads((jp_env.state / "daily-caps.json").read_text(encoding="utf-8"))
-    assert stored == {date.today().isoformat(): {"naukri": 2}}
+    assert stored == {date.today().isoformat(): {"naukri": 3}}
 
 
 def test_caps_ats_aliases_share_one_counter(jp_env, cli):

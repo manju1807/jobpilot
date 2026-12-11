@@ -5,8 +5,9 @@ Counters live in ``<state>/daily-caps.json`` keyed by the local date::
     {"2026-12-11": {"naukri": 3, "ats": 1}}
 
 Limits come from config ``daily_caps``. ATS names (greenhouse, lever, ashby, workday,
-company_site) share the ``ats`` cap. ``check`` exits 2 when the cap is reached; ``use``
-refuses (exit 2) to count past the cap.
+company_site) share the ``ats`` cap. ``check`` is the gate: it exits 2 when the cap is
+reached. ``use`` records an application the user already submitted, so it always counts
+(the result says whether more are allowed today).
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ def register(subparsers) -> None:
     check = verbs.add_parser("check", help="show today's count; exit 2 when the cap is reached")
     check.add_argument("board", help="naukri, linkedin, ats (or greenhouse, lever, ashby, workday)")
     check.set_defaults(func=cmd_check)
-    use = verbs.add_parser("use", help="count one submitted application for today")
+    use = verbs.add_parser("use", help="count one application the user submitted today")
     use.add_argument("board")
     use.set_defaults(func=cmd_use)
 
@@ -117,8 +118,6 @@ def cmd_check(args) -> Result:
 
 def cmd_use(args) -> Result:
     data = status(args.board)
-    if not data["allowed"]:
-        return Result(data=data, text="", error=_reached(data), exit_code=EXIT_VALIDATION)
     counts = read_counts()
     day_counts = counts.get(data["date"]) if isinstance(counts.get(data["date"]), dict) else {}
     used = data["used"] + 1
