@@ -1,4 +1,10 @@
-"""`audit list [--limit]` and `audit log --action --target [--approval] [--details json]`."""
+"""`audit list [--limit]` and `audit log --action --target [--approval] [--details json]`.
+
+`audit log --approval user` is a claim made by whoever runs the command, so it is stored
+with ``details.claimed = true``, and as approval ``user`` only when the actor is ``user``.
+For a skill, agent or hook actor the stored approval is ``none`` (the claim stays in the
+details), so the trail never shows a model-asserted approval as a user approval.
+"""
 
 from __future__ import annotations
 
@@ -49,13 +55,21 @@ def _parse_details(raw: str | None) -> dict | None:
     return details
 
 
+def claimed_approval(approval: str, actor: str, details: dict | None) -> tuple[str, dict | None]:
+    """Return the (approval, details) to store for a CLI-claimed approval."""
+    if approval != "user":
+        return approval, details
+    stored = "user" if actor == "user" else "none"
+    return stored, {**(details or {}), "claimed": True}
+
+
 def cmd_log(args) -> Result:
-    details = _parse_details(args.details)
+    approval, details = claimed_approval(args.approval, args.actor, _parse_details(args.details))
     event_id = audit_trail.log(
         args.action,
         args.target,
         actor=args.actor,
-        approval=args.approval,
+        approval=approval,
         result=args.result,
         details=details,
     )

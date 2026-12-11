@@ -29,7 +29,7 @@ def run_hook(payload, env=None) -> tuple[dict | None, str]:
 def call(tool: str, prefix: str = PREFIXES[0], **tool_input) -> dict | None:
     decoded, _ = run_hook({"hook_event_name": "PreToolUse", "tool_name": prefix + tool,
                            "tool_input": tool_input})
-    return decoded
+    return None if decoded == {} else decoded
 
 
 def assert_ask(decoded: dict | None, fragment: str = "") -> str:
@@ -56,7 +56,8 @@ def test_read_only_tools_allowed_quietly(tool, prefix):
 # ------------------------------------------------------------- row 2: input, audited
 
 
-@pytest.mark.parametrize("tool", sorted(guard.INPUT_TOOLS))
+@pytest.mark.parametrize("tool", ["browser_type", "browser_select_option", "browser_hover", "fill",
+                                  "type_text", "puppeteer_fill", "puppeteer_select"])
 def test_input_tools_allowed_and_audited(tool):
     assert call(tool, element="Full name textbox", target="e7", text="Asha Example") is None
     decision = guard.decide(tool, {"element": "Full name textbox"})
@@ -177,8 +178,8 @@ def test_internal_error_asks(monkeypatch):
 
 
 def test_null_tool_input_is_treated_as_empty():
-    decoded, _ = run_hook({"tool_name": "browser_snapshot", "tool_input": None})
-    assert decoded is None
+    decoded, raw = run_hook({"tool_name": "browser_snapshot", "tool_input": None})
+    assert decoded == {} and raw == "{}"
 
 
 # --------------------------------------------------------------------- env override
@@ -224,7 +225,7 @@ def test_script_asks_for_apply_click():
 
 def test_script_allows_snapshot_quietly():
     proc = _run_script({"tool_name": "mcp__jobpilot-browser__browser_snapshot", "tool_input": {}})
-    assert proc.returncode == 0 and proc.stdout.strip() == ""
+    assert proc.returncode == 0 and json.loads(proc.stdout) == {}
 
 
 def test_untrusted_page_text_cannot_change_decision():

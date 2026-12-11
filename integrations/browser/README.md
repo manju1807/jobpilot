@@ -93,12 +93,20 @@ yourself, as described in `references/safety.md`.
 
 ## Safety
 
-The plugin's hooks (`hooks/hooks.json`) cover every `jobpilot-browser` tool:
+The plugin's hooks (`hooks/hooks.json`) cover every `jobpilot-browser` tool, and the
+tools of any other MCP server whose name contains browser, chrome, playwright or
+puppeteer:
 
 - A PreToolUse guard asks you before clicks that look like submit, apply, send, confirm
-  or next, before Enter and key combinations, file uploads, dialogs, drags and page
-  scripts. It fails closed.
-- A PostToolUse hook writes an audit event for every browser action except read-only ones.
+  or next (also with hidden characters, fullwidth or look-alike letters, or labels it
+  cannot read), before Enter, key combinations and typed line breaks, credential or ID
+  fields, consent checkboxes, file uploads, dialogs, drags, page scripts, and
+  navigation to non-web or submit-like URLs. It fails closed.
+- A PostToolUse hook writes an audit event for every browser action except read-only
+  ones; navigation is recorded as host and path only.
+
+The generated `playwright.json` keeps `allowUnrestrictedFileAccess` false, so the
+browser cannot open `file://` pages or files outside the workspace roots.
 
 The guard never grants permissions. You may allow the `jobpilot-browser` server in
 Claude Code's permission settings to avoid prompts for snapshots and typing; the guard
@@ -107,4 +115,6 @@ warning on every browser call. Use it only for debugging.
 
 The hooks run through `hooks/run-python.mjs` in exec form (`"command": "node"`), so no
 shell is involved on Windows, macOS or Linux. It tries `JOBPILOT_PYTHON`, then `py -3`,
-`python`, `python3` on Windows, or `python3`, `python` elsewhere.
+`python`, `python3` on Windows, or `python3`, `python` elsewhere. Python runs from the
+plugin root (never your project folder) with `NoDefaultCurrentDirectoryInExePath=1`, so
+a `python.exe` planted in a project is not used.

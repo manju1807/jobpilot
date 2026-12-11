@@ -231,12 +231,32 @@ def test_delete_all_include_state(initialised, cli):
     assert not (initialised.state / "browser-profile").exists()
 
 
-def test_delete_all_ignores_folders_without_a_database(jp_env, cli, tmp_path):
+def test_delete_all_refuses_folders_without_the_marker(jp_env, cli, tmp_path):
     other = tmp_path / "not-a-workspace"
     (other / "jobs").mkdir(parents=True)
-    result = cli("--workspace", str(other), "delete-all", "--yes", "--json")
-    assert result.code == 0 and result.json["data"]["deleted"] == []
-    assert (other / "jobs").is_dir()
+    (other / "jobpilot.db").write_text("", encoding="utf-8")
+    result = cli("--workspace", str(other), "delete-all", "--yes", "--include-state", "--json")
+    assert result.code == 2 and ".jobpilot-workspace" in result.json["error"]
+    assert result.json["data"]["deleted"] == []
+    assert (other / "jobs").is_dir() and (other / "jobpilot.db").exists()
+
+
+def test_init_writes_marker_and_delete_all_removes_it_last(initialised, cli):
+    marker = initialised.workspace / ".jobpilot-workspace"
+    assert json.loads(marker.read_text(encoding="utf-8"))["format"] == "jobpilot-workspace"
+    would = cli("delete-all", "--json").json["data"]["would_delete"]
+    assert would[-1] == str(initialised.workspace.resolve() / ".jobpilot-workspace")
+    assert cli("delete-all", "--yes").code == 0
+    assert not marker.exists()
+
+
+def test_init_adds_marker_to_an_older_workspace(initialised, cli):
+    marker = initialised.workspace / ".jobpilot-workspace"
+    marker.unlink()
+    assert cli("delete-all", "--yes", "--json").code == 2
+    assert (initialised.workspace / "jobpilot.db").exists()
+    assert str(marker) in cli("init", "--json").json["data"]["created"]
+    assert cli("delete-all", "--yes", "--json").code == 0
 
 
 def test_delete_all_refuses_home_folder(jp_env, cli):
@@ -248,7 +268,7 @@ def test_delete_all_refuses_home_folder(jp_env, cli):
 
 def test_delete_all_when_nothing_exists(jp_env, cli):
     result = cli("delete-all", "--yes", "--json")
-    assert result.code == 0 and result.json["data"]["deleted"] == []
+    assert result.code == 2 and result.json["data"]["deleted"] == []
 
 
 # ------------------------------------------------------------- global flags and exits

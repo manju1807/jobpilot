@@ -12,6 +12,8 @@ from .. import __version__, audit, db, deps, paths
 from ..output import Result, UsageError, ValidationError, say
 from . import config as config_cmd
 
+WORKSPACE_MARKER = ".jobpilot-workspace"
+
 COUNTED_TABLES = (
     "candidate_facts",
     "resumes",
@@ -66,6 +68,16 @@ def ensure_config(workspace: Path, explicit: bool) -> tuple[dict, bool]:
     return config, changed
 
 
+def write_marker(workspace: Path) -> bool:
+    """Write <workspace>/.jobpilot-workspace (delete-all needs it); True when it was created."""
+    marker = workspace / WORKSPACE_MARKER
+    if marker.is_file():
+        return False
+    marker.write_text(json.dumps({"format": "jobpilot-workspace", "created_by": __version__}) + "\n",
+                      encoding="utf-8")
+    return True
+
+
 def cmd_init(args) -> Result:
     workspace = paths.workspace_dir()
     state = paths.state_dir()
@@ -80,6 +92,8 @@ def cmd_init(args) -> Result:
         applied = db.migrate(conn)
         version = db.schema_version(conn)
         _, config_changed = ensure_config(workspace, explicit=bool(args.workspace))
+        if write_marker(workspace):
+            created.append(str(workspace / WORKSPACE_MARKER))
         if not was_initialised or applied:
             audit.log("init", str(workspace), details={"migrations": applied}, conn=conn)
         conn.commit()
@@ -140,7 +154,7 @@ def _tool_version(executable: str) -> str | None:
 
 def check_node() -> list[dict]:
     fix = "Install Node.js 18 or newer from nodejs.org (needed only for the jobpilot-browser)."
-    node = shutil.which("node")
+    node = deps.which_outside_cwd("node")
     version = _tool_version(node) if node else None
     if not version:
         node_check = _check("node", "warn", "node not found", fix)
@@ -148,7 +162,7 @@ def check_node() -> list[dict]:
         major = int(version.lstrip("v").split(".")[0]) if version.lstrip("v")[:1].isdigit() else 0
         status = "ok" if major >= MIN_NODE_MAJOR else "warn"
         node_check = _check("node", status, f"node {version}", fix)
-    npx = shutil.which("npx")
+    npx = deps.which_outside_cwd("npx")
     npx_check = _check("npx", "ok", f"npx at {npx}") if npx else _check("npx", "warn", "npx not found", fix)
     return [node_check, npx_check]
 
@@ -350,16 +364,23 @@ def _check_workspace_is_safe(workspace: Path) -> None:
 def deletion_plan(include_state: bool) -> list[Path]:
     """Every existing path delete-all would remove.
 
-    Workspace folders are only included when the workspace holds jobpilot.db, so a
-    mistyped --workspace never removes unrelated folders that happen to share a name.
+    The workspace must hold the ``.jobpilot-workspace`` marker that ``init`` writes, so a
+    mistyped --workspace or a hand-edited config never points delete-all at an unrelated
+    folder. Only JobPilot's own known items are listed; the marker goes last.
     """
     workspace = paths.workspace_dir()
     _check_workspace_is_safe(workspace)
-    names = paths.WORKSPACE_DATA_ITEMS if paths.db_path().exists() else ()
-    plan = [workspace / name for name in names]
+    if not (workspace / WORKSPACE_MARKER).is_file():
+        raise ValidationError(
+            f"refusing to delete: {workspace} has no {WORKSPACE_MARKER} marker, so it is not a "
+            "JobPilot workspace. If it is yours, run 'init' once (it adds the marker) and try again.",
+            data={"would_delete": [], "deleted": []},
+        )
+    plan = [workspace / name for name in paths.WORKSPACE_DATA_ITEMS]
     if include_state:
         plan += [paths.state_dir() / name for name in paths.STATE_DATA_ITEMS]
-    return [item for item in plan if item.exists()]
+    plan.append(workspace / WORKSPACE_MARKER)
+    return [item for item in plan if item.exists() or item.is_symlink()]
 
 
 def _remove(item: Path) -> None:

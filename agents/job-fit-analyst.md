@@ -65,7 +65,10 @@ summary before it and nothing after it.
   unconfirmed.
 - `proposed_writes`: JobPilot CLI commands without the `python .../jobpilot.py` prefix, each
   with a `reason`. Use only verbs listed in `${CLAUDE_PLUGIN_ROOT}/docs/architecture.md`
-  section 11. Never use `;`, `&`, `|`, a backtick, `$`, `<`, `>` or a newline.
+  section 11. `envelope validate` rejects anything else: use only the
+  writes listed in `${CLAUDE_PLUGIN_ROOT}/references/safety.md` ("Proposed writes"),
+  and never use `;` `&` `|` a backtick `$` `<` `>` `(` `)` `{` `}` `@` `%` `^` `!` `*`
+  `?` `~` `#` `\`, a newline, `--approval user` or `--workspace`.
 
 ```json
 {
