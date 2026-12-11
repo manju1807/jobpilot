@@ -1,0 +1,109 @@
+{
+  "format": "job-autofill-india",
+  "version": 2,
+  "exported_at": "2026-11-02T10:15:30.000Z",
+  "profile": {
+    "personal": {
+      "first_name": "Meera",
+      "middle_name": "",
+      "last_name": "Kulkarni",
+      "full_name": "Meera Kulkarni",
+      "preferred_name": "Meera",
+      "date_of_birth": "",
+      "gender": "",
+      "marital_status": "",
+      "nationality": "Indian",
+      "fathers_name": ""
+    },
+    "contact": {
+      "email": "meera.kulkarni@example.com",
+      "phone_country_code": "+91",
+      "phone": "9000011111",
+      "alternate_phone": "",
+      "current_city": "Pune",
+      "current_state": "Maharashtra",
+      "country": "India",
+      "address_line1": "",
+      "address_line2": "",
+      "pincode": "",
+      "hometown": "",
+      "permanent_address": "",
+      "linkedin_url": "https://www.linkedin.com/in/meera-kulkarni-example",
+      "github_url": "https://github.com/meera-k-example",
+      "portfolio_url": ""
+    },
+    "experience": {
+      "current_company": "Lumen Ledger Labs",
+      "current_designation": "Software Engineer",
+      "total_experience_years": "4.5",
+      "relevant_experience_years": "4",
+      "current_industry": "Fintech",
+      "skills": "React, TypeScript, Node.js, PostgreSQL, ReactJS"
+    },
+    "education": [
+      {
+        "level": "Bachelor's",
+        "degree": "B.Tech",
+        "specialization": "Computer Science",
+        "institution": "Deccan Institute of Technology",
+        "board_university": "Fictional State University",
+        "year_of_passing": "2020",
+        "score_type": "CGPA",
+        "score_value": "8.4",
+        "cgpa_scale": "10"
+      }
+    ],
+    "compensation": {
+      "current_ctc_lpa": "12.5",
+      "current_fixed_lpa": "11",
+      "current_variable_lpa": "1.5",
+      "expected_ctc_lpa": "18",
+      "expected_ctc_negotiable": "Yes"
+    },
+    "notice": {
+      "notice_period": "30",
+      "last_working_day": "",
+      "notice_negotiable": "Yes",
+      "offer_in_hand": "No"
+    },
+    "preferences": {
+      "willing_to_relocate": "Yes",
+      "preferred_locations": ["Pune", "Hyderabad"],
+      "work_mode": "Hybrid",
+      "office_ok": "Yes",
+      "shift_ok": "Yes",
+      "night_shift_ok": "No",
+      "travel_ok": "",
+      "contract_ok": "No"
+    },
+    "screening": {
+      "work_authorized_india": "Yes",
+      "requires_sponsorship": "No",
+      "how_heard": "",
+      "disability": "",
+      "over_18": "Yes",
+      "background_check_ok": "Yes",
+      "previously_employed_here": "No",
+      "relatives_at_company": "No"
+    },
+    "default_cover_letter": "",
+    "extra": {
+      "standing_backlogs": "0",
+      "__proto__": "ignored"
+    }
+  },
+  "qa_bank": [
+    {
+      "id": "qa1",
+      "label_variants": ["Why do you want to join us?", "Why this company"],
+      "answer": "I want to build finance tools that save people time.",
+      "type": "textarea"
+    },
+    {
+      "id": "qa2",
+      "label_variants": ["Years of experience in React"],
+      "answer": "4",
+      "type": "number"
+    }
+  ]
+}
