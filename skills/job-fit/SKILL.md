@@ -1,6 +1,6 @@
 ---
 name: job-fit
-description: Scores how well a saved job fits the user - a 0-100 fit score, a 1-5 band and a 0-1 confidence from published weights (JD match, experience, location, salary, notice) - explains the gaps, and gates on the configured fit threshold, asking for an explicit override reason below it. Use when the user asks whether they fit a job (saved, linked or pasted), should apply, how they match a JD, or wants saved jobs ranked by fit.
+description: Scores how well a saved job fits the user - a 0-100 fit score, a 1-5 band and a 0-1 confidence from published weights (JD match, experience, location, salary, notice) - explains the gaps, and gates on the configured fit threshold, asking for an explicit override reason below it. Use when the user asks whether they, or a candidate they describe, fit a job (saved, linked or pasted), should apply, how they match a JD, or wants saved jobs ranked by fit.
 argument-hint: "[job id]"
 ---
 
