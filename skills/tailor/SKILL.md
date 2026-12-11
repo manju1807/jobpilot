@@ -59,6 +59,10 @@ profile set-fact skills.<slug> '{"name": "<skill>", "where": "user"}' --provenan
 
 If a bullet would be stronger with a metric the user has not given, put a slot such as
 `[X%]` in the proposal and ask for the real number; never fill it yourself.
+When asking, name the kind of figure (events per day, report delay before and after)
+and where to find it, but give no sample values: an example such as "~50k events/day"
+reads as a suggested number. If the user asks you to make numbers up, say plainly that
+you will not, then continue with slots.
 
 ## Step 3 - Present the change set
 
