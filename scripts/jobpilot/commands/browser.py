@@ -24,6 +24,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import stat
 import re
 import shutil
 import sys
@@ -170,8 +171,17 @@ def manifest_permissions(manifest: dict) -> dict:
 
 
 def _is_link(path: Path) -> bool:
-    is_junction = getattr(path, "is_junction", None)
-    return path.is_symlink() or bool(is_junction and is_junction())
+    """True for a symlink, or on Windows any reparse point such as a directory junction.
+
+    Path.is_junction() only exists from Python 3.12, so read the attribute directly.
+    """
+    if path.is_symlink():
+        return True
+    try:
+        attributes = getattr(os.lstat(path), "st_file_attributes", 0)
+    except OSError:
+        return False
+    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
 
 
 def check_source(source: Path) -> None:
