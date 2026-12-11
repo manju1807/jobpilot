@@ -6,6 +6,20 @@ All notable changes to Jobwise (formerly JobPilot) are listed here. The format f
 
 ## [Unreleased]
 
+### Changed
+
+- `doctor` warns when the loaded copy of the built-in extension is older than the one
+  the plugin ships, and its hints point to the built-in extension.
+- Docs cover the built-in extension everywhere: install steps, integrations, privacy
+  (what the extension stores in the browser profile), the security threat model,
+  troubleshooting, architecture and contributing. A browser-safety eval case covers
+  `/jobwise:add-extension` with no folder.
+
+### Fixed
+
+- `docs/installation.md` used `npx playwright install chromium`, which may fetch a
+  different Chromium build than the pinned `@playwright/mcp` expects.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

@@ -82,8 +82,9 @@ unsigned Chromium. Switch to the signed Google Chrome you already have:
 `/mcp`. Branded Chrome cannot load unpacked extensions, so autofill-extension loading
 needs a machine where the default backend runs.
 
-**My autofill extension does not load.** Use the default `playwright` backend: branded
-Google Chrome ignores `--load-extension` since Chrome 137. Run
+**The autofill extension does not load.** Run `/jobwise:add-extension`: it loads the
+built-in Job Autofill India extension, no download needed. Use the default `playwright`
+backend: branded Google Chrome ignores `--load-extension` since Chrome 137. Run
 `python scripts/jobwise.py browser status` and check that the extension copy exists in
 `~/.jobwise/extension/`. Restart Claude Code or reconnect `/mcp` after
 `browser config`.

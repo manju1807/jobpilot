@@ -46,6 +46,7 @@ data leaving the machine.
 | Forged approvals | An envelope proposes `profile set-fact ... --provenance user_confirmed` or `audit log --approval user` | `envelope validate` allows only listed write verbs, never `--approval user`, and `set-fact` only as `ai_inferred` or `resume_extracted`; a CLI-claimed approval is stored as `user` only for actor `user`, always marked `claimed` |
 | Planted executables | A `python.exe`, `uv.exe` or `npx.cmd` in the project folder | The hook runner starts Python from the plugin root with `NoDefaultCurrentDirectoryInExePath=1`; the CLI skips the current folder when it looks for uv, node and npx; `uv run --no-config` ignores project uv settings |
 | Malicious extension copy | A symlink in an extension folder pointing at private files | `browser config --extension` refuses symlinks and junctions, refuses folders that contain the state dir, shows the manifest permissions and needs `--confirm-permissions` |
+| Bundled extension | The built-in Job Autofill India reads every site (`<all_urls>`) and stores profile data in the browser profile | Vendored from its public MIT source with a recorded commit (`integrations/extension/README.md`); tests reject remote scripts, `eval` and source maps in the bundle; it makes no network requests and never submits forms; loading it still shows its permissions and needs your confirmation |
 
 **Defense in depth.** Four layers work together: the workflow policy in each skill,
 minimal tool lists for agents (agents never write and cannot start other agents), the

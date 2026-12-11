@@ -211,6 +211,29 @@ def check_config() -> list[dict]:
     return [_check("config", "ok", f"{path} (region {config['region']})"), _check("caps", "ok", caps)]
 
 
+def _manifest_or_empty(folder: Path) -> dict:
+    try:
+        data = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _check_extension_version(path: Path) -> dict:
+    """ok, or warn when the loaded copy of the built-in extension is older than the bundle."""
+    from .browser import BUNDLED_EXTENSION  # local import: browser imports ..cli at load time
+
+    copy = _manifest_or_empty(path)
+    bundled = _manifest_or_empty(paths.plugin_root() / BUNDLED_EXTENSION)
+    label = f"{copy.get('name') or path} {copy.get('version') or ''}".strip()
+    same = copy.get("name") and copy.get("name") == bundled.get("name")
+    if same and copy.get("version") != bundled.get("version"):
+        return _check("extension", "warn",
+                      f"{label} is loaded; this plugin ships {bundled.get('version')}",
+                      "Run /jobwise:add-extension to refresh it. Your extension data is kept.")
+    return _check("extension", "ok", f"{label} ({path})")
+
+
 def check_extension() -> dict:
     try:
         configured = paths.load_config().get("extension_path")
@@ -218,12 +241,14 @@ def check_extension() -> dict:
         configured = None
     if not configured:
         return _check("extension", "skip", "no extension configured (optional)",
-                      "Optional: run /jobwise:add-extension to load your autofill extension.")
+                      "Optional: run /jobwise:add-extension to load the built-in Job Autofill "
+                      "India extension.")
     path = paths.expand(configured)
     if (path / "manifest.json").is_file():
-        return _check("extension", "ok", f"{path}")
+        return _check_extension_version(path)
     return _check("extension", "warn", f"{path} has no manifest.json",
-                  "Re-run /jobwise:add-extension with the extension's built folder.")
+                  "Re-run /jobwise:add-extension (built-in extension, or your extension's "
+                  "built folder).")
 
 
 def check_browser_config() -> dict:

@@ -62,6 +62,7 @@ jobwise/
 │       └── security/          # guard.py (hook), untrusted.py (wrapping helper)
 ├── integrations/
 │   ├── browser/               # launch.mjs, playwright.config.template.json, README.md
+│   ├── extension/             # job-autofill-india/: built Job Autofill India (MV3, MIT), README.md
 │   └── google-workspace/      # README.md (optional workspace-mcp setup, read-only/draft-only)
 ├── references/                # shared knowledge used by several skills
 │   ├── rubrics/               # resume-100.md, job-fit.md, scam-signals.md, profile-checklists.md
@@ -86,7 +87,7 @@ There is no `CLAUDE.md` at the plugin root. `claude plugin validate` warns about
 | Name | Default | Contents | Committed? |
 |---|---|---|---|
 | Workspace (`JOBWISE_HOME`) | `~/Jobwise` | User documents: `jobwise.db`, `profile/`, `resumes/original/`, `resumes/tailored/`, `jobs/`, `applications/`, `contacts/`, `reports/`, `audit/` | Never |
-| State dir (`JOBWISE_STATE`) | `~/.jobwise` | `config.json`, `browser-profile/`, `extension/` (stable copy of the user's extension), `playwright.json`, `daily-caps.json` | Never |
+| State dir (`JOBWISE_STATE`) | `~/.jobwise` | `config.json`, `browser-profile/`, `extension/` (stable copy of the bundled or the user's extension), `playwright.json`, `daily-caps.json` | Never |
 
 The workspace is resolved in this order:
 1. `--workspace` flag
@@ -315,7 +316,7 @@ All commands:
 | `resume` | `add <path> [--label] [--kind original\|tailored] [--parent] [--job]`, `list`, `score <id\|path> [--jd job_id] [--judgments json]`, `ats-preview <path>`, `tailor-check <orig> <tailored>` | A |
 | `job` | `add (--text file\|- \| --url u) [--source s] [--company --title …]`, `feed <greenhouse\|lever\|ashby> <board>`, `list [--status]`, `show <id>`, `assess <id> [--dry-run]`, `scam <id>`, `dedup`, `note <id> --text` | B |
 | `caps` | `check <board>`, `use <board>` | C |
-| `browser` | `config [--extension path] [--backend] [--confirm-permissions]`, `status`, `session start\|end\|status [--minutes]` | C |
+| `browser` | `config [--extension path\|bundled] [--backend] [--confirm-permissions]`, `status`, `session start\|end\|status [--minutes]` | C |
 | `app` | `add --job id --channel c [--status] [--date] [--resume id] [--override-reason]`, `update <id> [--status] [--notes] [--follow-up]`, `list [--due]`, `stats [--since]`, `export --xlsx path \| --csv path`, `import --xlsx path \| --csv path` | D |
 | `report` | `weekly [--week YYYY-Www]` | D |
 | `contact` | `add`, `list`, `log-outreach`, `update-outreach` | E |
@@ -424,7 +425,7 @@ Each package owns its files exclusively. Shared files are owned by F (Foundation
 | F – Foundation (Phase 0) | `.claude-plugin/*`, `.mcp.json`, `scripts/jobwise.py`, `scripts/jobwise/{__init__,cli,paths,db,schema,audit,deps,output}.py`, `migrations/001_init.sql`, `commands/{core,config,audit,envelope}.py`, empty `__init__.py` for every sub-package (`commands`, `scoring`, `profile`, `jobs`, `tracker`, `security`), `scoring/jdmatch.py`, `references/rubrics/skill-synonyms.json`, `schemas/*`, `skills/{setup,doctor}`, `references/safety.md`, `tests/conftest.py` + core tests, `.gitignore`, `LICENSE` |
 | A – Candidate | `commands/{profile,resume}.py`, `scoring/resume.py`, `profile/*`, `skills/{profile,resume-review,tailor}`, `references/rubrics/{resume-100.md,profile-checklists.md}`, tests + evals for these |
 | B – Jobs | `commands/job.py`, `scoring/{jobfit,scam}.py`, `jobs/*`, `skills/{job-intake,job-fit,scam-check,company-research}`, `references/rubrics/{job-fit.md,scam-signals.md}`, `references/boards/{greenhouse,lever,ashby}.md`, tests + evals |
-| C – Apply and browser | `commands/{caps,browser}.py`, `security/*`, `hooks/hooks.json`, `integrations/browser/*`, `skills/{naukri-apply,linkedin-apply,ats-apply,add-extension}`, `references/boards/{naukri,linkedin,workday}.md`, adversarial page fixtures, guard tests, browser-safety evals |
+| C – Apply and browser | `commands/{caps,browser}.py`, `security/*`, `hooks/hooks.json`, `integrations/browser/*`, `integrations/extension/*`, `skills/{naukri-apply,linkedin-apply,ats-apply,add-extension}`, `references/boards/{naukri,linkedin,workday}.md`, adversarial page fixtures, guard tests, browser-safety evals |
 | D – Tracker | `commands/{app,report}.py`, `tracker/*`, `skills/{track,weekly-review}`, tests (xlsx round-trip using the §11 layout) |
 | E – Orchestration and outreach | `agents/*.md` (7), `commands/{contact}.py`, `skills/{job-search,outreach}`, orchestration and outreach evals |
 | F2 – Career growth | `commands/{interview,offer}.py`, `skills/{interview,upskill-gap,salary}`, `references/interview/*`, `references/regions/*`, tests |
