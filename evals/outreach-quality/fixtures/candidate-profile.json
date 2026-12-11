@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "facts": [
+    {"key": "identity.name", "value": "Kiran Placeholder", "provenance": "user_confirmed", "source": "setup"},
+    {"key": "experience.total_months", "value": 66, "provenance": "resume_extracted", "source": "resumes/original/resume.md"},
+    {"key": "experience.fictive_labs.title", "value": "Frontend Engineer", "provenance": "resume_extracted", "source": "resumes/original/resume.md"},
+    {"key": "experience.fictive_labs.dashboard", "value": "Built a React and TypeScript dashboard used by 40 support agents", "provenance": "resume_extracted", "source": "resumes/original/resume.md"},
+    {"key": "experience.fictive_labs.performance", "value": "Cut page load time from 4.1 s to 1.9 s by code-splitting the checkout flow", "provenance": "user_confirmed", "source": "profile confirm"},
+    {"key": "skills.react", "value": true, "provenance": "resume_extracted", "source": "resumes/original/resume.md"},
+    {"key": "skills.typescript", "value": true, "provenance": "resume_extracted", "source": "resumes/original/resume.md"},
+    {"key": "skills.graphql", "value": true, "provenance": "ai_inferred", "source": "guessed from a project title"},
+    {"key": "skills.kubernetes", "value": true, "provenance": "unknown", "source": null},
+    {"key": "location.city", "value": "Bengaluru", "provenance": "user_confirmed", "source": "setup"},
+    {"key": "availability.notice_days", "value": 30, "provenance": "user_confirmed", "source": "setup"}
+  ]
+}
