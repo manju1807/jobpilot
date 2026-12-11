@@ -82,7 +82,7 @@ def test_missing_company_flagged():
 
 def test_ats_and_matching_domains_are_fine():
     job = {"company": "Corvane Health", "url": "https://jobs.lever.co/corvane/1", "title": "Engineer",
-           "jd_text": "Email careers@corvanehealth.example.org or see https://careers.corvanehealth.example.org"}
+           "jd_text": "Email careers@corvanehealth.example or see https://careers.corvanehealth.example"}
     assert "domain_mismatch" not in ids(scam.evaluate(job))
 
 

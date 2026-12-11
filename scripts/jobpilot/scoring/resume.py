@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from .. import domains
 from ..output import ValidationError
 from ..profile import extract, sections
 from . import jdmatch
@@ -103,8 +104,6 @@ TABLE_LINE_RE = re.compile(r"^\s*\|.*\|\s*$")
 LAYOUT_CHARS_RE = re.compile(r"[█▓▒░]")
 GARBLED_RE = re.compile(r"[�-\x00-\x08\x0b\x0e-\x1f]|\(cid:\d+\)")
 CODING_PROFILE_RE = re.compile(r"\b(leetcode|codeforces|hackerrank|kaggle|codechef|hackerearth)\b", re.I)
-FREE_MAIL = ("gmail", "yahoo", "outlook", "hotmail", "icloud", "proton", "protonmail", "zoho",
-             "rediffmail", "aol", "gmx", "yandex", "example", "fastmail", "live", "me")
 
 
 @dataclass(frozen=True)
@@ -324,14 +323,12 @@ def contact_checks(ctx: Context) -> list[dict]:
 
 
 def _is_work_email(email: str | None, company: str | None) -> bool:
-    if not email or not company or "@" not in email:
+    """True when the email's domain is the current employer's (label of 3+ chars that
+    equals the company name, one of its words or its acronym)."""
+    domain = domains.domain_of(email)
+    if not domain or not company or domains.is_free_mail(domain):
         return False
-    label = email.split("@", 1)[1].split(".")[0].lower()
-    if label in FREE_MAIL:
-        return False
-    squashed = re.sub(r"[^a-z0-9]", "", company.lower())
-    first = re.sub(r"[^a-z0-9]", "", company.lower().split()[0]) if company.split() else ""
-    return bool(label) and (label in squashed or (first and first in label))
+    return domains.label_matches_company(domains.registrable_label(domain), company, word_parts=True)
 
 
 # ----------------------------------------------------------------- D. impact

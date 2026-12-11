@@ -216,3 +216,40 @@ def clean_text(value) -> str | None:
         value = int(value)
     text = str(value).strip()
     return text or None
+
+
+# -------------------------------------------------------------- formula injection
+
+# A spreadsheet treats a cell that starts with one of these as a formula (CSV
+# injection). Exports prefix such text with an apostrophe; imports remove it again.
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+QUOTE = "'"
+SAFE_LINK_SCHEMES = ("http://", "https://")
+
+
+def escape_cell(value):
+    """Prefix text that a spreadsheet would run as a formula with an apostrophe.
+
+    Text that already starts with an apostrophe followed by a formula character or
+    another apostrophe is prefixed too, so `unescape_cell` restores every value exactly.
+    """
+    if not isinstance(value, str) or not value:
+        return value
+    if value.startswith(FORMULA_PREFIXES) or (
+        value.startswith(QUOTE) and value[1:2] and value[1:2] in (*FORMULA_PREFIXES, QUOTE)
+    ):
+        return QUOTE + value
+    return value
+
+
+def unescape_cell(value):
+    """Undo `escape_cell`: drop the apostrophe it added; other text is unchanged."""
+    if isinstance(value, str) and value.startswith(QUOTE) and value[1:2] and value[1:2] in (*FORMULA_PREFIXES, QUOTE):
+        return value[1:]
+    return value
+
+
+def safe_link(value) -> str | None:
+    """The link when it is an http(s) URL (safe to make clickable), else None."""
+    text = str(value or "").strip()
+    return text if text.lower().startswith(SAFE_LINK_SCHEMES) else None

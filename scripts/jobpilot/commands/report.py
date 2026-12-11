@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import os
-import tempfile
-from pathlib import Path
-
 from .. import audit, db, paths
+from ..fsutil import write_text_atomic
 from ..cli import group_parser
 from ..output import Result
 from ..tracker import weekly as weekly_report
@@ -21,19 +18,6 @@ def register(subparsers) -> None:
     weekly.set_defaults(func=cmd_weekly)
 
 
-def _write_text(path: Path, text: str) -> None:
-    """Write text atomically (temp file in the same folder, then os.replace)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=f".~{path.stem}-", suffix=path.suffix, dir=str(path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(text)
-        os.replace(tmp, path)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-
-
 def cmd_weekly(args) -> Result:
     conn = db.connect()
     try:
@@ -41,7 +25,7 @@ def cmd_weekly(args) -> Result:
     finally:
         conn.close()
     path = paths.workspace_dir() / REPORTS_DIR / f"weekly-{data['week']}.md"
-    _write_text(path, weekly_report.render_markdown(data))
+    write_text_atomic(path, weekly_report.render_markdown(data), newline="\n")
     audit.log("report.weekly", str(path), details={"week": data["week"], "sent": data["sent"]})
     star = data["north_star"]
     text = (

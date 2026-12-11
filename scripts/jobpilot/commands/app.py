@@ -58,6 +58,9 @@ def _register_update(verbs) -> None:
     update.add_argument("--status", type=_status_arg)
     update.add_argument("--notes", help="replaces the stored notes")
     update.add_argument("--follow-up", type=_date_arg)
+    update.add_argument("--override-reason",
+                        help="the user's reason for applying although the job is below the fit "
+                             "threshold or not assessed (stored on the application)")
     update.set_defaults(func=cmd_update)
 
 
@@ -131,9 +134,11 @@ def cmd_add(args) -> Result:
 
 
 def cmd_update(args) -> Result:
-    changes = {"status": args.status, "notes": args.notes, "follow_up_date": args.follow_up or None}
+    reason = (args.override_reason or "").strip() or None
+    changes = {"status": args.status, "notes": args.notes, "follow_up_date": args.follow_up or None,
+               "override_reason": reason}
     if all(value is None for value in changes.values()):
-        raise UsageError("nothing to update: pass --status, --notes or --follow-up")
+        raise UsageError("nothing to update: pass --status, --notes, --follow-up or --override-reason")
     with _connection() as conn:
         result = store.update_application(conn, args.id, changes)
     app = result["application"]

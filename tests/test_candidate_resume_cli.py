@@ -103,7 +103,7 @@ def test_score_errors(initialised, cli):
     assert cli("resume", "score", "1", "--jd", "5").code == 2
     assert cli("resume", "score", "1", "--judgments", '{"D3": 9}').code == 2
     assert cli("resume", "score", "1", "--judgments", "{bad").code == 2
-    assert cli("resume", "score", "1", "--judgments", "missing.json").code == 2
+    assert cli("resume", "score", "1", "--judgments", "missing.json").code == 1  # missing file: usage
     empty_job = _add_job(initialised.workspace, jd_text="")
     assert cli("resume", "score", "1", "--jd", str(empty_job)).code == 2
 

@@ -10,10 +10,10 @@ from __future__ import annotations
 import copy
 import json
 import os
-import tempfile
 from pathlib import Path
 from typing import Any
 
+from .fsutil import write_json_atomic
 from .output import ValidationError
 
 WORKSPACE_ENV = "JOBPILOT_HOME"
@@ -122,18 +122,7 @@ def load_config() -> dict[str, Any]:
 
 def save_config(config: dict[str, Any]) -> Path:
     """Atomically write config.json in the state dir and return its path."""
-    path = config_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=".config-", suffix=".json", dir=str(path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(config, handle, indent=2, ensure_ascii=False)
-            handle.write("\n")
-        os.replace(tmp, path)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise
-    return path
+    return write_json_atomic(config_path(), config)
 
 
 def workspace_source() -> str:

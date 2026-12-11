@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from jobpilot.output import ValidationError
+from jobpilot.output import UsageError, ValidationError
 from jobpilot.profile import text as doc_text
 from pdf_builder import build_blank_pdf, build_pdf
 
@@ -30,7 +30,7 @@ def test_reads_txt_with_bom_and_crlf(tmp_path):
 
 
 def test_rejects_missing_and_unsupported_files(tmp_path):
-    with pytest.raises(ValidationError, match="file not found"):
+    with pytest.raises(UsageError, match="file not found"):  # missing file: usage, exit 1
         doc_text.read_document(tmp_path / "nope.md")
     odd = tmp_path / "resume.rtf"
     odd.write_text("x", encoding="utf-8")

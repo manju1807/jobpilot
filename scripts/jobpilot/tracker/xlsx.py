@@ -5,6 +5,10 @@ status colours and a red follow-up date when a follow-up is due. Validation and
 formatting cover the data rows plus `SPARE_ROWS` empty rows. Sheet "Summary" uses
 COUNTIF formulas over the same range.
 
+Text cells are written as strings, never formulas: text that starts with = + - @ or a
+tab/CR gets a leading apostrophe (`layout.escape_cell`), which the import removes.
+Only http(s) links become hyperlinks.
+
 openpyxl is optional: callers run `deps.require("openpyxl")` first, and this module
 imports it lazily.
 """
@@ -17,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import deps
+from ..io_utils import require_file
 from ..output import ValidationError
 from . import atomic, layout
 
@@ -128,14 +133,17 @@ def _write_rows(sheet, rows: list[dict], end: int) -> None:
     for row_index in range(2, end + 1):
         row = rows[row_index - 2] if row_index - 2 < len(rows) else {}
         for col_index, key in enumerate(layout.KEYS, start=1):
-            cell = sheet.cell(row=row_index, column=col_index, value=_cell_value(key, row))
+            value = _cell_value(key, row)
+            cell = sheet.cell(row=row_index, column=col_index, value=value)
+            if isinstance(value, str):
+                cell.data_type = "s"  # never a formula, whatever the text starts with
             cell.font = font
             if key in DATE_KEYS:
                 cell.number_format = DATE_FORMAT
             elif key == "notes":
                 cell.alignment = wrap
-            elif key == "link" and row.get("link"):
-                cell.hyperlink = row["link"]
+            elif key == "link" and layout.safe_link(row.get("link")):
+                cell.hyperlink = layout.safe_link(row["link"])
                 cell.font = link_font
 
 
@@ -147,8 +155,8 @@ def _cell_value(key: str, row: dict) -> Any:
         try:
             return date.fromisoformat(str(value)[:10])
         except ValueError:
-            return str(value)  # keep a non-ISO stored value visible rather than failing
-    return value
+            return layout.escape_cell(str(value))  # keep a non-ISO value visible, never a formula
+    return layout.escape_cell(value)
 
 
 def _add_status_rules(sheet, end: int) -> None:
@@ -270,9 +278,7 @@ def read_tracker(path: str | os.PathLike) -> list[dict]:
     deps.require("openpyxl")
     from openpyxl import load_workbook
 
-    source = Path(path).expanduser()
-    if not source.is_file():
-        raise ValidationError(f"no such file: {source}")
+    source = require_file(path, "tracker")
     workbook = load_workbook(str(source), data_only=True, read_only=True)
     try:
         sheet = workbook[TRACKER_SHEET] if TRACKER_SHEET in workbook.sheetnames else workbook.worksheets[0]
@@ -315,4 +321,4 @@ def _plain(value: Any) -> Any:
         return value.date().isoformat()
     if isinstance(value, date):
         return value.isoformat()
-    return value
+    return layout.unescape_cell(value)

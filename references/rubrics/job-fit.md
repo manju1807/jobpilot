@@ -37,7 +37,24 @@ helps nor hurts. Missing data lowers the confidence instead.
 The resume text is the latest **original** resume in the `resumes` table. Trusted
 `skills.*` profile facts (`user_confirmed`, `resume_extracted`, `source_verified`)
 that the resume does not mention are added as a skills list, so they count 0.6.
-`ai_inferred` skills never count.
+The skill's stored `name` is used (`skills.cpp` counts as "C++"). `ai_inferred`
+skills never count.
+
+## Fact keys
+
+Job fit reads the same keys that `profile import-resume` and `profile import-extension`
+write. They are defined once, in `scripts/jobpilot/profile/keys.py`. Older spellings
+are still read as fallbacks, after the canonical key.
+
+| Input | Canonical key | Fallbacks |
+|---|---|---|
+| Experience | `experience.total_months` | `experience.months`, `experience.total_years` |
+| Current city | `location.current_city` | `location.current`, `location` |
+| Preferred cities | `preferences.locations` (list) | `location.preferred` |
+| Work mode | `preferences.work_mode` (Remote, Hybrid, Onsite) | `preferences.remote` |
+| Relocation | `preferences.willing_to_relocate` (true/false) | `location.relocate` |
+| Expected salary | `compensation.expected_ctc_lpa` (lakh per annum) | `salary.expected_min`, `salary.expected` |
+| Notice | `notice.period` | `notice.days` |
 
 ### Experience band (15%)
 
@@ -60,14 +77,21 @@ Candidate years come from `experience.total_months` (or `experience.total_years`
 | Different city | 20 |
 | Either side unknown | 50 |
 
-Fact keys: `location.current`, `location.preferred` (list), `location.relocate`
-(true/false) and `preferences.remote`.
+Fact keys: `location.current_city`, `preferences.locations` (list),
+`preferences.willing_to_relocate` (true/false) and `preferences.work_mode`.
+
+Cities match as whole words, after common aliases (Bangalore = Bengaluru,
+Gurgaon = Gurugram, New Delhi = Delhi). Country and state names in the candidate's
+location ("India", "Maharashtra") are ignored, so "Pune, India" does not match
+"Delhi, India".
 
 ### Salary (10%)
 
 Compares the top of the posted range (annualised, base currency units) with the
-candidate's expected salary from `salary.expected_min` or `salary.expected`. The
-expected value can be a number or text such as `"28 LPA"`.
+candidate's expected salary from `compensation.expected_ctc_lpa`. That value is in
+lakh per annum (a number, or text such as `"18"` or `"18 LPA"`) and is converted to
+rupees (18 → INR 1,800,000). The fallback keys `salary.expected_min` and
+`salary.expected` take a full annual amount or text such as `"28 LPA"`.
 
 | Situation | Score |
 |---|---|
@@ -79,7 +103,8 @@ expected value can be a number or text such as `"28 LPA"`.
 
 The JD requirement is parsed from phrases such as "notice period up to 30 days",
 "immediate to 15 days" and "join within 2 weeks". "Immediate joiners" counts as 0 days.
-The candidate value comes from `notice.days`, as a number or as text like `"2 months"`.
+The candidate value comes from `notice.period`, as a number of days (`30`) or as text
+such as `"30 days"`, `"2 months"` or `"immediate"`.
 
 | Situation | Score |
 |---|---|

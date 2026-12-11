@@ -1,6 +1,6 @@
 """Offline fakes for package B tests: a urlopen stand-in and sample board payloads.
 
-Tests never touch the network: `install_urlopen` replaces urllib.request.urlopen
+Tests never touch the network: `install_urlopen` replaces the fetch opener
 with a function that serves canned bodies by URL and records each request.
 All companies, people and URLs here are fictional.
 """
@@ -27,11 +27,18 @@ class FakeResponse(io.BytesIO):
         return False
 
 
+PUBLIC_TEST_ADDRESS = "93.184.215.14"  # any public address: tests never connect
+
+
 def install_urlopen(monkeypatch, routes: dict) -> list:
-    """Serve ``routes`` {url: (body, content_type) | int status}; return the request log."""
+    """Serve ``routes`` {url: (body, content_type) | int status}; return the request log.
+
+    Replaces the opener in jobs/fetch.py and its DNS lookup, so every host counts as
+    public and nothing touches the network.
+    """
     calls: list = []
 
-    def fake_urlopen(request, timeout=None):
+    def fake_urlopen(request, timeout=None, deadline=None):
         url = request.full_url
         calls.append({"url": url, "headers": dict(request.header_items()), "timeout": timeout})
         route = routes.get(url)
@@ -42,7 +49,8 @@ def install_urlopen(monkeypatch, routes: dict) -> list:
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode("utf-8")
         return FakeResponse(data, content_type)
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("jobpilot.jobs.fetch._open_url", fake_urlopen)
+    monkeypatch.setattr("jobpilot.jobs.fetch.resolve_addresses", lambda host, port: [PUBLIC_TEST_ADDRESS])
     return calls
 
 

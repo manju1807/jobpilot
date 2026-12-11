@@ -50,6 +50,13 @@ SURCHARGE_BANDS: tuple[tuple[float, float], ...] = (
 )
 
 EMPLOYEE_PF_RATE = 0.12
+PF_WAGE_CEILING_MONTHLY = 15_000
+PF_CEILING_NOTE = (
+    "Employee PF is estimated at 12% of the full basic pay. The statutory PF wage ceiling is "
+    f"INR {PF_WAGE_CEILING_MONTHLY:,} a month: many employers cap PF at 12% of that "
+    f"(INR {round(PF_WAGE_CEILING_MONTHLY * EMPLOYEE_PF_RATE):,} a month), which raises in-hand pay. "
+    "Check the offer letter's PF line."
+)
 DEFAULT_BASIC_PCT = 0.5
 MIN_BASIC_PCT, MAX_BASIC_PCT = 0.1, 1.0
 MONTHS = 12
@@ -261,7 +268,7 @@ def compare(
     if len(currencies) > 1:
         notes.append("offers use different currencies and are not converted; rank within a currency only")
     if region == "india":
-        notes.append(TAX_YEAR_NOTE)
+        notes += [TAX_YEAR_NOTE, PF_CEILING_NOTE]
     return {"label": DISCLAIMER, "region": region, "offers": rows, "notes": notes}
 
 

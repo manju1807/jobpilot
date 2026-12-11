@@ -7,16 +7,15 @@ without an offset is read as the user's local time and converted to UTC.
 from __future__ import annotations
 
 import json
-import sys
 from datetime import datetime, timezone
 from typing import Any
 
 from .. import audit, db
 from ..cli import group_parser
+from ..io_utils import STDIN_MARK, read_text_arg
 from ..output import Result, ValidationError
 
 OUTCOMES = ("pending", "passed", "rejected", "cancelled", "withdrawn")
-STDIN_MARK = "-"
 LIST_SQL = """
 SELECT i.*, j.company AS company, j.title AS title
 FROM interviews i
@@ -75,7 +74,7 @@ def parse_questions(raw: str | None) -> list[Any] | None:
     """Decode --questions into a list of non-empty strings or objects."""
     if raw is None:
         return None
-    text = sys.stdin.read() if raw == STDIN_MARK else raw
+    text = read_text_arg(STDIN_MARK, "questions") if raw == STDIN_MARK else raw
     try:
         value = json.loads(text)
     except json.JSONDecodeError as exc:

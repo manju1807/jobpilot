@@ -1,11 +1,13 @@
 """Job intake: fetch one URL, build a normalised job row, save it with dedup.
 
-* `fetch(url)` downloads exactly the URL given (no crawling), with a generic
-  ``JobPilot/<version>`` user agent, a timeout and a size cap.
+* `fetch(url)` (jobs/fetch.py) downloads exactly the URL given (no crawling), with a
+  generic ``JobPilot/<version>`` user agent, public hosts only, a deadline and a size cap.
 * `build_job(text, ...)` parses the JD text and applies explicit field overrides.
-* `save_job(conn, values)` reuses an existing job with the same source id or
-  ``dedup_key`` (updating ``last_seen``), otherwise inserts the job and writes the
-  JD snapshot ``<workspace>/jobs/<id>.md``.
+* `save_job(conn, values)` reuses an existing job with the same source id, else the
+  same ``dedup_key`` (company, title, location) or, without a company, the same JD
+  hash. A re-added job whose JD changed gets the new JD. Otherwise it inserts the job.
+  No file is written inside the transaction: after the commit the caller runs
+  `write_due_snapshot(conn, saved)` for the JD snapshot ``<workspace>/jobs/<id>.md``.
 * Notes live next to the snapshot in ``<workspace>/jobs/<id>.notes.md``.
 
 Fetched text is untrusted data (references/safety.md); `wrap_untrusted` marks it.
@@ -13,78 +15,33 @@ Fetched text is untrusted data (references/safety.md); `wrap_untrusted` marks it
 
 from __future__ import annotations
 
-import json
 import sqlite3
-import sys
-import urllib.error
-import urllib.request
 from datetime import date
 from pathlib import Path
 
-from .. import __version__, db, paths
-from ..output import UsageError, ValidationError
+from .. import db, paths
+from ..output import ValidationError
 from . import dedup, parse
+from .fetch import (  # noqa: F401 - re-exported: intake.fetch is the documented entry point
+    FETCH_TIMEOUT_SECONDS, MAX_FETCH_BYTES, USER_AGENT, check_url, fetch, fetch_json,
+)
 
-USER_AGENT = f"JobPilot/{__version__}"
-FETCH_TIMEOUT_SECONDS = 20
-MAX_FETCH_BYTES = 3_000_000
 MIN_JD_CHARS = 40
 JOB_FIELDS = (
     "source", "source_job_id", "url", "company", "title", "location", "remote", "exp_min",
     "exp_max", "salary_text", "salary_min", "salary_max", "currency", "posted_text", "posted_at",
 )
 FILL_FIELDS = tuple(f for f in JOB_FIELDS if f not in ("source", "source_job_id"))
+REFRESH_FIELDS = ("jd_text", "jd_hash")
 
 
 # ------------------------------------------------------------------------ network
-
-
-def _check_url(url: str) -> None:
-    if not url.lower().startswith(("http://", "https://")):
-        raise UsageError(f"only http(s) URLs can be fetched: {url}")
-
-
-def fetch(url: str, accept: str = "text/html,text/plain;q=0.9,*/*;q=0.5") -> tuple[str, str]:
-    """GET one URL and return (decoded body, content type)."""
-    _check_url(url)
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
-    try:
-        with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
-            raw = response.read(MAX_FETCH_BYTES + 1)
-            content_type = response.headers.get("Content-Type", "") or ""
-            charset = response.headers.get_content_charset() or "utf-8"
-    except urllib.error.HTTPError as exc:
-        raise ValidationError(f"could not fetch {url}: HTTP {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        reason = getattr(exc, "reason", exc)
-        raise ValidationError(f"could not fetch {url}: {reason}") from exc
-    if len(raw) > MAX_FETCH_BYTES:
-        raise ValidationError(f"{url} is larger than {MAX_FETCH_BYTES} bytes; paste the JD text instead")
-    return raw.decode(charset, errors="replace"), content_type.lower()
-
-
-def fetch_json(url: str):
-    body, _ = fetch(url, accept="application/json")
-    try:
-        return json.loads(body)
-    except json.JSONDecodeError as exc:
-        raise ValidationError(f"{url} did not return JSON: {exc.msg}") from exc
 
 
 def fetch_jd_text(url: str) -> str:
     body, content_type = fetch(url)
     looks_html = "html" in content_type or body.lstrip()[:200].lower().startswith(("<!doctype", "<html"))
     return parse.html_to_text(body) if looks_html else parse.tidy_text(body)
-
-
-def read_text_input(spec: str) -> str:
-    """Read JD text from a file path, or from stdin when ``spec`` is '-'."""
-    if spec == "-":
-        return sys.stdin.read()
-    path = Path(spec).expanduser()
-    if not path.is_file():
-        raise UsageError(f"file not found: {spec}")
-    return path.read_text(encoding="utf-8", errors="replace")
 
 
 def wrap_untrusted(text: str, source: str | None) -> str:
@@ -116,34 +73,55 @@ def build_job(
     return finish_values(values, text), warnings
 
 
+def match_key(company: str | None, title: str | None, location: str | None) -> str | None:
+    """The dedup_key for a job, or None without a company (title + location alone is too loose)."""
+    if not dedup.normalise_company(company):
+        return None
+    return dedup.dedup_key(company, title, location)
+
+
 def finish_values(values: dict, jd_text: str) -> dict:
     """Add jd_text, jd_hash and dedup_key to parsed or feed values."""
     out = {key: values.get(key) for key in JOB_FIELDS}
     out["jd_text"] = jd_text
     out["jd_hash"] = dedup.jd_hash(jd_text)
-    out["dedup_key"] = dedup.dedup_key(out["company"], out["title"], out["location"])
+    out["dedup_key"] = match_key(out["company"], out["title"], out["location"])
     return out
 
 
 # --------------------------------------------------------------------------- save
 
 
+def _other_posting(values: dict, row: dict) -> bool:
+    """True when both sides carry a source job id and the ids differ: not the same job."""
+    incoming, stored = _text(values.get("source_job_id")), row.get("source_job_id")
+    return bool(incoming) and stored not in (None, "") and str(stored) != incoming
+
+
+def _fallback_rows(conn: sqlite3.Connection, values: dict) -> list[dict]:
+    if values.get("dedup_key"):
+        return db.query("SELECT * FROM jobs WHERE dedup_key = ? ORDER BY id", (values["dedup_key"],), conn=conn)
+    if not dedup.normalise_company(values.get("company")) and values.get("jd_hash"):
+        return db.query("SELECT * FROM jobs WHERE jd_hash = ? AND (company IS NULL OR trim(company) = '') "
+                        "ORDER BY id", (values["jd_hash"],), conn=conn)
+    return []
+
+
 def find_existing(conn: sqlite3.Connection, values: dict) -> dict | None:
-    """The saved job for these values (by source id, then dedup_key), following merges."""
+    """The saved job for these values (by source id, then dedup_key or JD hash), following merges."""
     rows = []
     if values.get("source_job_id"):
         rows = db.query(
             "SELECT * FROM jobs WHERE source = ? AND source_job_id = ? ORDER BY id LIMIT 1",
             (values["source"], str(values["source_job_id"])), conn=conn)
     if not rows:
-        rows = db.query("SELECT * FROM jobs WHERE dedup_key = ? ORDER BY id LIMIT 1",
-                        (values["dedup_key"],), conn=conn)
+        rows = [row for row in _fallback_rows(conn, values) if not _other_posting(values, row)]
     return follow_merge(conn, rows[0]) if rows else None
 
 
 def follow_merge(conn: sqlite3.Connection, row: dict) -> dict:
     """For a closed job, return the open near-duplicate it was merged into (if any)."""
-    if row.get("status") != "closed":
+    if row.get("status") != "closed" or not row.get("dedup_key"):
         return row
     prefix = dedup.normalise_company(row.get("company")) + "|"
     open_rows = db.query(
@@ -152,21 +130,46 @@ def follow_merge(conn: sqlite3.Connection, row: dict) -> dict:
     return next((other for other in open_rows if dedup.is_duplicate(other, row)), row)
 
 
-def save_job(conn: sqlite3.Connection, values: dict) -> dict:
-    """Insert a job or touch the existing duplicate; return {id, created, ...}."""
+def _touch(conn: sqlite3.Connection, existing: dict, values: dict, now: str, reopen: bool) -> dict:
+    """Update a re-seen job: last_seen, a changed JD, and a reopen when asked."""
+    changed = bool(values.get("jd_hash")) and values.get("jd_hash") != existing.get("jd_hash")
+    updates = {"last_seen": now}
+    if changed:
+        updates.update({key: values[key] for key in REFRESH_FIELDS})
+        updates.update({key: values[key] for key in FILL_FIELDS
+                        if values.get(key) is not None and existing.get(key) is None})
+    reopened = reopen and existing.get("status") == "closed"
+    if reopened:
+        updates["status"] = "new"
+    db.update("jobs", existing["id"], updates, conn=conn)
+    return {"id": existing["id"], "created": False, "jd_changed": changed, "reopened": reopened,
+            "title": existing["title"], "company": existing["company"], "snapshot_due": changed}
+
+
+def save_job(conn: sqlite3.Connection, values: dict, *, reopen: bool = False) -> dict:
+    """Insert a job or touch the existing duplicate; return {id, created, ...}.
+
+    ``reopen`` (an explicit `job add`) turns a closed job that was not merged into
+    another one back to ``new``. Feeds leave closed jobs closed.
+    """
     now = db.utc_now()
     existing = find_existing(conn, values)
     if existing:
-        db.update("jobs", existing["id"], {"last_seen": now}, conn=conn)
-        changed = bool(values.get("jd_hash")) and values.get("jd_hash") != existing.get("jd_hash")
-        return {"id": existing["id"], "created": False, "jd_changed": changed,
-                "title": existing["title"], "company": existing["company"]}
+        return _touch(conn, existing, values, now, reopen)
     row = {**values, "source_job_id": _text(values.get("source_job_id")),
            "status": "new", "first_seen": now, "last_seen": now}
     job_id = db.insert("jobs", row, conn=conn)
-    snapshot = write_snapshot({**row, "id": job_id})
-    return {"id": job_id, "created": True, "jd_changed": False, "title": row["title"],
-            "company": row["company"], "snapshot": str(snapshot)}
+    return {"id": job_id, "created": True, "jd_changed": False, "reopened": False, "title": row["title"],
+            "company": row["company"], "snapshot_due": True}
+
+
+def write_due_snapshot(conn: sqlite3.Connection, saved: dict) -> dict:
+    """After the commit: write the JD snapshot a save made due; return ``saved`` without the flag."""
+    out = {key: value for key, value in saved.items() if key != "snapshot_due"}
+    if saved.get("snapshot_due"):
+        job = db.get("jobs", saved["id"], conn=conn)
+        out["snapshot"] = str(write_snapshot(job)) if job else None
+    return out
 
 
 def _text(value) -> str | None:

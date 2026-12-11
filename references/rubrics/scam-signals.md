@@ -20,16 +20,16 @@ patterns. That is why the skill always adds judgement.
 
 | Signal id | What triggers it | Weight | Critical |
 |---|---|---|---|
-| `fee_request` | Asks the candidate to pay: registration, training, joining, processing, document-verification, security, laptop or kit fee; "refundable deposit"; "pay ₹/Rs/$ … to confirm" | 40 | yes |
+| `fee_request` | The candidate is told to pay an amount: "you must pay / please pay / pay ₹5000 to confirm", or a named fee (registration, training, joining, processing, document-verification, security, laptop, kit, deposit) **with an amount** such as Rs 1,499, ₹5000, INR 999 or $50. "We pay the visa fee" (the employer pays) and fee words without an amount do not count | 40 | yes |
 | `payment_crypto_giftcard` | Payment, deposit or "reimbursement" in Bitcoin, USDT or other crypto, or in gift cards (Google Play, iTunes, Amazon) | 40 | yes |
 | `offer_without_interview` | "No interview", "selected without interview", "direct joining", "instant offer", "guaranteed placement", "offer letter is ready", "offer letter sent after payment" | 25 | no |
 | `id_documents_early` | Asks for Aadhaar, PAN, passport, SSN, bank account or card details, CVV or an OTP before an interview or offer | 25 | no |
 | `messaging_only` | Contact only through WhatsApp or Telegram (for example "Contact HR only on WhatsApp", "Reply on Telegram") | 20 | no |
-| `personal_email` | A Gmail, Yahoo, Outlook, Hotmail, Rediffmail or similar address used as the hiring contact | 20 | no |
+| `personal_email` | A Gmail, Yahoo, Outlook, Hotmail, Rediffmail, Zoho or similar free-mail address used as the hiring contact. Skipped when the mail domain is the company's own (hr@zoho.com for Zoho) | 20 | no |
 | `salary_above_band` | Pay far above the usual band for a role asking 0–2 years (≥ ₹25 L, $200k, €150k, £130k a year and similar) | 15 | no |
 | `salary_text_too_good` | "Earn ₹2,000 daily", "unlimited earning", "easy money", "no skills required … earn" | 15 | no |
 | `no_verifiable_company` | No company name, or no website, link or job URL to check | 15 | no |
-| `domain_mismatch` | An email or link domain that does not match the company name, unless it is a known ATS or job-board domain | 15 | no |
+| `domain_mismatch` | An email or link domain whose registrable label is not the company's: it must equal the company name without legal suffixes (`acme`), that name without generic tail words (`infosphere` for Infosphere Global Technologies), its acronym (`tcs` for Tata Consultancy Services), or one of those plus `careers`, `jobs` or `hr`. Job boards, ATS hosts (Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Naukri, LinkedIn …) and social profiles (Twitter/X, Facebook, Instagram, YouTube, GitHub) are allowed. `acme-careers-desk.xyz` is flagged | 15 | no |
 | `urgency` | Pressure: "limited seats", "within 24 hours", "offer expires today", "pay now", "hurry", "first come first serve" | 10 | no |
 
 "Immediate joiners preferred" is normal in India and is **not** an urgency signal.

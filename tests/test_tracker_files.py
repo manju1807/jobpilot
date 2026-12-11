@@ -214,7 +214,7 @@ def test_import_matches_existing_job_by_link(initialised, cli, tmp_path):
 
 
 def test_import_errors(initialised, cli, tmp_path):
-    assert cli("app", "import", "--csv", tmp_path / "missing.csv").code == 2
+    assert cli("app", "import", "--csv", tmp_path / "missing.csv").code == 1  # missing file: usage
     bad = tmp_path / "bad.csv"
     bad.write_text("Name,Phone\nA,B\n", encoding="utf-8")
     assert cli("app", "import", "--csv", bad).code == 2

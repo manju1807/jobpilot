@@ -15,13 +15,12 @@ from __future__ import annotations
 
 import re
 import sqlite3
-import sys
 from contextlib import contextmanager
-from pathlib import Path
 from typing import Iterator
 
-from .. import audit, db
+from .. import audit, db, domains
 from ..cli import group_parser
+from ..io_utils import read_text_arg
 from ..output import Result, UsageError, ValidationError
 
 CONTACT_CHANNELS = ("linkedin", "email", "referral_portal", "event", "other")
@@ -41,13 +40,6 @@ TRANSITIONS = {
 CHANNEL_LIMITS = {"linkedin_note": 300}
 MAX_MESSAGE_CHARS = 8000
 MIN_PHONE_DIGITS = 10
-PERSONAL_EMAIL_DOMAINS = frozenset({
-    "gmail.com", "googlemail.com", "hotmail.com", "outlook.com", "live.com", "msn.com",
-    "icloud.com", "me.com", "mac.com", "aol.com", "proton.me", "protonmail.com",
-    "rediffmail.com", "mail.com", "yandex.com", "yandex.ru", "gmx.com", "gmx.net",
-    "qq.com", "163.com", "126.com",
-})
-PERSONAL_EMAIL_PREFIXES = ("yahoo.", "ymail.", "gmx.", "yandex.")
 _EMAIL_RE = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 _PHONE_RE = re.compile(r"\+?\(?\d[\d\s().-]{8,}\d")
 _URL_RE = re.compile(r"^https?://[^\s]+$", re.IGNORECASE)
@@ -123,20 +115,17 @@ def _clean(value: str | None) -> str | None:
 
 def read_text(source: str, label: str) -> str:
     """Read a message from a file path, or from stdin when source is '-'."""
-    if source == "-":
-        text = sys.stdin.read()
-    else:
-        path = Path(source)
-        if not path.is_file():
-            raise UsageError(f"{label} file not found: {source}")
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError as exc:
-            raise ValidationError(f"{label} file is not UTF-8 text: {source}") from exc
-    text = text.strip()
+    text = read_text_arg(source, label).strip()
     if not text:
         raise ValidationError(f"{label} is empty")
     return text
+
+
+def _personal_domain(domain: str, company: str | None) -> bool:
+    """A free-mail domain, unless it is the contact's own company (an @zoho.com address at Zoho)."""
+    if not domains.is_free_mail(domain):
+        return False
+    return not domains.label_matches_company(domains.registrable_label(domain), company)
 
 
 def private_data_problems(fields: dict[str, str | None]) -> list[str]:
@@ -146,8 +135,7 @@ def private_data_problems(fields: dict[str, str | None]) -> list[str]:
         if not value or name == "profile_url":
             continue
         for match in _EMAIL_RE.finditer(value):
-            domain = match.group(1).lower()
-            if domain in PERSONAL_EMAIL_DOMAINS or domain.startswith(PERSONAL_EMAIL_PREFIXES):
+            if _personal_domain(match.group(1), fields.get("company")):
                 problems.append(f"{name} contains a personal email address")
         for match in _PHONE_RE.finditer(value):
             if sum(char.isdigit() for char in match.group(0)) >= MIN_PHONE_DIGITS:

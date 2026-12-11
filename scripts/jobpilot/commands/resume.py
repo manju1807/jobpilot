@@ -14,6 +14,7 @@ from typing import Any
 
 from .. import audit, db, paths
 from ..cli import group_parser
+from ..io_utils import read_text_arg
 from ..output import EXIT_VALIDATION, Result, ValidationError
 from ..profile import extract, resumes, sections, store, tailor
 from ..profile import text as doc_text
@@ -85,10 +86,7 @@ def load_judgments(raw: str | None) -> Any:
         return None
     text = raw.strip()
     if not text.startswith("{"):
-        target = Path(text).expanduser()
-        if not target.is_file():
-            raise ValidationError(f"--judgments is neither a JSON object nor a file: {raw}")
-        text = target.read_text(encoding="utf-8-sig")
+        text = read_text_arg(text, "--judgments")
     try:
         return json.loads(text)
     except json.JSONDecodeError as exc:

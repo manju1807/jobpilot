@@ -66,13 +66,20 @@ _INLINE_HEADING_RE = re.compile(r"^\s*\**([A-Za-z &]{3,40}?)\**\s*[:\-–|]\s*(.
 
 DEGREE_PATTERNS = {
     4: (r"ph\.?\s?d\.?", r"doctorate", r"doctoral"),
-    3: (r"master'?s?", r"m\.?\s?tech", r"m\.e\.?", r"m\.?\s?sc", r"m\.s\.", r"mba", r"mca",
+    # "master" only with a degree context: "Master's", "Masters in", "Master of Science",
+    # "master's degree". "Scrum Master", "master data" and "master the craft" are not degrees.
+    3: (r"(?<!scrum\s)master's(?!\s+(?:data|branch|node|key))",
+        r"(?<!scrum\s)masters?'?(?=\s+(?:degree|of\s+(?:science|arts|engineering|technology|"
+        r"business|computer|commerce|management|applications|education|fine|public)))",
+        r"(?<!scrum\s)masters'?(?=\s+in\s+[a-z])",
+        r"m\.?\s?tech", r"m\.e\.?", r"m\.?\s?sc", r"m\.s\.", r"mba", r"mca",
         r"post[\s\-]?graduate"),
     2: (r"bachelor'?s?", r"b\.?\s?tech", r"b\.e\.?", r"b\.?\s?sc", r"b\.s\.", r"b\.a\.",
         r"b\.?\s?com", r"bca", r"under[\s\-]?graduate"),
     1: (r"diploma",),
 }
-DEGREE_CASE_SENSITIVE = {3: (r"MS(?!\s*(?:Office|Excel|Word|SQL|Teams|Project|Dynamics|Azure))",), 2: (r"BS", r"BA")}
+DEGREE_CASE_SENSITIVE = {3: (r"MS(?!\s*(?:Office|Excel|Word|SQL|Teams|Project|Dynamics|Azure))",
+                             r"Master(?=\s+in\s+[A-Z])"), 2: (r"BS", r"BA")}
 FIELDS = {
     "computer science": ("computer science", "cse", "cs"),
     "computer engineering": ("computer engineering",),

@@ -13,7 +13,7 @@ from datetime import date
 from typing import Any
 
 from ..scoring import jdmatch
-from . import sections
+from . import keys, sections
 
 EMAIL_RE = re.compile(r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w-])")
 PHONE_RE = re.compile(r"(?<![\w+])(\+\d{1,3}[\s\-.]?)?(?:\(?\d{2,5}\)?[\s\-.]?)?\d{3,5}[\s\-.]?\d{3,5}(?!\w)")
@@ -122,10 +122,10 @@ def _location_like(part: str) -> bool:
 def contact_facts(parsed: sections.ParsedResume, text: str) -> dict[str, Any]:
     head = "\n".join(parsed.preamble) or text[:600]
     facts: dict[str, Any] = {
-        "identity.name": find_name(parsed.preamble),
-        "contact.email": find_email(head) or find_email(text),
-        "contact.phone": find_phone(head) or find_phone(text),
-        "location.current_city": find_location(parsed.preamble),
+        keys.NAME: find_name(parsed.preamble),
+        keys.EMAIL: find_email(head) or find_email(text),
+        keys.PHONE: find_phone(head) or find_phone(text),
+        keys.CURRENT_CITY: find_location(parsed.preamble),
     }
     facts.update(find_links(text))
     return facts
@@ -170,7 +170,7 @@ def skill_facts(parsed: sections.ParsedResume, text: str) -> dict[str, Any]:
             where = "skills"
         else:
             where = "elsewhere"
-        facts[f"skills.{skill_slug(term)}"] = {"name": term, "where": where}
+        facts[f"{keys.SKILL_PREFIX}{skill_slug(term)}"] = {"name": term, "where": where}
     return facts
 
 
@@ -190,10 +190,10 @@ def experience_facts(parsed: sections.ParsedResume, today: date | None = None) -
             ranges.append((start, end))
     latest = _most_recent(dated) or found[0]
     return {
-        "experience.entries": [entry.as_dict() for entry in found],
-        "experience.total_months": sections.total_months(ranges) if ranges else None,
-        "experience.current_title": latest.title if latest.current else None,
-        "experience.current_company": latest.company if latest.current else None,
+        keys.EXPERIENCE_ENTRIES: [entry.as_dict() for entry in found],
+        keys.TOTAL_MONTHS: sections.total_months(ranges) if ranges else None,
+        keys.CURRENT_TITLE: latest.title if latest.current else None,
+        keys.CURRENT_COMPANY: latest.company if latest.current else None,
         "experience.latest_title": latest.title,
     }
 

@@ -1,8 +1,8 @@
 """Funnel statistics for `app stats` and the weekly report.
 
 Status history comes from the audit trail: every `app.add` / `app.update` event
-carries ``to`` (the new status) in its details, and the event date is when the
-status was reached. Rows imported from a spreadsheet have no history; for them an
+that changes the status carries ``to`` in its details, and the event's local date
+(the UTC timestamp converted to the user's time zone) is when the status was reached. Rows imported from a spreadsheet have no history; for them an
 Interview or Offer status is dated by the application date (an approximation).
 """
 
@@ -33,7 +33,7 @@ def status_history(conn: sqlite3.Connection) -> dict[int, dict[str, str]]:
         app_id, status = details.get("application_id"), details.get("to")
         if not isinstance(app_id, int) or status not in layout.STATUSES:
             continue
-        history.setdefault(app_id, {}).setdefault(status, str(row["ts"])[:10])
+        history.setdefault(app_id, {}).setdefault(status, dates.local_date(row["ts"]))
     return history
 
 
@@ -102,7 +102,7 @@ def median_days_to_response(apps: list[dict]) -> float | None:
 
 
 def _app_day(app: dict) -> str:
-    return app["date_applied"] or str(app["created_at"])[:10]
+    return app["date_applied"] or dates.local_date(app["created_at"])
 
 
 def stats(conn: sqlite3.Connection, since: str | None = None) -> dict:

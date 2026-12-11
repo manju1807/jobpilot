@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import deps
+from ..io_utils import require_file
 from ..output import ValidationError
 
 TEXT_SUFFIXES = (".md", ".markdown", ".txt")
@@ -47,10 +48,12 @@ def sha256_file(path: str | Path) -> str:
 
 
 def check_path(path: str | Path) -> Path:
-    """Return the resolved path of a readable resume file, or raise ValidationError."""
-    target = Path(path).expanduser()
-    if not target.is_file():
-        raise ValidationError(f"file not found: {path}")
+    """Return the resolved path of a readable resume file.
+
+    A missing file raises UsageError (exit 1); an unsupported or oversized file raises
+    ValidationError (exit 2).
+    """
+    target = require_file(path)
     suffix = target.suffix.lower()
     if suffix not in SUPPORTED_SUFFIXES:
         raise ValidationError(

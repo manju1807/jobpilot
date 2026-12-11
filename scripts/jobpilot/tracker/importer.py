@@ -11,6 +11,7 @@ from __future__ import annotations
 import sqlite3
 
 from .. import audit, db
+from ..jobs.intake import match_key
 from ..output import ValidationError
 from . import dates, layout
 from .store import ACTION_UPDATE
@@ -78,9 +79,11 @@ def _create_job(conn: sqlite3.Connection, row: dict) -> int:
     now = db.utc_now()
     values = {key: row[key] for key in JOB_FILL_FIELDS}
     status = "shortlisted" if row["new_status"] == "to_apply" else "applied"
+    key = match_key(row["company"], row["title"], row["location"])
     return db.insert(
         "jobs",
-        {**values, "source": row["source"], "status": status, "first_seen": now, "last_seen": now},
+        {**values, "source": row["source"], "status": status, "dedup_key": key,
+         "first_seen": now, "last_seen": now},
         conn=conn,
     )
 
