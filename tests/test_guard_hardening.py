@@ -117,14 +117,53 @@ def test_type_with_truthy_submit_asks(submit):
     asks(JP + "browser_type", "submit", element="Search", target="e3", text="react", submit=submit)
 
 
-@pytest.mark.parametrize("label", ["Password", "Passcode", "OTP", "One-time code", "PIN", "CVV", "CVC",
-                                   "Card number", "SSN", "Aadhaar number", "PAN", "Enter your password"])
-def test_credential_fields_ask_for_every_input_tool(label):
+def denies(tool_name: str, fragment: str = "", **tool_input) -> str:
+    decoded = decide_json(tool_name, **tool_input)
+    assert decoded, f"expected deny for {tool_name} {tool_input}"
+    output = decoded["hookSpecificOutput"]
+    assert output["permissionDecision"] == "deny"
+    reason = output["permissionDecisionReason"]
+    assert fragment.lower() in reason.lower(), reason
+    return reason
+
+
+SECRET_FIELD_LABELS = ["Password", "Passcode", "OTP", "One-time code", "PIN", "CVV", "CVC", "Card number",
+                       "Enter your password", "Security code", "Verification code", "Pass\u200bword",
+                       "ＰＡＳＳＷＯＲＤ"]
+
+
+@pytest.mark.parametrize("label", SECRET_FIELD_LABELS)
+def test_password_otp_pin_and_card_fields_are_denied_for_every_input_tool(label):
+    reason = denies(JP + "browser_type", "type it yourself", element=label, target="e1", text="x")
+    assert "Jobwise never types these" in reason
+    denies(JP + "browser_type", "type it yourself", element=label, target="e1", text="x", submit=True)
+    denies(JP + "browser_select_option", "type it yourself", element=label, target="e1", values=["x"])
+    denies(JP + "browser_fill_form", "type it yourself",
+           fields=[{"name": label, "type": "textbox", "ref": "e1", "value": "x"}])
+    denies("mcp__chrome-devtools__fill", "type it yourself", element=label, uid="e1", value="x")
+
+
+def test_fill_form_denies_password_type_and_wins_over_earlier_ask():
+    denies(JP + "browser_fill_form", "type it yourself",
+           fields=[{"name": "Login", "type": "password", "ref": "e1", "value": "x"}])
+    denies(JP + "browser_fill_form", "type it yourself", fields=[
+        {"name": "I agree to the terms", "type": "checkbox", "ref": "e1", "value": "true"},
+        {"name": "Password", "type": "textbox", "ref": "e2", "value": "x"},
+    ])
+
+
+@pytest.mark.parametrize("label", ["SSN", "Aadhaar number", "PAN"])
+def test_id_fields_ask_for_every_input_tool(label):
     reason = asks(JP + "browser_type", "the user must type this", element=label, target="e1", text="x")
     assert "credential or ID field" in reason
     asks(JP + "browser_select_option", "credential", element=label, target="e1", values=["x"])
     asks(JP + "browser_fill_form", "credential",
          fields=[{"name": label, "type": "textbox", "ref": "e1", "value": "x"}])
+
+
+def test_decision_denies_property():
+    decision = guard.decide(JP + "browser_type", {"element": "Password", "target": "e1", "text": "x"})
+    assert decision.denies and not decision.asks and decision.category == guard.INPUT
 
 
 @pytest.mark.parametrize("label", ["Shipping address", "Opinion", "Japan office", "Expand panel"])

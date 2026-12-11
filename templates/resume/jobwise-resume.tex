@@ -1,0 +1,250 @@
+% !TEX program = xelatex
+%===============================================================================
+% Jobwise resume template (one page, single column, ATS-safe)
+%
+% Self-contained: this one file is the whole resume. No .sty, font or image files
+% are needed. Upload it to Overleaf (New Project > Upload Project) and compile, or
+% let Jobwise fill it: `resume render <data.json>` replaces the two marked regions
+% below with your content and keeps this design system as it is.
+%
+% Compiler: works with any Overleaf compiler.
+%   XeLaTeX  (recommended; Menu > Compiler > XeLaTeX) - IBM Plex Sans via fontspec.
+%   LuaLaTeX - same OpenType fonts and features as XeLaTeX.
+%   Tectonic - same as XeLaTeX; downloads what it needs on first run.
+%   pdfLaTeX (Overleaf's default) - same IBM Plex Sans via the plex-sans Type 1
+%            package, with letter-spacing from microtype and Unicode text mapping
+%            so ATS text extraction stays clean.
+%
+% The content shown here is fictional sample data.
+% Part of Jobwise (https://github.com/manju1807/jobwise-kit), MIT License.
+%===============================================================================
+\documentclass{article}
+
+%===============================================================================
+% DESIGN SYSTEM. Every size, colour and gap lives here; the document body below
+% holds content only.
+%===============================================================================
+
+\usepackage{iftex}   % \iftutex = XeLaTeX or LuaLaTeX; false under pdfLaTeX
+
+% ---- Page --------------------------------------------------------------------
+\usepackage[a4paper, left=0.5in, right=0.5in, top=0.5in, bottom=0.5in]{geometry}
+\pagestyle{empty}
+
+% ---- Type --------------------------------------------------------------------
+% IBM Plex Sans: drawn for engineering text (I/l/1 are distinct), free, in TeX Live/Overleaf.
+% Its SemiBold is the only "bold" on the page, so emphasis stays quiet.
+% fi/fl ligatures are off so ATS text extraction never sees a ligature glyph.
+\iftutex
+  \usepackage{fontspec}
+  \setmainfont{IBMPlexSans}[
+    Extension      = .otf,
+    UprightFont    = *-Regular,
+    ItalicFont     = *-Italic,
+    BoldFont       = *-SemiBold,
+    BoldItalicFont = *-SemiBoldItalic,
+    Ligatures      = {TeX, NoCommon},
+    Numbers        = Lining
+  ]
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[type1, sfdefault, semibold]{plex-sans}
+  \input{glyphtounicode}      % map every glyph to Unicode in the PDF (ATS-safe copy/paste)
+  \pdfgentounicode=1
+\fi
+% Expansion off: XeTeX cannot do it, so turning it off keeps line breaks the same on every engine.
+\usepackage[expansion=false]{microtype}
+\ifpdftex
+  \DisableLigatures[f]{encoding = *, family = *}  % no fi/fl/ff ligatures (keeps -- and ---)
+\fi
+
+% Body: 9.5pt on 11.8pt leading (124%). Scale: 21 name / 10 headings / 9.5 body / 9 contacts.
+\renewcommand{\normalsize}{\fontsize{9.5}{11.8}\selectfont}
+\normalsize
+\frenchspacing                 % one space after full stops
+\hyphenpenalty=10000           % no hyphenation: keeps words whole for ATS
+\exhyphenpenalty=10000
+\usepackage[document]{ragged2e}  % flush-left, ragged-right: even word spacing
+\setlength{\RaggedRightRightskip}{0pt plus 1fil}  % never push a word past the margin
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% ---- Colour: ink for reading, navy for structure, blue for organisations (who),
+% slate for their context (descriptor, dates, location), grey for URLs.
+% Every text colour stays above 4.5:1 contrast on white.
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{1F2328}
+\definecolor{muted}{HTML}{57606A}
+\definecolor{accent}{HTML}{1F3A5F}      % name, section headings, skill labels
+\definecolor{company}{HTML}{1D4ED8}     % company, project and school names
+\definecolor{context}{HTML}{475569}     % descriptor, dates, location
+\definecolor{hairline}{HTML}{C8CDD3}
+\AtBeginDocument{\color{ink}}
+
+% ---- Links: clickable, but styled as plain text ------------------------------
+\usepackage[hidelinks, unicode]{hyperref}
+
+% ---- Spacing scale (pt) ------------------------------------------------------
+% Each gap may stretch a little so a page ends at the bottom margin instead of
+% stopping short; a full page uses the base values.
+\newcommand{\gapBullet}{1.4pt plus 1pt}   % between bullets
+\newcommand{\gapEntry}{5pt plus 3pt}      % between jobs
+\newcommand{\gapHead}{1pt}                % entry header -> first bullet
+\flushbottom
+% The final \clearpage adds \vfil, which would leave the last page short anyway;
+% cancel it so the stretch above is what fills the page.
+\AtEndDocument{\par\vspace{0pt plus -1fil}}
+
+% ---- Section headings: small, letter-spaced capitals with a hairline -----------
+\iftutex
+  \newcommand{\headingcaps}[1]{{\addfontfeature{LetterSpace=6}\MakeUppercase{#1}}}
+\else
+  \newcommand{\headingcaps}[1]{\textls[60]{\MakeUppercase{#1}}}  % same 0.06em tracking
+\fi
+\usepackage{titlesec}
+\newif\iffirstentry   % the first entry under a heading takes no extra gap
+\titleformat{\section}
+  {\color{accent}\fontsize{10}{12}\selectfont\bfseries}
+  {}{0pt}
+  {\headingcaps}
+  [\vspace{-6pt}{\color{hairline}\rule{\linewidth}{0.5pt}}\global\firstentrytrue]
+\titlespacing*{\section}{0pt}{8pt plus 4pt}{4pt}
+
+% ---- Header ------------------------------------------------------------------
+% \resumeheader{Name}{contact lines, split with \\}
+% Separator: swallows the spaces typed around it, so every gap is identical.
+\newcommand{\sep}{\unskip\hspace{0.5em}{\color{hairline}|}\hspace{0.5em}\ignorespaces}
+% A plain centred group, not the center environment, which adds its own space above and below.
+\newcommand{\resumeheader}[2]{%
+  {\centering
+    {\color{accent}\fontsize{21}{23}\selectfont\bfseries #1}\par\vspace{3pt}
+    {\fontsize{9}{11.2}\selectfont #2}\par}%
+}
+
+% ---- Experience / education entries -------------------------------------------
+% \entry{Organisation}{Dates}{Role}{Location}
+%   Organisation (semibold, blue) -- descriptor (slate)           Dates (slate)
+%   Role (semibold, ink)                                          Location (slate)
+\newcommand{\entrygap}{\par\iffirstentry\global\firstentryfalse\else\addvspace{\gapEntry}\fi}
+\newcommand{\entry}[4]{%
+  \entrygap
+  {\color{company}\bfseries #1}\hfill{\color{context}#2}\par
+  {\bfseries #3}\hfill{\color{context}#4}\par
+  \vspace{\gapHead}%
+}
+
+% \eduentry{Institution}{Degree and grade}{Dates} - one line, dates inline after a separator
+% (a right-aligned date with nothing below it can be read as a second column by ATS parsers).
+\newcommand{\eduentry}[3]{%
+  \entrygap
+  {\color{company}\bfseries #1}\sep #2\sep{\color{context}#3}\par
+}
+
+% \eduline{Institution}{details} - one line; details are parts joined with \sep
+% (degree, grade, then dates in slate). Used by `resume render`.
+\newcommand{\eduline}[2]{%
+  \entrygap
+  {\color{company}\bfseries #1}\sep #2\par
+}
+
+% \about{descriptor} - one-line company context after the name, regular weight and slate.
+\newcommand{\about}[1]{\textmd{\hspace{0.4em}{\color{context}--\hspace{0.4em}#1}}}
+
+% \project{Name}{url}{shown url}{Year} - one line: Name | shown url        Year (slate)
+\newcommand{\project}[4]{%
+  \entrygap
+  {\color{company}\bfseries\href{#2}{#1}}\sep{\color{muted}\href{#2}{#3}}\hfill{\color{context}#4}\par
+  \vspace{\gapHead}%
+}
+
+% \projectplain{Name}{Year} - a project without a link.
+\newcommand{\projectplain}[2]{%
+  \entrygap
+  {\color{company}\bfseries #1}\hfill{\color{context}#2}\par
+  \vspace{\gapHead}%
+}
+
+% Bullets: hanging indent, bullet at 0.35em, text at 1.1em.
+\usepackage{enumitem}
+\newenvironment{highlights}
+  {\begin{itemize}[leftmargin=1.1em, labelsep=0.45em, labelwidth=0.65em, align=left,
+                   itemsep=\gapBullet, parsep=0pt, topsep=0pt, partopsep=0pt,
+                   label={\color{muted}\textbullet}]}
+  {\end{itemize}}
+
+% ---- Skills ------------------------------------------------------------------
+% Each row is one inline paragraph ("Label: items") with a hanging indent, so ATS
+% parsers read label and items together.
+\newenvironment{skills}{}{\par}
+\newcommand{\skill}[2]{%
+  \par\hangindent=1.1em\hangafter=1
+  {\color{accent}\bfseries #1:}\space#2\par\vspace{1.4pt}%
+}
+
+% Emphasis inside bullets: semibold on every result and scale figure, never on tech names.
+% Not boxed, so a long figure can wrap; write "25s~to~1.7s" where a split would read badly.
+\newcommand{\hl}[1]{\textbf{#1}}
+
+%===============================================================================
+% PDF METADATA
+%===============================================================================
+% @jobwise-metadata-begin
+\hypersetup{
+  pdftitle    = {Alex Morgan - Frontend Engineer Resume},
+  pdfauthor   = {Alex Morgan},
+  pdfsubject  = {Resume: Frontend Engineer, React, Next.js, TypeScript},
+  pdfkeywords = {Alex Morgan, Resume, Frontend Engineer, React, Next.js, TypeScript, Web Performance, Accessibility},
+  pdflang     = {en-US}
+}
+% @jobwise-metadata-end
+
+%===============================================================================
+% CONTENT
+%===============================================================================
+\begin{document}
+% @jobwise-body-begin
+\resumeheader{Alex Morgan}
+  {Springfield, Country\sep
+   \href{tel:+000000000000}{+00 00000 00000}\sep
+   \href{mailto:alex.morgan@example.com}{alex.morgan@example.com}\\
+   \href{https://github.com/example-user}{github.com/example-user}\sep
+   \href{https://www.linkedin.com/in/example-user/}{linkedin.com/in/example-user}\sep
+   \href{https://example.com/}{example.com}}
+
+\section{Professional Summary}
+Frontend Engineer with \hl{\textasciitilde{}3 years} of full-time experience. Built and own a React/Next.js operations dashboard end to end, focused on resilient data loading, reusable components and load performance.
+
+\section{Technical Skills}
+\begin{skills}
+  \skill{Languages \& Frameworks}{TypeScript, JavaScript (ES6+), React, Next.js (App Router, SSR/SSG), HTML5, CSS3}
+  \skill{UI \& Styling}{Tailwind CSS, Radix UI, Framer Motion, Recharts, Responsive Design}
+  \skill{State \& Data}{TanStack Query, Redux Toolkit, Zod, REST APIs, Server-Sent Events}
+  \skill{Performance \& A11y}{Code Splitting, Lazy Loading, Caching, Core Web Vitals, Lighthouse, WCAG AA}
+  \skill{Testing \& Tooling}{Vitest, Testing Library, Playwright, Git, GitHub Actions, Vite}
+\end{skills}
+
+\section{Experience}
+\entry{Northwind Cloud\about{fictional cloud-hosting company}}{Jan 2024 -- Present}{Software Engineer II}{Springfield}
+\begin{highlights}
+  \item Built the internal operations dashboard from scratch (Next.js, React): mapped its business rules across \hl{12 services} and own its full lifecycle.
+  \item Split the dashboard into \hl{6 independent sections} with skeletons, retries and last-good data, so one failing API never blanks the page.
+  \item Built a shared data-grid (sorting, pagination, empty states, keyboard navigation) now used by \hl{30+ tables}.
+  \item Cut the main report's load time \hl{4.2s to 1.1s} by moving aggregation into SQL and caching per section.
+\end{highlights}
+
+\entry{Example Systems}{Jun 2022 -- Dec 2023}{Frontend Developer}{Remote}
+\begin{highlights}
+  \item Led a \hl{team of 3} building a drag-and-drop workflow builder (React Flow, Vite); raised its Lighthouse score \hl{15\%} with code splitting.
+  \item Built a WCAG AA component library (Radix UI, Tailwind CSS) adopted by \hl{4 product teams}.
+\end{highlights}
+
+\section{Projects}
+\project{Palette Kit}{https://example.com/palette-kit}{example.com/palette-kit}{2023}
+\begin{highlights}
+  \item Open-source colour toolkit (Next.js): tints, shades and gradients with one-click copy.
+\end{highlights}
+
+\section{Education}
+\eduline{Example Institute of Technology}{B.E. in Computer Science and Engineering\sep CGPA: \hl{8.1/10}\sep {\color{context}2018 – 2022}}
+% @jobwise-body-end
+\end{document}

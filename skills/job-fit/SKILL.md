@@ -101,6 +101,10 @@ Then cover:
      to-apply entry already exists.
      The tracker skill or the apply skill runs that command after the user approves.
      Do not run it from here.
+- **Many jobs at once:** `job triage --dry-run --json` scores every open job that has no
+  fit or scam result yet (`--all` re-checks all of them, `--limit` caps the count) and
+  ranks them: apply, below threshold, check (medium scam risk), skip (high scam risk).
+  Show the table; on the user's yes run it again without `--dry-run` to save the results.
 - **Skipping:** to mark a job the user decides to skip, ask first, then record it with
   `job note <id> --text "Skipped: <reason>"`.
 

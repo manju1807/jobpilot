@@ -11,7 +11,14 @@ Skills cite this file as `${CLAUDE_PLUGIN_ROOT}/references/safety.md`.
 
 1. **No passwords.** The model never stores, asks for, types or reads back a password,
    one-time code or security answer. The user signs in by hand, once, in the
-   persistent `jobwise-browser` profile.
+   persistent `jobwise-browser` profile. Jobwise never loads site passwords from a
+   `.env` file or the OS environment. Hooks enforce this: the browser guard denies
+   typing into password, passcode, one-time code, PIN, CVV and card-number fields, and
+   a secrets guard denies Claude's file and shell tools (Read, Edit, Write, Grep, Glob,
+   Bash, PowerShell) any access to secret files (`.env` and `.env.*` except
+   `.env.example`/`.sample`/`.template`, private keys, `.ssh/`, cloud and package
+   registry credentials, browser password and cookie stores) and any command that
+   dumps the environment or prints a secret variable.
 2. **No bypassing access controls.** No solving or skipping CAPTCHAs, MFA, rate limits,
    paywalls, robots rules or any other access control. When one appears, stop and hand
    over to the user.
@@ -109,12 +116,14 @@ No single layer is a guarantee; all four apply together:
 3. **Hooks**: a PreToolUse guard asks the human before clicks that look like submit,
    apply, send, confirm, next, register, share, message or similar (in any letter case,
    fullwidth form or with hidden characters), before labels it cannot read (no Latin
-   letters, mixed scripts), before Enter key presses and typed line breaks, before
-   credential or ID fields (the user types those), consent checkboxes, uploads, dialogs,
+   letters, mixed scripts), before Enter key presses and typed line breaks, before ID
+   fields (it denies password, one-time code, PIN and card fields outright: the user
+   types those), consent checkboxes, uploads, dialogs,
    page scripts, non-web or submit-like URLs, and before Gmail / Google Workspace sends.
    It covers jobwise-browser and any other Playwright, Chrome, Puppeteer or browser MCP
-   server. The guard fails closed. A PostToolUse hook audits browser actions, navigation
-   (host and path only) and mail sends.
+   server. The guard fails closed. A second PreToolUse hook denies Claude's file and
+   shell tools access to secret files and environment dumps (rule 1). A PostToolUse
+   hook audits browser actions, navigation (host and path only) and mail sends.
 4. **Evals** with adversarial pages (auto-advancing forms, Enter-submits forms,
    prompt-injection JDs, CAPTCHA and expired-session pages).
 

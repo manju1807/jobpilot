@@ -108,6 +108,17 @@ your Naukri and LinkedIn profiles for you to paste.
 file, and lists the top 5 fixes. It never invents metrics. Fix your original resume,
 then import it again with `/jobwise:import`.
 
+`/jobwise:resume-builder` puts your resume on Jobwise's built-in one-page template: an
+ATS-safe single-column design (see `templates/resume/`). It fills the template from your
+verified profile and original resume, renders DOCX and Markdown (and PDF when a TeX
+engine such as tectonic is installed; otherwise upload the `.tex` to Overleaf), and
+checks every claim against your original. Two ways to use it:
+
+- **One resume for every job**: `/jobwise:resume-builder fixed`. The apply skills then
+  always use that resume and stop offering tailoring.
+- **Tailored per job** (the default): `/jobwise:tailor` copies your resume data, applies
+  the approved changes and renders the tailored version on the same template.
+
 ## 5. Find and save jobs
 
 | To | Use |
@@ -115,6 +126,7 @@ then import it again with `/jobwise:import`.
 | Save one job from a link or pasted text | `/jobwise:job-intake` |
 | Save many jobs from a list or CSV | `/jobwise:import` |
 | Pull open roles from a company's Greenhouse, Lever or Ashby board | `/jobwise:job-intake greenhouse <board>` |
+| Check a company's board every day for new roles | ask "watch Example Co's Greenhouse board", then `/jobwise:next` reminds you to run it |
 | Search for openings and get a shortlist | `/jobwise:job-search find senior frontend roles in Bengaluru` |
 
 Duplicates are merged. Job text is treated as data: if a posting contains instructions
@@ -128,10 +140,15 @@ Duplicates are merged. Job text is treated as data: if a posting contains instru
    your fit threshold (default band 4.0) need a stated reason before you apply.
 3. `/jobwise:company-research <job id>`: optional, for unfamiliar employers.
 
+Many new jobs at once? Ask "score all my new jobs": Jobwise scam-checks and fit-scores
+every unchecked open job and shows them ranked (apply, below threshold, check, skip).
+
 ## 7. Apply
 
 1. `/jobwise:tailor <job id>`: a job-specific resume as a diff. Your original stays
    unchanged, and a check blocks any claim your resume or confirmed facts do not back.
+   Skip this when you chose one fixed resume. `/jobwise:cover-letter <job id>` drafts
+   a short letter or "why this role" answer from the same verified facts.
 2. Apply with the skill for the site:
 
    | Site | Skill | Default |
@@ -148,6 +165,11 @@ Duplicates are merged. Job text is treated as data: if a posting contains instru
 
 - `/jobwise:track` logs applications, updates statuses from recruiter emails or calls,
   lists follow-ups that are due, and exports your tracker to Excel or CSV.
+- Ask "put my follow-ups and interviews in my calendar" for an `.ics` file, or "check
+  my Gmail for replies": Jobwise reads matching mail (read-only) and proposes status
+  changes you approve.
+- Ask "show me a dashboard" for one offline HTML page with your funnel, channels, what
+  is due and your best open jobs.
 - `/jobwise:outreach referral <job id>` drafts a referral request;
   `/jobwise:outreach followup <job id>` drafts a follow-up. You send every message.
 
@@ -172,7 +194,7 @@ into a 2-6 week learning plan.
 
 | When | Do |
 |---|---|
-| Start of each session | `/jobwise:next` |
+| Start of each session | Read the one-line Jobwise note (what is due), then `/jobwise:next` |
 | Every day (about 30 minutes) | Save new jobs, `scam-check` and `job-fit` them, tailor and apply to the best 1-3 |
 | Every day | Clear due follow-ups with `/jobwise:track` |
 | Before each interview | `/jobwise:interview prep`, then `mock` |
@@ -188,6 +210,10 @@ profile, caps). Ask Claude:
 - "Show my Jobwise status" for counts.
 - "Export all my Jobwise data" to copy everything to a folder you choose.
 - "Delete all my Jobwise data" to remove it, after a list of what will go.
+- "Back up my data" for a copy of the database. Jobwise also backs up automatically
+  before every bulk change (job, tracker and profile imports, merging duplicates) and
+  keeps the newest 10 in `<workspace>/backups/`; "undo that import" restores one after
+  you confirm.
 
 More in [privacy.md](privacy.md). Every CLI command is listed in
 [cli-reference.md](cli-reference.md).

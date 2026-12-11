@@ -62,6 +62,8 @@ All other skills also start when the user simply asks in plain words.
 | `/jobwise:profile` | Builds your verified profile from a resume; audit, confirm, sync modes |
 | `/jobwise:resume-review` | 100-point resume score, what an ATS sees, top 5 fixes |
 | `/jobwise:tailor` | Job-specific resume changes as a diff; blocks invented claims |
+| `/jobwise:resume-builder` | Your resume on the built-in one-page template (DOCX, PDF, Markdown); use one fixed resume for every job, or tailor per job |
+| `/jobwise:cover-letter` | A short cover letter or "why this role" answer from verified facts, checked for invented claims |
 
 **Find and judge jobs**
 
@@ -86,7 +88,7 @@ All other skills also start when the user simply asks in plain words.
 
 | Skill | What it does |
 |---|---|
-| `/jobwise:track` | Log applications, update statuses, follow-ups due, Excel or CSV tracker |
+| `/jobwise:track` | Log applications, update statuses, follow-ups due, Excel or CSV tracker, calendar file, read-only Gmail check |
 | `/jobwise:weekly-review` | Funnel, response rate and one experiment for next week |
 | `/jobwise:upskill-gap` | The skills you miss most often, as a 2-6 week plan |
 
@@ -108,6 +110,12 @@ All other skills also start when the user simply asks in plain words.
 | "Change my fit threshold to 3.5" | `config set fit_threshold 3.5 --json` |
 | "Use my installed Chrome for the Jobwise browser" | `browser config --backend chrome --json` |
 | "What has Jobwise done lately?" | `audit list --json` |
+| "Score all my new jobs" | `job triage --json` (preview with `--dry-run` first) |
+| "Watch Example Co's Greenhouse board" | `watch add greenhouse <board> --json`, then `watch run --json` |
+| "Show me a dashboard" | `report dashboard --json` (an HTML file you open in a browser) |
+| "Put my follow-ups and interviews in my calendar" | `app export --ics <file>.ics --json` |
+| "Back up my data" / "Undo that import" | `backup create --json` / `backup list --json`, then `backup restore <name> --yes` after you confirm |
+| "Stop the start-of-session note" | `config set session_note false --json` |
 
 ## Closing lines
 

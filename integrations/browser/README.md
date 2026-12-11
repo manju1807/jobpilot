@@ -100,9 +100,10 @@ puppeteer:
 
 - A PreToolUse guard asks you before clicks that look like submit, apply, send, confirm
   or next (also with hidden characters, fullwidth or look-alike letters, or labels it
-  cannot read), before Enter, key combinations and typed line breaks, credential or ID
-  fields, consent checkboxes, file uploads, dialogs, drags, page scripts, and
-  navigation to non-web or submit-like URLs. It fails closed.
+  cannot read), before Enter, key combinations and typed line breaks, ID fields, consent
+  checkboxes, file uploads, dialogs, drags, page scripts, and
+  navigation to non-web or submit-like URLs. It fails closed. It refuses outright to
+  type into password, OTP, PIN, CVV or card-number fields: you type those.
 - A PostToolUse hook writes an audit event for every browser action except read-only
   ones; navigation is recorded as host and path only.
 

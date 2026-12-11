@@ -40,9 +40,9 @@ Go down this list and stop at the first match. That is the recommendation.
 | 4 | `app list --due` is not empty | `/jobwise:track` to update those applications, or `/jobwise:outreach followup <job id>` |
 | 5 | `profile audit` lists `missing` facts | `/jobwise:profile audit` and answer the missing ones (notice period, locations, expected pay) |
 | 6 | `counts.jobs` is 0 | `/jobwise:job-intake` with a job link or JD, `/jobwise:import` with a list of job links, or `/jobwise:job-search find <role> in <city>` |
-| 7 | a saved job (status `new` or `shortlisted`) has `scam_risk` null | `/jobwise:scam-check <job id>`, newest first |
-| 8 | a saved job (status `new` or `shortlisted`) has `fit_band` null | `/jobwise:job-fit <job id>` |
-| 9 | a job has `fit_band` at or above `fit_threshold` from `status`, `scam_risk` low, and status `new` or `shortlisted` | apply: `/jobwise:naukri-apply`, `/jobwise:linkedin-apply` or `/jobwise:ats-apply` by the job's `source` (company sites and other sources: `ats-apply`); `/jobwise:tailor <job id>` first if the user has not tailored for it |
+| 7 | a saved job (status `new` or `shortlisted`) has `scam_risk` null | one job: `/jobwise:scam-check <job id>`; three or more: offer to check them all at once with `job triage --json` (scam check and fit score, ranked), after the user agrees |
+| 8 | a saved job (status `new` or `shortlisted`) has `fit_band` null | `/jobwise:job-fit <job id>`, or `job triage --json` for three or more |
+| 9 | a job has `fit_band` at or above `fit_threshold` from `status`, `scam_risk` low, and status `new` or `shortlisted` | apply: `/jobwise:naukri-apply`, `/jobwise:linkedin-apply` or `/jobwise:ats-apply` by the job's `source` (company sites and other sources: `ats-apply`); `/jobwise:tailor <job id>` first if the user has not tailored for it, unless `resume_mode` (`config get resume_mode --json`) is `fixed` |
 | 10 | `counts.applications` > 0 and no `weekly-<this ISO week>.md` exists in `<workspace>/reports` | `/jobwise:weekly-review` |
 | 11 | nothing above | `/jobwise:job-search find <role> in <city>` for fresh openings, or `/jobwise:upskill-gap` if most saved jobs score below the threshold |
 

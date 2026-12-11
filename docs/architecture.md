@@ -40,7 +40,7 @@ jobwise/
 │   └── marketplace.json       # single-repo marketplace, source "."
 ├── .mcp.json                  # jobwise-browser -> node ${CLAUDE_PLUGIN_ROOT}/integrations/browser/launch.mjs
 ├── agents/                    # 7 specialist agents (§6)
-├── skills/<name>/SKILL.md     # 23 skills (§5); optional skills/<name>/references/*.md
+├── skills/<name>/SKILL.md     # 25 skills (§5); optional skills/<name>/references/*.md
 ├── hooks/hooks.json           # PreToolUse guard + PostToolUse audit (§9)
 ├── scripts/
 │   ├── jobwise.py            # entry point: python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ...
@@ -148,6 +148,8 @@ Every skill calls the CLI as `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" 
 | 21 | `help` | 0 | G | Catalogue of skills by stage, ask-in-plain-words actions, one skill explained; read-only | `status` |
 | 22 | `next` | 0 | G | Reads the workspace and recommends one next step by a fixed rule order; read-only | `status`, `profile audit`, `app list --due`, `interview list`, `job list` |
 | 23 | `import` | 0 | G | One entry for existing data: resume, extension backup, tracker, job list or CSV; preview and ask before each write | `profile import-*`, `app import`, `job import` |
+| 24 | `resume-builder` | 1 | A | Resume data on the built-in template (`templates/resume/`); renders tex/md/docx/pdf; fixed-resume or tailor mode | `resume template`, `resume render`, `resume use`, `resume tailor-check` |
+| 25 | `cover-letter` | 2 | A | Cover letter or short answer from verified facts; tailor-check on the letter | `job show`, `job assess --dry-run`, `resume tailor-check`, `job note` |
 
 ## 6. Agents (`agents/<name>.md`)
 
@@ -230,9 +232,9 @@ The guard matches the tool name after the last `__`, minus a `browser_` or `pupp
 |---|---|
 | snapshots, screenshots, page text, `navigate_back`, `wait_for`, tabs, console and network listings | allow |
 | `navigate`, `navigate_page`, `new_page` | **ask** for a non-`http(s)` URL (except `about:blank`), a path/query/fragment matching the submit words, or a query string over 200 characters; otherwise allow, audited (scheme, host and path only) |
-| `type`, `fill`, `type_text` | **ask** if the field matches `password\|passcode\|otp\|one-time\|pin\|cvv\|cvc\|card number\|ssn\|aadhaar\|pan` ("credential or ID field: the user must type this"), if `submit` is truthy, or if the text contains `\r` or `\n`; otherwise allow, audited |
-| `fill_form` | **ask** if any field is a credential field, a `checkbox` or `radio`, unnamed, has hidden characters, or its name/type matches the submit words or consent words (`agree`, `accept`, `terms`, `consent`, `share my profile`, `subscribe`); otherwise allow, audited |
-| `select_option`, `select`, `form_input` | **ask** if the element description is missing or unreadable, or a credential field; otherwise allow, audited |
+| `type`, `fill`, `type_text` | **deny** if the field is a secret field (`password\|passwd\|passcode\|passphrase\|otp\|one-time\|pin\|cvv\|cvc\|card number\|security code\|verification code`: "Jobwise never types these; type it yourself in the browser"); **ask** for an ID field (`ssn\|aadhaar\|pan`), if `submit` is truthy, or if the text contains `\r` or `\n`; otherwise allow, audited |
+| `fill_form` | **deny** if any field is a secret field (including `type: "password"`); **ask** if any field is an ID field, a `checkbox` or `radio`, unnamed, has hidden characters, or its name/type matches the submit words or consent words (`agree`, `accept`, `terms`, `consent`, `share my profile`, `subscribe`); otherwise allow, audited |
+| `select_option`, `select`, `form_input` | **deny** for a secret field; **ask** if the element description is missing or unreadable, or an ID field; otherwise allow, audited |
 | `hover` | allow, audited |
 | `click` | **ask** if the label is empty, only a ref/target/selector/uid, contains hidden characters, has no ASCII letters, mixes Latin with other-script letters, or matches the submit words; otherwise allow, audited |
 | `press_key` | **ask** for `Enter` and any key combo; allow Tab/arrows |
@@ -316,12 +318,14 @@ All commands:
 | `audit` | `list [--limit]`, `log --action --target [--approval] [--details json]` | F |
 | `envelope` | `validate <file\|->` | F |
 | `profile` | `show`, `set-fact key value --provenance p [--source]`, `confirm key`, `import-resume <path>`, `import-extension <backup.json>`, `export-extension [--out]`, `audit` | A |
-| `resume` | `add <path> [--label] [--kind original\|tailored] [--parent] [--job]`, `list`, `score <id\|path> [--jd job_id] [--judgments json]`, `ats-preview <path>`, `tailor-check <orig> <tailored>` | A |
-| `job` | `add (--text file\|- \| --url u) [--source s] [--company --title …]`, `import <file.txt\|file.csv> [--fetch] [--limit] [--dry-run]` (never fetches LinkedIn or Naukri), `feed <greenhouse\|lever\|ashby> <board>`, `list [--status]`, `show <id>`, `assess <id> [--dry-run]`, `scam <id>`, `dedup`, `note <id> --text` | B |
+| `resume` | `add <path> [--label] [--kind original\|tailored] [--parent] [--job]`, `list`, `score <id\|path> [--jd job_id] [--judgments json]`, `ats-preview <path>`, `tailor-check <orig> <tailored>`, `template [--from-profile] [--out] [--force]`, `render <data.json> [--format tex,md,docx,pdf] [--out] [--register …]`, `use <id>\|--clear` | A |
+| `job` | `add (--text file\|- \| --url u) [--source s] [--company --title …]`, `import <file.txt\|file.csv> [--fetch] [--limit] [--dry-run]` (never fetches LinkedIn or Naukri), `feed <greenhouse\|lever\|ashby> <board>`, `list [--status]`, `show <id>`, `assess <id> [--dry-run]`, `scam <id>`, `triage [--all] [--limit] [--dry-run]`, `dedup`, `note <id> --text` | B |
 | `caps` | `check <board>`, `use <board>` | C |
 | `browser` | `config [--extension path\|bundled] [--backend] [--confirm-permissions]`, `status`, `session start\|end\|status [--minutes]` | C |
-| `app` | `add --job id --channel c [--status] [--date] [--resume id] [--override-reason]`, `update <id> [--status] [--notes] [--follow-up]`, `list [--due]`, `stats [--since]`, `export --xlsx path \| --csv path`, `import --xlsx path \| --csv path` | D |
-| `report` | `weekly [--week YYYY-Www]` | D |
+| `app` | `add --job id --channel c [--status] [--date] [--resume id] [--override-reason]`, `update <id> [--status] [--notes] [--follow-up]`, `list [--due]`, `stats [--since]`, `export --xlsx path \| --csv path \| --ics path`, `import --xlsx path \| --csv path` | D |
+| `report` | `weekly [--week YYYY-Www]`, `dashboard [--out file.html]` (offline HTML, no scripts) | D |
+| `watch` | `add <greenhouse\|lever\|ashby> <board> [--filter] [--company]`, `list`, `remove <kind> <board>`, `run [--limit] [--dry-run]` (`<workspace>/watchlist.json`) | B |
+| `backup` | `create [--reason]`, `list`, `restore <name> --yes` (`<workspace>/backups/`, newest 10 kept; taken automatically before `job import`, `job dedup`, `app import`, `profile import-*`) | F |
 | `contact` | `add`, `list`, `log-outreach`, `update-outreach` | E |
 | `interview` | `add`, `list`, `note` | F2 |
 | `offer` | `add`, `compare [--region india]` | F2 |

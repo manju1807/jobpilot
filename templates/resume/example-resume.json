@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "Alex Morgan - Frontend Engineer Resume",
+    "subject": "Resume: Frontend Engineer, React, Next.js, TypeScript",
+    "keywords": ["Alex Morgan", "Resume", "Frontend Engineer", "React", "Next.js", "TypeScript", "Web Performance", "Accessibility"],
+    "variant": "frontend"
+  },
+  "header": {
+    "name": "Alex Morgan",
+    "location": "Springfield, Country",
+    "phone": "+00 00000 00000",
+    "email": "alex.morgan@example.com",
+    "links": [
+      {"url": "https://github.com/example-user", "label": "github.com/example-user"},
+      {"url": "https://www.linkedin.com/in/example-user/", "label": "linkedin.com/in/example-user"},
+      {"url": "https://example.com/", "label": "example.com"}
+    ]
+  },
+  "summary": "Frontend Engineer with **~3 years** of full-time experience. Built and own a React/Next.js operations dashboard end to end, focused on resilient data loading, reusable components and load performance.",
+  "skills": [
+    {"label": "Languages & Frameworks", "items": "TypeScript, JavaScript (ES6+), React, Next.js (App Router, SSR/SSG), HTML5, CSS3"},
+    {"label": "UI & Styling", "items": "Tailwind CSS, Radix UI, Framer Motion, Recharts, Responsive Design"},
+    {"label": "State & Data", "items": "TanStack Query, Redux Toolkit, Zod, REST APIs, Server-Sent Events"},
+    {"label": "Performance & A11y", "items": "Code Splitting, Lazy Loading, Caching, Core Web Vitals, Lighthouse, WCAG AA"},
+    {"label": "Testing & Tooling", "items": "Vitest, Testing Library, Playwright, Git, GitHub Actions, Vite"}
+  ],
+  "experience": [
+    {
+      "organisation": "Northwind Cloud",
+      "about": "fictional cloud-hosting company",
+      "role": "Software Engineer II",
+      "start": "Jan 2024",
+      "end": "Present",
+      "location": "Springfield",
+      "bullets": [
+        "Built the internal operations dashboard from scratch (Next.js, React): mapped its business rules across **12 services** and own its full lifecycle.",
+        "Split the dashboard into **6 independent sections** with skeletons, retries and last-good data, so one failing API never blanks the page.",
+        "Built a shared data-grid (sorting, pagination, empty states, keyboard navigation) now used by **30+ tables**.",
+        "Cut the main report's load time **4.2s to 1.1s** by moving aggregation into SQL and caching per section."
+      ]
+    },
+    {
+      "organisation": "Example Systems",
+      "role": "Frontend Developer",
+      "start": "Jun 2022",
+      "end": "Dec 2023",
+      "location": "Remote",
+      "bullets": [
+        "Led a **team of 3** building a drag-and-drop workflow builder (React Flow, Vite); raised its Lighthouse score **15%** with code splitting.",
+        "Built a WCAG AA component library (Radix UI, Tailwind CSS) adopted by **4 product teams**."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Palette Kit",
+      "url": "https://example.com/palette-kit",
+      "label": "example.com/palette-kit",
+      "dates": "2023",
+      "bullets": [
+        "Open-source colour toolkit (Next.js): tints, shades and gradients with one-click copy."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "Example Institute of Technology",
+      "degree": "B.E. in Computer Science and Engineering",
+      "grade": "CGPA: **8.1/10**",
+      "dates": "2018 – 2022"
+    }
+  ]
+}

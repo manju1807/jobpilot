@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .. import audit, db, paths, schema
+from .. import audit, backup, db, paths, schema
 from ..cli import group_parser
 from ..fsutil import write_json_atomic
 from ..io_utils import require_file
@@ -141,6 +141,7 @@ def cmd_import_resume(args) -> Result:
     doc_text.require_reader(args.path)
     document = doc_text.read_document(args.path)
     facts = extract.extract_facts(document.text)
+    backup.before_bulk_change("profile-import-resume")
     conn = db.connect()
     try:
         row, created = resumes.register(conn, args.path, kind="original")
@@ -195,6 +196,7 @@ def cmd_import_extension(args) -> Result:
     facts, incoming_qa = extension_backup.backup_to_facts(data)
     source = f"extension:{Path(args.backup).name}"
     provenance = CONFIRMED_PROVENANCE if args.confirm else EXTENSION_PROVENANCE
+    backup.before_bulk_change("profile-import-extension")
     conn = db.connect()
     try:
         facts, report, merged, qa_counts = _store_extension(conn, facts, incoming_qa, provenance, source)

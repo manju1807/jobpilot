@@ -29,6 +29,39 @@ All notable changes to Jobwise (formerly JobPilot) are listed here. The format f
 - `docs/cli-reference.md`, generated from the CLI by `scripts/gen_cli_reference.py`; a
   test fails while it is out of date.
 
+- Built-in resume template (`templates/resume/`): a one-page, ATS-safe LaTeX design
+  with fictional sample data, resume data in `schemas/resume-data.schema.json`, and a
+  renderer to LaTeX, Markdown, DOCX and PDF (with a local TeX engine; otherwise the
+  user uploads the .tex to Overleaf). New verbs `resume template [--from-profile]`,
+  `resume render <data.json> [--format] [--register]` and `resume use <id>|--clear`.
+- `/jobwise:resume-builder`: builds the user's resume on the template, renders it, and
+  sets one fixed resume for every application (`resume_mode` = `fixed`,
+  `fixed_resume_id`) or per-job tailoring. Tailor and the apply skills respect it.
+- `/jobwise:cover-letter`: a cover letter or short "why this role" answer from verified
+  facts, checked with `resume tailor-check` and saved under `<workspace>/letters/`.
+- `job triage`: scam-check and fit-score every unchecked open job in one run, ranked.
+- `watch add|list|remove|run`: a watchlist of public Greenhouse, Lever and Ashby boards.
+- `report dashboard`: one offline HTML page (no scripts, no network) with the funnel,
+  channels, what is due and the best open jobs.
+- `app export --ics`: follow-ups and upcoming interviews as an iCalendar file.
+- `backup create|list|restore`, and an automatic database backup before `job import`,
+  `job dedup`, `app import` and `profile import-*` (newest 10 kept).
+- A SessionStart hook prints one read-only line on what is due (interviews, follow-ups,
+  unscored jobs, watched boards); turn it off with `config set session_note false`.
+- `/jobwise:track` can check Gmail for replies read-only and propose status changes.
+- `doctor` checks PDF/DOCX/XLSX reading support and an optional TeX engine.
+- A secrets guard (PreToolUse on Read, Edit, Write, Grep, Glob, Bash and PowerShell)
+  denies reading or writing secret files (`.env` and `.env.*` except examples, private
+  keys, credential JSON, `.npmrc`, `.netrc`, `.ssh/`, browser cookie and password
+  stores) and dumping or printing secret environment variables. It never blocks when it
+  cannot run.
+
+### Security
+
+- The browser guard now denies, instead of asking, typing into password, passcode, OTP,
+  PIN, CVV, card-number and security-code fields. The plugin never loads site passwords
+  from `.env` or the environment; the user signs in by hand.
+
 ### Changed
 
 - `/jobwise:setup` now points to `/jobwise:import`, `/jobwise:help` and `/jobwise:next`

@@ -1,7 +1,31 @@
 {
-  "description": "Jobwise safety: ask the human before submit-like browser actions (any browser MCP) and before Gmail / Google Workspace sends, and audit those actions. See references/safety.md.",
+  "description": "Jobwise safety: ask the human before submit-like browser actions (any browser MCP) and before Gmail / Google Workspace sends, deny typing into password, OTP, PIN and card fields, deny Claude's file and shell tools (Read, Edit, Write, Grep, Glob, Bash, PowerShell) access to secret files (.env, keys, credential and browser password stores) and environment dumps, and audit browser and mail actions. See references/safety.md. SessionStart prints one read-only line on what is due (config session_note).",
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs", "session"],
+            "timeout": 15
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
+      {
+        "matcher": "^(Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash|PowerShell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs", "secrets"],
+            "timeout": 15
+          }
+        ]
+      },
       {
         "matcher": "mcp__.*([Bb]rowser|[Cc]hrome|[Pp]laywright|[Pp]uppeteer).*",
         "hooks": [

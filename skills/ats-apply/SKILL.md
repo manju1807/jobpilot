@@ -52,7 +52,9 @@ Other ATSs: same rules, generic form handling.
 
 - `profile show`: use only facts with provenance `user_confirmed`, `resume_extracted`
   or `source_verified`. Never `ai_inferred` or `unknown`.
-- `resume list`: pick the tailored resume for this job if one exists, else the original.
+- Resume: first `config get resume_mode --json`: when it is `fixed`, use resume `fixed_resume_id` (`config get fixed_resume_id --json`) for every job and do not offer tailoring (if that id is missing from `resume list`, ask
+  the user which resume to use); otherwise `resume list`: pick the tailored resume for
+  this job if one exists, else the original.
 - List the answers you will use and the fields you will leave blank, and confirm with the
   user before filling.
 - Demographic and voluntary self-identification questions (gender, race, veteran,

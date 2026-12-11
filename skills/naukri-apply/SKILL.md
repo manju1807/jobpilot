@@ -67,7 +67,9 @@ Apply type:
   (`...5xxxxx`) are usually aggregated company-site postings; mark them "likely company
   site" until the page confirms.
 
-Also list for each direct job: the resume Naukri will send (the profile resume), and
+Also list for each direct job: the resume Naukri will send (the profile resume; when
+`config get resume_mode --json` is `fixed`, remind the user to keep resume
+`fixed_resume_id` uploaded as their Naukri profile resume), and
 prepared answers for likely questions (experience, current and expected CTC in LPA,
 notice period, location, relocation), each from a fact with provenance
 `user_confirmed`, `resume_extracted` or `source_verified`. Facts marked `ai_inferred`

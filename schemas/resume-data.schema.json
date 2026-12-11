@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jobwise.local/schemas/resume-data.schema.json",
+  "title": "Resume data",
+  "description": "The content of one resume, rendered into templates/resume/jobwise-resume.tex (and Markdown, DOCX or PDF) by `resume render`. Text fields are plain text; wrap a result or scale figure in **double asterisks** to make it semibold. Never put a claim here that the candidate's resume or confirmed facts do not support.",
+  "type": "object",
+  "required": ["version", "header"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "integer", "enum": [1]},
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {"type": "string", "description": "PDF title, e.g. 'Alex Morgan - Frontend Engineer Resume'"},
+        "subject": {"type": "string"},
+        "keywords": {"type": "array", "items": {"type": "string"}},
+        "variant": {"type": "string", "description": "free label such as frontend or fullstack"}
+      }
+    },
+    "header": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "location": {"type": "string"},
+        "phone": {"type": "string"},
+        "email": {"type": "string"},
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["url"],
+            "additionalProperties": false,
+            "properties": {
+              "url": {"type": "string"},
+              "label": {"type": "string", "description": "shown text; default: the URL without https://"}
+            }
+          }
+        }
+      }
+    },
+    "summary": {"type": "string"},
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "items"],
+        "additionalProperties": false,
+        "properties": {
+          "label": {"type": "string"},
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "experience": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["organisation", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "organisation": {"type": "string"},
+          "about": {"type": "string", "description": "one-line company context"},
+          "role": {"type": "string"},
+          "start": {"type": "string"},
+          "end": {"type": "string", "description": "a date or 'Present'"},
+          "location": {"type": "string"},
+          "bullets": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "url": {"type": "string"},
+          "label": {"type": "string", "description": "shown URL text; default: the URL without https://"},
+          "dates": {"type": "string"},
+          "bullets": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "education": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["institution"],
+        "additionalProperties": false,
+        "properties": {
+          "institution": {"type": "string"},
+          "degree": {"type": "string"},
+          "grade": {"type": "string", "description": "e.g. 'CGPA: **8.1/10**'"},
+          "dates": {"type": "string"}
+        }
+      }
+    },
+    "extra_sections": {
+      "type": "array",
+      "description": "optional sections such as Certifications or Achievements, printed after Education",
+      "items": {
+        "type": "object",
+        "required": ["title", "items"],
+        "additionalProperties": false,
+        "properties": {
+          "title": {"type": "string"},
+          "items": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}
