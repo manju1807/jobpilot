@@ -74,7 +74,7 @@ def test_add_human_output(initialised, cli):
     "extra",
     [
         ["--notes", "personal mail ravi.sample@gmail.com"],
-        ["--notes", "call +91 98765 43210 after 6"],
+        ["--notes", "call +91 90000 99999 after 6"],
         ["--role", "Recruiter (ravi@yahoo.co.in)"],
         ["--profile-url", "linkedin.com/in/ravi"],
         ["--profile-url", "javascript:alert(1)"],
