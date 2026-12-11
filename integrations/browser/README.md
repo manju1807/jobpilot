@@ -64,7 +64,8 @@ the profile, so pick one and keep it.
 
 ## Loading an unpacked extension
 
-`/jobwise:add-extension` runs `browser config --extension <path>`:
+`/jobwise:add-extension` runs `browser config --extension <path>`, where `<path>` is
+`bundled` for the built-in Job Autofill India extension (`integrations/extension/`):
 
 1. It looks for `manifest.json` (Manifest V3) in `<path>` or `<path>/dist`.
 2. It copies that folder to `<state>/extension/<slug>/` (re-running refreshes the copy).

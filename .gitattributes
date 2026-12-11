@@ -3,3 +3,6 @@
 *.pdf binary
 *.docx binary
 *.png binary
+
+# Built Job Autofill India extension, vendored from manju1807/job-autofill-india.
+integrations/extension/job-autofill-india/** linguist-vendored linguist-generated -diff

@@ -55,12 +55,17 @@ asks for the risky actions.
 
 Full details: [integrations/browser/README.md](../integrations/browser/README.md).
 
-## Your autofill extension
+## The autofill extension
 
-If you already use an unpacked Manifest V3 autofill extension, `/jobwise:add-extension`
-loads it into `jobwise-browser`:
+Jobwise ships the built **Job Autofill India** extension in
+`integrations/extension/job-autofill-india/` (provenance and update steps:
+[integrations/extension/README.md](../integrations/extension/README.md)).
+`/jobwise:add-extension` loads it into `jobwise-browser` with
+`browser config --extension bundled`. You can give the folder of your own unpacked
+Manifest V3 extension instead:
 
-1. It finds `manifest.json` in the folder you give, or in its `dist/` subfolder.
+1. It uses the bundled extension, or finds `manifest.json` in the folder you give or in
+   its `dist/` subfolder.
 2. It copies that folder to `~/.jobwise/extension/<slug>/`. Chromium derives an
    unpacked extension's ID from its path, so the stable copy keeps the same ID, and the
    extension's stored data survives rebuilds or a moved source folder.

@@ -1,0 +1,1 @@
+import{t as e}from"./App-CAW4NPVf.js";import{$ as t,lt as n,st as r,ut as i,v as a}from"./textarea-Ch5OuUk9.js";var o=i(n(),1),s=r(),c=t(),l=document.getElementById(`root`);if(!l)throw Error(`Popup root element missing`);(0,s.createRoot)(l).render((0,c.jsxs)(o.StrictMode,{children:[(0,c.jsx)(e,{surface:`popup`}),(0,c.jsx)(a,{position:`bottom-center`})]}));

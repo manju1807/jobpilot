@@ -43,6 +43,9 @@ CONFIG_FILENAME = "playwright.json"
 PROFILE_DIRNAME = "browser-profile"
 OUTPUT_DIRNAME = "playwright-output"
 EXTENSION_DIRNAME = "extension"
+# Job Autofill India, built and shipped with the plugin; `--extension bundled` selects it.
+BUNDLED_KEYWORD = "bundled"
+BUNDLED_EXTENSION = Path("integrations") / "extension" / "job-autofill-india"
 TEMPLATE = Path("integrations") / "browser" / "playwright.config.template.json"
 LAUNCHER = Path("integrations") / "browser" / "launch.mjs"
 EXTENSION_FLAGS = ("--disable-extensions-except=", "--load-extension=")
@@ -60,7 +63,8 @@ def register(subparsers) -> None:
     _, verbs = group_parser(subparsers, "browser", "configure the jobwise-browser (Playwright MCP)")
     config = verbs.add_parser("config", help="write <state>/playwright.json")
     config.add_argument("--extension", metavar="PATH",
-                        help="unpacked MV3 extension folder (or its parent with a dist/ folder)")
+                        help="unpacked MV3 extension folder (or its parent with a dist/ folder), "
+                             f"or '{BUNDLED_KEYWORD}' for the built-in Job Autofill India")
     config.add_argument("--backend", choices=BACKENDS, help="playwright (Chromium) or chrome")
     config.add_argument("--confirm-permissions", action="store_true",
                         help="confirm the extension's manifest permissions (needed when not interactive)")
@@ -146,12 +150,22 @@ def read_manifest(folder: Path) -> dict:
     return manifest
 
 
+def bundled_extension_dir() -> Path:
+    """The built Job Autofill India extension that ships inside the plugin."""
+    folder = paths.plugin_root() / BUNDLED_EXTENSION
+    if not (folder / "manifest.json").is_file():
+        raise ValidationError(f"the bundled extension is missing from {folder}; reinstall the plugin")
+    return folder
+
+
 def find_extension_dir(raw: str) -> Path:
     """Return the folder holding manifest.json: ``path`` itself or ``path/dist``.
 
     The path is made absolute but not resolved, so check_source still sees a symlinked
     or junctioned folder as a link instead of following it.
     """
+    if str(raw).strip().lower() == BUNDLED_KEYWORD:
+        return bundled_extension_dir()
     base = Path(os.path.abspath(os.path.expandvars(os.path.expanduser(str(raw)))))
     if not base.is_dir():
         raise ValidationError(f"extension folder not found: {base}")
@@ -377,15 +391,25 @@ def _extension_status(config: dict, launch_args: list) -> dict:
     configured = config.get("extension_path")
     folder = paths.expand(configured) if configured else None
     present = bool(folder and (folder / "manifest.json").is_file())
-    name = None
+    name = version = None
     if present:
         try:
-            name = read_manifest(folder).get("name")
+            manifest = read_manifest(folder)
+            name, version = manifest.get("name"), manifest.get("version")
         except ValidationError:
             present = False
     loaded = bool(folder) and any(str(arg).startswith("--load-extension=") for arg in launch_args)
     return {"path": str(folder) if folder else None, "copy_present": present, "name": name,
-            "in_launch_args": loaded}
+            "version": version, "in_launch_args": loaded, "bundled": _bundled_summary()}
+
+
+def _bundled_summary() -> dict | None:
+    """Name and version of the built-in extension, or None if the plugin lacks it."""
+    try:
+        manifest = read_manifest(bundled_extension_dir())
+    except ValidationError:
+        return None
+    return {"name": manifest.get("name"), "version": manifest.get("version")}
 
 
 def cmd_status(args) -> Result:

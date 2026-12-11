@@ -1,13 +1,14 @@
 ---
 name: add-extension
-description: Loads the user's own unpacked autofill browser extension (Manifest V3) into the jobwise-browser by copying its built folder to a stable location and adding the launch flags, then syncs the Jobwise profile and Q&A bank into the extension's storage without overwriting what the extension already has. Use when the user runs /jobwise:add-extension, wants their autofill extension inside the Jobwise browser, or wants to refresh the extension after rebuilding it.
+description: Loads the built-in Job Autofill India extension, or the user's own unpacked autofill extension (Manifest V3), into the jobwise-browser by copying its built folder to a stable location and adding the launch flags, then syncs the Jobwise profile and Q&A bank into the extension's storage without overwriting what the extension already has. Use when the user runs /jobwise:add-extension, wants their autofill extension inside the Jobwise browser, or wants to refresh the extension after a plugin update or a rebuild.
 disable-model-invocation: true
 ---
 
-# Add your autofill extension
+# Add the autofill extension
 
-Load the user's unpacked extension into the jobwise-browser, then sync the profile and
-Q&A bank into it. Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md`. Background on
+Load an autofill extension into the jobwise-browser, then sync the profile and Q&A bank
+into it. Jobwise ships **Job Autofill India** built in
+(`${CLAUDE_PLUGIN_ROOT}/integrations/extension/`), so most users need nothing else. Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md`. Background on
 backends and why branded Chrome ignores `--load-extension`:
 `${CLAUDE_PLUGIN_ROOT}/integrations/browser/README.md`.
 
@@ -19,12 +20,19 @@ python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 
 If `python` is not found, try `python3` or `py -3`.
 
-## Step 1 - Find the extension folder
+## Step 1 - Choose the extension
 
-Ask for the extension's folder if the user did not give it. It must be a **built**
-Manifest V3 extension: `manifest.json` in the folder itself or in its `dist/` folder.
-If the user has only source code, they build it first (for example `npm run build`);
-do not run builds or install packages for them without asking.
+- **Default: the built-in Job Autofill India.** Use `bundled` as the folder below. It
+  needs no download or build, and the profile sync in step 5 is written for it.
+- **The user's own extension**, only if they name a folder. It must be a **built**
+  Manifest V3 extension: `manifest.json` in the folder itself or in its `dist/` folder.
+  If they have only source code, they build it first (for example `npm run build`); do
+  not run builds or install packages for them without asking. Step 5 syncs only into an
+  extension that uses Job Autofill India's storage format; for any other extension,
+  stop after step 3.
+
+To refresh after a plugin update, run this skill again: `browser status --json` shows
+`extension.version` (the loaded copy) and `extension.bundled.version`.
 
 ## Step 2 - Configure the browser
 
@@ -33,6 +41,8 @@ First run it without confirming, so you can show the user what the extension may
 ```
 python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" browser config --extension "<folder>" --json
 ```
+
+`<folder>` is `bundled` for the built-in extension.
 
 - Exit code 1 with `data.needs_confirmation` true: nothing was copied. Show the user
   `data.extension_name`, `data.permissions` and `data.host_permissions` (for example

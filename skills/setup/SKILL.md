@@ -81,8 +81,9 @@ Each of these is optional and has its own skill. Mention them; do not run them f
 
 1. **Profile and resume** - run /jobwise:profile to import a resume and build a
    verified profile. Most other skills work better after this.
-2. **Autofill extension** - if the user has an unpacked autofill browser extension, run
-   /jobwise:add-extension to load it into the Jobwise browser.
+2. **Autofill extension** - Jobwise ships Job Autofill India built in; run
+   /jobwise:add-extension to load it into the Jobwise browser (or the user's own
+   unpacked extension, if they have one).
 3. **Browser** - the `jobwise-browser` (Playwright) needs Node.js 18+. It opens a
    persistent browser profile; the user signs in to job sites by hand, once. Jobwise
    never types passwords. Install its browser once with

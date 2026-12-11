@@ -74,7 +74,7 @@ There are 20 skills, grouped here by stage of the job search. Run each one as
 | `/jobwise:naukri-apply` | Plans Naukri applications (default) or fills the form in assist mode, then stops before submit |
 | `/jobwise:linkedin-apply` | Builds a hand-off kit by default. Assisted Easy Apply is opt-in, per job |
 | `/jobwise:ats-apply` | Fills Greenhouse, Lever, Ashby and Workday forms, then stops before submit |
-| `/jobwise:add-extension` | Loads your own unpacked autofill extension into the Jobwise browser and syncs your profile into it (*user-only*) |
+| `/jobwise:add-extension` | Loads the built-in Job Autofill India extension (or your own unpacked one) into the Jobwise browser and syncs your profile into it (*user-only*) |
 
 **Track and improve**
 
@@ -200,10 +200,16 @@ Jobwise works without it.
 - A PreToolUse hook asks you before any click that looks like submit, apply, send,
   confirm or next, and before Enter key presses, file uploads and page scripts. It fails
   closed. A PostToolUse hook writes every browser action to the audit log.
-- `/jobwise:add-extension` loads your own unpacked autofill extension (Manifest V3) into
-  this browser. It copies the extension to a stable path, so the extension keeps its ID
-  and stored data. This needs the default Chromium backend, because branded Google
-  Chrome ignores `--load-extension`.
+- **Autofill built in.** Jobwise ships the
+  [Job Autofill India](https://github.com/manju1807/job-autofill-india) extension
+  (Manifest V3, MIT) ready to use: no download or build. `/jobwise:add-extension` loads
+  it into this browser and syncs your profile and Q&A bank into it. It shows the
+  extension's permissions (it needs access to every site, because application forms
+  live on many sites) and asks before loading it. You can load your own unpacked
+  extension instead by giving its folder.
+- The extension is copied to a stable path, so it keeps its ID and stored data across
+  updates. It needs the default Chromium backend, because branded Google Chrome ignores
+  `--load-extension`.
 
 Details: [integrations/browser/README.md](integrations/browser/README.md) and
 [docs/integrations.md](docs/integrations.md).
