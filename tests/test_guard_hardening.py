@@ -15,7 +15,8 @@ JP = "mcp__plugin_jobpilot_jobpilot-browser__"
 def decide_json(tool_name: str, **tool_input) -> dict:
     out = io.StringIO()
     raw = json.dumps({"tool_name": tool_name, "tool_input": tool_input})
-    assert guard.main(stdin=io.StringIO(raw), stdout=out, env={}) == 0
+    # Scope "all": these tests check the rules themselves, for every browser server.
+    assert guard.main(stdin=io.StringIO(raw), stdout=out, env={"JOBPILOT_GUARD_SCOPE": "all"}) == 0
     return json.loads(out.getvalue())
 
 

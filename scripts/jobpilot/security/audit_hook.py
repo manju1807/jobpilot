@@ -61,6 +61,8 @@ def build_event(payload: Mapping[str, Any], env: Mapping[str, str]) -> dict | No
     tool_name = payload.get("tool_name")
     if not isinstance(tool_name, str) or not tool_name:
         return None
+    if not guard.in_scope(tool_name, env):
+        return None
     tool_input = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else {}
     decision = guard.decide(tool_name, tool_input)
     if decision.category == guard.READ_ONLY:

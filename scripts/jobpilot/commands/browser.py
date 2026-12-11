@@ -28,6 +28,7 @@ import re
 import shutil
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +65,48 @@ def register(subparsers) -> None:
     config.set_defaults(func=cmd_config)
     status = verbs.add_parser("status", help="show the browser config, extension copy and MCP version")
     status.set_defaults(func=cmd_status)
+    session = verbs.add_parser("session", help="start or end an apply session (guards other browser MCPs too)")
+    session.add_argument("action", choices=("start", "end", "status"))
+    session.add_argument("--minutes", type=int, default=SESSION_DEFAULT_MINUTES,
+                         help=f"session length for start (1-{SESSION_MAX_MINUTES}, default {SESSION_DEFAULT_MINUTES})")
+    session.set_defaults(func=cmd_session)
+
+
+SESSION_FILE = "apply-session.json"
+SESSION_DEFAULT_MINUTES = 120
+SESSION_MAX_MINUTES = 480
+
+
+def session_file() -> Path:
+    return paths.state_dir() / SESSION_FILE
+
+
+def _session_status() -> dict:
+    from ..security import guard
+
+    active = guard.apply_session_active(os.environ)
+    data: dict = {"active": active, "file": str(session_file())}
+    if active:
+        data["expires_at"] = json.loads(session_file().read_text(encoding="utf-8"))["expires_at"]
+    return data
+
+
+def cmd_session(args) -> dict:
+    """Start, end or show the apply session that widens the guard to every browser MCP."""
+    if args.action == "status":
+        return _session_status()
+    if args.action == "end":
+        session_file().unlink(missing_ok=True)
+        audit.log("browser.session.end", str(session_file()), actor="user")
+        return _session_status()
+    if not 1 <= args.minutes <= SESSION_MAX_MINUTES:
+        raise UsageError(f"--minutes must be between 1 and {SESSION_MAX_MINUTES}")
+    expires = datetime.now(timezone.utc) + timedelta(minutes=args.minutes)
+    session_file().parent.mkdir(parents=True, exist_ok=True)
+    session_file().write_text(json.dumps({"expires_at": expires.isoformat()}) + "\n", encoding="utf-8")
+    audit.log("browser.session.start", str(session_file()), actor="user",
+              details={"minutes": args.minutes})
+    return _session_status()
 
 
 def config_file() -> Path:

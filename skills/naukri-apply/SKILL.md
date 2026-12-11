@@ -82,6 +82,7 @@ When the user later confirms they applied, go to step 6.
 Before each job:
 
 1. `caps check naukri`. Exit code 2 means today's cap is reached: stop and tell the user.
+   Then run `browser session start` (makes the guard check every browser server, not only jobpilot-browser, for the next 2 hours).
 2. Open the job with `browser_navigate`, then `browser_snapshot`.
 3. Stop and hand over if you see a login page, OTP, CAPTCHA, "session expired" or any
    access check. The user signs in by hand; never type passwords or codes.
@@ -125,7 +126,7 @@ A guard approval is not a confirmation that the application went through.
 
 Only after the user confirms:
 
-1. `caps use naukri`
+1. `caps use naukri`; when no more jobs are queued, run `browser session end` once the user is done with assisted applying for now.
 2. `app add --job <id> --channel naukri --status applied` plus `--resume <id>` when a
    specific resume was used and `--override-reason "<user's reason>"` when the fit gate
    was overridden. Company-site jobs use `--channel company_site` (and `caps use ats`).

@@ -46,6 +46,7 @@ Other ATSs: same rules, generic form handling.
    the user gives an explicit override reason (stored as `--override-reason`). High
    `scam_risk`: stop and explain.
 3. `caps check <ats>` (for example `caps check greenhouse`). Exit code 2: stop for today.
+   Then run `browser session start` (makes the guard check every browser server, not only jobpilot-browser, for the next 2 hours).
 
 ## Step 3 - Prepare answers
 
@@ -89,7 +90,7 @@ List the blank fields and anything the user should double-check. Never click Sub
 
 Ask whether the user submitted. Only after a clear yes:
 
-1. `caps use <ats>`
+1. `caps use <ats>`; when no more jobs are queued, run `browser session end` once the user is done with assisted applying for now.
 2. `app add --job <id> --channel ats --status applied` (use `--channel company_site` when
    the job came from a board's "Apply on company site"), with `--resume <id>` and
    `--override-reason "<reason>"` when they apply.

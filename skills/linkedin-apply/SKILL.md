@@ -65,6 +65,7 @@ Offer it only when the user asks. First show this warning and wait for a clear y
 If yes:
 
 1. `caps check linkedin`. Exit code 2: the daily cap is reached; stop.
+   Then run `browser session start` (makes the guard check every browser server, not only jobpilot-browser, for the next 2 hours).
 2. `browser_navigate` to the job, then `browser_snapshot`.
 3. Login page, "security verification", checkpoint, CAPTCHA or expired session: stop and
    hand over. The user signs in by hand; never type passwords or codes.
@@ -88,7 +89,7 @@ If yes:
 
 Ask whether the user submitted. Only after a clear yes:
 
-1. `caps use linkedin`
+1. `caps use linkedin`; when no more jobs are queued, run `browser session end` once the user is done with assisted applying for now.
 2. `app add --job <id> --channel linkedin --status applied` with `--resume <id>` when
    known and `--override-reason "<reason>"` when the fit gate was overridden.
 

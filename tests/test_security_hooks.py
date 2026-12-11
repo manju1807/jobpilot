@@ -70,6 +70,9 @@ def test_audit_records_mail_sends_without_body(initialised, cli):
 
 def test_audit_covers_other_browser_servers(initialised, cli):
     _audit({"tool_name": "mcp__chrome-devtools__click", "tool_input": {"uid": "1_2"}})
+    assert _events(cli) == []  # outside an apply session other browsers are not audited
+    _audit({"tool_name": "mcp__chrome-devtools__click", "tool_input": {"uid": "1_2"}},
+           env={"JOBPILOT_GUARD_SCOPE": "all"})
     assert _events(cli)[0]["action"] == "browser.click"
 
 

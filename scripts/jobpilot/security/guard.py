@@ -20,6 +20,12 @@ Element descriptions are normalised before matching (NFKC, format and zero-width
 removed, whitespace collapsed, casefolded, accents removed). Hidden characters, text with
 no Latin letters and Latin text mixed with look-alike letters from other scripts all ask.
 
+Scope: calls to JobPilot's own ``jobpilot-browser`` and email sends are always checked.
+Calls to other browser MCP servers are checked only while a JobPilot apply session is
+active (``jobpilot browser session start``, which writes ``<state>/apply-session.json``
+with an expiry), so the user's unrelated browser work is not interrupted.
+``JOBPILOT_GUARD_SCOPE=all`` checks every browser call at all times.
+
 The guard fails closed: unreadable input, an unknown tool or an internal error all give
 "ask". ``JOBPILOT_GUARD=off`` disables it and prints a warning on every call.
 
@@ -35,10 +41,17 @@ import re
 import sys
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Mapping, TextIO
 from urllib.parse import unquote_plus, urlsplit
 
 GUARD_ENV = "JOBPILOT_GUARD"
+SCOPE_ENV = "JOBPILOT_GUARD_SCOPE"
+STATE_ENV = "JOBPILOT_STATE"
+DEFAULT_STATE_NAME = ".jobpilot"
+APPLY_SESSION_FILE = "apply-session.json"
+OWN_BROWSER_RE = re.compile(r"jobpilot[-_]browser", re.IGNORECASE)
 REASON_PREFIX = "JobPilot: "
 MAX_DESCRIPTION_CHARS = 80
 MAX_URL_DETAIL_CHARS = 200
@@ -463,6 +476,34 @@ def ask_output(reason: str) -> dict:
     }
 
 
+def state_dir(env: Mapping[str, str]) -> Path:
+    """Same rule as jobpilot.paths.state_dir, without importing the package."""
+    value = env.get(STATE_ENV, "").strip()
+    return Path(os.path.expandvars(value)).expanduser() if value else Path.home() / DEFAULT_STATE_NAME
+
+
+def apply_session_active(env: Mapping[str, str], now: datetime | None = None) -> bool:
+    """True while <state>/apply-session.json holds an expiry in the future."""
+    try:
+        data = json.loads((state_dir(env) / APPLY_SESSION_FILE).read_text(encoding="utf-8"))
+        expires = datetime.fromisoformat(str(data["expires_at"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    return expires > (now or datetime.now(timezone.utc))
+
+
+def in_scope(tool_name: str, env: Mapping[str, str]) -> bool:
+    """Whether this call is one JobPilot checks (see the module docstring)."""
+    name = str(tool_name)
+    if not name.startswith("mcp__") or is_mail_send(name) or OWN_BROWSER_RE.search(name):
+        return True  # unknown shapes fail closed; own browser and mail are always checked
+    if env.get(SCOPE_ENV, "").strip().lower() == "all":
+        return True
+    return apply_session_active(env)
+
+
 def guard_disabled(env: Mapping[str, str]) -> bool:
     return env.get(GUARD_ENV, "").strip().lower() == "off"
 
@@ -491,6 +532,8 @@ def evaluate(raw: str, env: Mapping[str, str]) -> dict:
         return {"systemMessage": warning}
     try:
         tool_name, tool_input = parse_payload(raw)
+        if not in_scope(tool_name, env):
+            return {}
         decision = decide(tool_name, tool_input)
     except Exception as exc:  # noqa: BLE001 - fail closed on anything unexpected
         return ask_output(f"could not read this browser action ({type(exc).__name__}); asking to be safe")
