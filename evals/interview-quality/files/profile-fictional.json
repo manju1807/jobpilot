@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "facts": [
+    {"key": "identity.name", "value": "Asha Example", "provenance": "user_confirmed", "source": "fixture"},
+    {"key": "experience.total_months", "value": 44, "provenance": "resume_extracted", "source": "fixture"},
+    {"key": "skills.python", "value": true, "provenance": "resume_extracted", "source": "fixture"},
+    {"key": "skills.postgresql", "value": true, "provenance": "user_confirmed", "source": "fixture"},
+    {"key": "skills.docker", "value": true, "provenance": "resume_extracted", "source": "fixture"},
+    {"key": "skills.kafka", "value": true, "provenance": "ai_inferred", "source": "fixture"},
+    {"key": "achievements.api_latency", "value": "Cut p95 latency of an orders API from 900 ms to 250 ms by adding Redis caching", "provenance": "user_confirmed", "source": "fixture"},
+    {"key": "achievements.migration", "value": "Led a zero-downtime PostgreSQL schema migration for a 40 GB table", "provenance": "resume_extracted", "source": "fixture"}
+  ]
+}
