@@ -11,32 +11,32 @@ import json
 from datetime import date, datetime, timezone
 from typing import Any
 
-from . import extract
-from .store import PROTECTED
+from . import extract, keys
+from .keys import PROTECTED
 
 REQUIRED_FACTS = (
-    {"items": "N3,L2", "need": "identity.name", "why": "name for the resume file and headline"},
-    {"items": "N7", "need": "contact.email", "why": "verified email on Naukri"},
-    {"items": "N7", "need": "contact.phone", "why": "verified mobile on Naukri"},
-    {"items": "L3", "need": "location.current_city", "why": "searchable location"},
+    {"items": "N3,L2", "need": keys.NAME, "why": "name for the resume file and headline"},
+    {"items": "N7", "need": keys.EMAIL, "why": "verified email on Naukri"},
+    {"items": "N7", "need": keys.PHONE, "why": "verified mobile on Naukri"},
+    {"items": "L3", "need": keys.CURRENT_CITY, "why": "searchable location"},
     {"items": "N1,L6", "need": "skills.*>=5", "why": "key skills list (Naukri 12-16, LinkedIn 30-50)"},
-    {"items": "N2,N9,L1,L5", "need": "experience.entries", "why": "titles, companies and dates"},
+    {"items": "N2,N9,L1,L5", "need": keys.EXPERIENCE_ENTRIES, "why": "titles, companies and dates"},
     {"items": "N3,L2", "need": "experience.current_title|experience.latest_title",
      "why": "role in the headline"},
-    {"items": "N2,N3", "need": "experience.total_months", "why": "years of experience"},
-    {"items": "N9,L12", "need": "education.entries", "why": "education rows on both profiles"},
-    {"items": "L7,L8", "need": "links.linkedin", "why": "custom LinkedIn URL"},
+    {"items": "N2,N3", "need": keys.TOTAL_MONTHS, "why": "years of experience"},
+    {"items": "N9,L12", "need": keys.EDUCATION_ENTRIES, "why": "education rows on both profiles"},
+    {"items": "L7,L8", "need": keys.LINKEDIN, "why": "custom LinkedIn URL"},
     {"items": "L7,N10", "need": "links.github|links.portfolio", "why": "proof links for Featured and projects"},
-    {"items": "N4", "need": "preferences.locations", "why": "Career Profile preferred locations"},
-    {"items": "N4", "need": "preferences.work_mode", "why": "Career Profile job type"},
-    {"items": "N5", "need": "notice.period", "why": "notice period (recruiters filter on it)"},
-    {"items": "N6", "need": "compensation.current_ctc_lpa", "why": "current CTC in LPA", "region": "india"},
-    {"items": "N6", "need": "compensation.expected_ctc_lpa", "why": "expected CTC in LPA", "region": "india"},
+    {"items": "N4", "need": keys.PREFERRED_LOCATIONS, "why": "Career Profile preferred locations"},
+    {"items": "N4", "need": keys.WORK_MODE, "why": "Career Profile job type"},
+    {"items": "N5", "need": keys.NOTICE_PERIOD, "why": "notice period (recruiters filter on it)"},
+    {"items": "N6", "need": keys.CURRENT_CTC_LPA, "why": "current CTC in LPA", "region": "india"},
+    {"items": "N6", "need": keys.EXPECTED_CTC_LPA, "why": "expected CTC in LPA", "region": "india"},
 )
 VOLATILE_PREFIXES = ("compensation.", "notice.", "preferences.", "location.", "experience.current_")
 VOLATILE_DAYS, STABLE_DAYS = 90, 365
 MONTHS_DRIFT = 3
-NOT_COMPARED = ("skills.", "experience.total_months", "experience.entries")
+NOT_COMPARED = (keys.SKILL_PREFIX, keys.TOTAL_MONTHS, keys.EXPERIENCE_ENTRIES)
 
 
 def _satisfied(need: str, facts: dict[str, Any]) -> bool:
@@ -70,15 +70,15 @@ def resume_conflicts(rows: list[dict], resume_facts: dict[str, Any]) -> list[dic
 
 def internal_conflicts(facts: dict[str, Any]) -> list[dict]:
     out = []
-    total, relevant = facts.get("experience.total_months"), facts.get("experience.relevant_months")
+    total, relevant = facts.get(keys.TOTAL_MONTHS), facts.get(keys.RELEVANT_MONTHS)
     if isinstance(total, (int, float)) and isinstance(relevant, (int, float)) and relevant > total:
-        out.append({"key": "experience.relevant_months", "kind": "inconsistent",
+        out.append({"key": keys.RELEVANT_MONTHS, "kind": "inconsistent",
                     "detail": f"relevant experience ({relevant} months) exceeds total ({total} months)"})
-    company = facts.get("experience.current_company")
-    entries = facts.get("experience.entries") or []
+    company = facts.get(keys.CURRENT_COMPANY)
+    entries = facts.get(keys.EXPERIENCE_ENTRIES) or []
     companies = {str(e.get("company") or "").lower() for e in entries if isinstance(e, dict)}
     if company and entries and str(company).lower() not in companies:
-        out.append({"key": "experience.current_company", "kind": "inconsistent",
+        out.append({"key": keys.CURRENT_COMPANY, "kind": "inconsistent",
                     "detail": f"current company {company!r} is not in experience.entries"})
     return out
 
@@ -101,11 +101,11 @@ def stale_facts(rows: list[dict], resume_facts: dict[str, Any], today: date) -> 
         if age is not None and age > limit:
             out.append({"key": row["key"], "age_days": age, "limit_days": limit,
                         "detail": f"last updated {age} days ago (review every {limit} days)"})
-    stored = next((r for r in rows if r["key"] == "experience.total_months"), None)
-    fresh = resume_facts.get("experience.total_months")
+    stored = next((r for r in rows if r["key"] == keys.TOTAL_MONTHS), None)
+    fresh = resume_facts.get(keys.TOTAL_MONTHS)
     if stored and isinstance(fresh, int) and isinstance(stored["value"], (int, float)) \
             and abs(fresh - stored["value"]) > MONTHS_DRIFT:
-        out.append({"key": "experience.total_months", "age_days": None, "limit_days": None,
+        out.append({"key": keys.TOTAL_MONTHS, "age_days": None, "limit_days": None,
                     "detail": f"stored {stored['value']} months, resume now gives {fresh}"})
     return out
 

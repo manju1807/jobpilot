@@ -19,9 +19,8 @@ from typing import Any, Iterable
 from .. import db
 from ..output import ValidationError
 
-PROVENANCES = ("user_confirmed", "resume_extracted", "source_verified", "ai_inferred", "unknown")
-TRUSTED = ("user_confirmed", "resume_extracted", "source_verified")
-PROTECTED = ("user_confirmed", "source_verified")
+from .keys import PROTECTED, PROVENANCES, TRUSTED  # noqa: F401 - re-exported for callers
+
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z0-9][a-z0-9_\-]*)+$")
 MAX_KEY_LENGTH = 120
 

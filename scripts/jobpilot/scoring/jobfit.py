@@ -10,8 +10,10 @@ Each component is 0-100 and missing data scores 50.
 The 7 expected fields: required skills, experience range, location, salary, JD length of
 at least 600 characters, company and posted date.
 
-Candidate facts come from ``candidate_facts`` as {key: {"value", "provenance"}}. Several
-key spellings are accepted (see the *_KEYS tuples) so the profile skill can evolve.
+Candidate facts come from ``candidate_facts`` as {key: {"value", "provenance"}}. The keys
+are the canonical ones in profile/keys.py, which `profile import-resume` and
+`profile import-extension` write; older spellings are read as fallbacks.
+``compensation.expected_ctc_lpa`` is in lakh per annum and is converted to INR.
 """
 
 from __future__ import annotations
@@ -20,23 +22,25 @@ import re
 from typing import Any
 
 from ..jobs import parse
+from ..profile import keys
+from ..profile.keys import TRUSTED
 from . import jdmatch
 
 WEIGHTS = {"jdmatch": 0.55, "experience": 0.15, "location": 0.10, "salary": 0.10, "notice": 0.10}
 MISSING_SCORE = 50.0
 MIN_JD_CHARS = 600
 EXPECTED_FIELDS = ("required_skills", "experience_range", "location", "salary", "jd_length", "company", "posted_date")
-TRUSTED = ("user_confirmed", "resume_extracted", "source_verified")
 
-EXPERIENCE_MONTH_KEYS = ("experience.total_months", "experience.months")
-EXPERIENCE_YEAR_KEYS = ("experience.total_years", "experience.years")
-LOCATION_KEYS = ("location.current", "location", "location.city", "contact.location", "personal.location")
-PREFERRED_KEYS = ("location.preferred", "preferences.locations", "preferences.location")
-REMOTE_KEYS = ("preferences.remote", "location.remote_ok", "preferences.remote_ok")
-RELOCATE_KEYS = ("location.relocate", "preferences.relocate", "location.willing_to_relocate")
-SALARY_KEYS = ("salary.expected_min", "salary.expected", "salary.expected_ctc", "compensation.expected", "ctc.expected")
-CURRENCY_KEYS = ("salary.currency", "compensation.currency")
-NOTICE_KEYS = ("notice.days", "notice_period.days", "availability.notice_days", "notice.period_days", "notice_period")
+# Kept as names for callers and tests; the canonical keys live in profile/keys.py.
+EXPERIENCE_MONTH_KEYS = keys.EXPERIENCE_MONTH_READ_KEYS
+EXPERIENCE_YEAR_KEYS = keys.EXPERIENCE_YEAR_READ_KEYS
+LOCATION_KEYS = keys.LOCATION_READ_KEYS
+PREFERRED_KEYS = keys.PREFERRED_READ_KEYS
+REMOTE_KEYS = keys.WORK_MODE_READ_KEYS
+RELOCATE_KEYS = keys.RELOCATE_READ_KEYS
+SALARY_KEYS = keys.SALARY_LPA_READ_KEYS + keys.SALARY_READ_KEYS
+CURRENCY_KEYS = keys.CURRENCY_READ_KEYS
+NOTICE_KEYS = keys.NOTICE_READ_KEYS
 
 UNDER_PENALTY_PER_YEAR = 30.0
 OVER_PENALTY_PER_YEAR = 15.0
@@ -76,6 +80,15 @@ def candidate_years(facts: dict) -> tuple[float | None, str | None]:
     return (_number(value), key) if value is not None else (None, None)
 
 
+def _skill_name(key: str, value) -> str | None:
+    """The display name of a skills.<slug> fact: value["name"] when present, else the slug."""
+    if isinstance(value, dict) and str(value.get("name") or "").strip():
+        return str(value["name"]).strip()
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return key.split(".", 1)[1].replace("_", " ")
+
+
 def skill_facts(facts: dict) -> list[str]:
     """Skill names from trusted skills.* facts (or a skills list fact)."""
     names: list[str] = []
@@ -84,8 +97,8 @@ def skill_facts(facts: dict) -> list[str]:
             continue
         if key == "skills" and isinstance(item["value"], list):
             names.extend(str(skill) for skill in item["value"])
-        elif key.startswith("skills.") and key.count(".") == 1:
-            names.append(key.split(".", 1)[1].replace("_", " "))
+        elif key.startswith(keys.SKILL_PREFIX) and key.count(".") == 1:
+            names.append(_skill_name(key, item["value"]))
     return names
 
 
@@ -134,14 +147,54 @@ def experience_component(job: dict, facts: dict) -> dict:
     return _component(score, detail, f"db:candidate_facts/{key}")
 
 
+# Tokens that name a country, a state or a work arrangement, never a city. They are
+# dropped from the candidate's places so "Pune, India" does not match "Delhi, India".
+NON_CITY_TOKENS = frozenset({
+    "india", "usa", "us", "u.s.", "united states", "united states of america", "uk", "united kingdom",
+    "canada", "germany", "singapore", "uae", "australia", "remote", "hybrid", "onsite", "on-site",
+    "anywhere", "any", "work from home", "wfh", "pan india",
+    "andhra pradesh", "arunachal pradesh", "assam", "bihar", "chhattisgarh", "goa", "gujarat",
+    "haryana", "himachal pradesh", "jharkhand", "karnataka", "kerala", "madhya pradesh",
+    "maharashtra", "manipur", "meghalaya", "mizoram", "nagaland", "odisha", "punjab", "rajasthan",
+    "sikkim", "tamil nadu", "telangana", "tripura", "uttar pradesh", "uttarakhand", "west bengal",
+    "ka", "mh", "tn", "ts", "ap", "up", "dl", "hr", "wb", "gj",
+    "california", "ca", "new york", "ny", "texas", "tx", "washington", "wa", "massachusetts", "ma",
+})
+CITY_ALIASES = {
+    "bangalore": "bengaluru", "bombay": "mumbai", "gurgaon": "gurugram", "madras": "chennai",
+    "calcutta": "kolkata", "poona": "pune", "trivandrum": "thiruvananthapuram", "new delhi": "delhi",
+    "navi mumbai": "mumbai", "nyc": "new york city",
+}
+
+
+def _city(text: str) -> str:
+    plain = re.sub(r"\s+", " ", re.sub(r"[^\w\s.\-]", " ", text.lower())).strip(" .-")
+    return CITY_ALIASES.get(plain, plain)
+
+
 def _places(value) -> list[str]:
-    items = value if isinstance(value, list) else re.split(r"[,;/|]", str(value or ""))
-    return [str(item).strip().lower() for item in items if str(item).strip()]
+    items = value if isinstance(value, list) else re.split(r"[,;/|()]", str(value or ""))
+    places = [_city(str(item)) for item in items if str(item).strip()]
+    return [place for place in places if place and place not in NON_CITY_TOKENS]
+
+
+def _job_cities(job_location: str) -> str:
+    """The job location as space-separated canonical city words, for whole-word matching."""
+    parts = [_city(part) for part in re.split(r"[,;/|()]", job_location)]
+    return " " + " ".join(part for part in parts if part) + " "
 
 
 def _place_match(job_location: str, places: list[str]) -> str | None:
-    lowered = job_location.lower()
-    return next((place for place in places if place and place in lowered), None)
+    haystack = _job_cities(job_location)
+    return next((place for place in places
+                 if re.search(rf"(?<![\w]){re.escape(place)}(?![\w])", haystack)), None)
+
+
+def _remote_only(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    text = str(value or "").lower()
+    return "remote" in text and not re.search(r"hybrid|office|onsite|on-site|any|flexible", text)
 
 
 def location_component(job: dict, facts: dict) -> dict:
@@ -156,16 +209,33 @@ def location_component(job: dict, facts: dict) -> dict:
     if hit:
         return _component(100.0, f"job location matches {hit}", f"db:candidate_facts/{key}")
     relocate, _ = fact(facts, RELOCATE_KEYS)
-    if relocate is True:
+    if relocate is True or str(relocate).strip().lower() in ("yes", "true"):
         return _component(RELOCATE_SCORE, "different city; candidate open to relocate", "db:candidate_facts")
-    remote_only, _ = fact(facts, REMOTE_KEYS)
-    detail = "different city" + ("; candidate prefers remote" if remote_only is True else "")
+    work_mode, _ = fact(facts, REMOTE_KEYS)
+    detail = "different city" + ("; candidate prefers remote" if _remote_only(work_mode) else "")
     return _component(MISMATCH_SCORE, detail, f"db:candidate_facts/{key}")
+
+
+_PLAIN_NUMBER_RE = re.compile(r"^\s*\d+(?:\.\d+)?\s*$")
+
+
+def _lpa_amount(value) -> float | None:
+    """An LPA fact (number, "18" or "18 LPA") as rupees a year."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)) or _PLAIN_NUMBER_RE.match(str(value)):
+        return float(value) * keys.LPA_IN_RUPEES
+    parsed = parse.parse_salary_segment(str(value))
+    return (parsed["salary_min"] or parsed["salary_max"]) if parsed else None
 
 
 def expected_salary(facts: dict, job_currency: str | None) -> tuple[float | None, str | None, str | None]:
     """(annual amount, currency, fact key) from the expected-salary fact."""
-    value, key = fact(facts, SALARY_KEYS)
+    value, key = fact(facts, keys.SALARY_LPA_READ_KEYS)
+    if value is not None:
+        amount = _lpa_amount(value)
+        return (amount, keys.LPA_CURRENCY, key) if amount else (None, None, key)
+    value, key = fact(facts, keys.SALARY_READ_KEYS)
     if value is None:
         return None, None, None
     currency, _ = fact(facts, CURRENCY_KEYS)
@@ -192,8 +262,15 @@ def salary_component(job: dict, facts: dict) -> dict:
     return _component(score, f"top of range is {shortfall:.0%} below expectation", f"db:candidate_facts/{key}")
 
 
+_IMMEDIATE_RE = re.compile(r"immediate|serving|0 days|no notice", re.I)
+_NOTICE_UNIT_RE = re.compile(r"\d+\s*(day|week|month)", re.I)
+
+
 def notice_days(value) -> float | None:
-    if isinstance(value, str) and re.search(r"immediate|serving|0 days", value, re.I) and not re.search(r"\d+\s*(day|week|month)", value):
+    """Notice in days from 30, "30", "30 days", "2 months", "6 weeks" or "immediate"."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str) and _IMMEDIATE_RE.search(value) and not _NOTICE_UNIT_RE.search(value):
         return 0.0
     number = _number(value)
     if number is None:

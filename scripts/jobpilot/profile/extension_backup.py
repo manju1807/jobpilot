@@ -22,6 +22,7 @@ from typing import Any
 
 from ..output import ValidationError
 from ..scoring import jdmatch
+from . import keys
 from .extract import skill_slug
 
 FORMAT = "job-autofill-india"
@@ -53,9 +54,9 @@ TEXT_FIELDS = {
     ("contact", "phone_country_code"): "contact.phone_country_code",
     ("contact", "phone"): "contact.phone",
     ("contact", "alternate_phone"): "contact.alternate_phone",
-    ("contact", "current_city"): "location.current_city",
-    ("contact", "current_state"): "location.current_state",
-    ("contact", "country"): "location.country",
+    ("contact", "current_city"): keys.CURRENT_CITY,
+    ("contact", "current_state"): keys.CURRENT_STATE,
+    ("contact", "country"): keys.COUNTRY,
     ("contact", "address_line1"): "address.line1",
     ("contact", "address_line2"): "address.line2",
     ("contact", "pincode"): "address.pincode",
@@ -64,12 +65,12 @@ TEXT_FIELDS = {
     ("contact", "linkedin_url"): "links.linkedin",
     ("contact", "github_url"): "links.github",
     ("contact", "portfolio_url"): "links.portfolio",
-    ("experience", "current_company"): "experience.current_company",
-    ("experience", "current_designation"): "experience.current_title",
+    ("experience", "current_company"): keys.CURRENT_COMPANY,
+    ("experience", "current_designation"): keys.CURRENT_TITLE,
     ("experience", "current_industry"): "experience.current_industry",
-    ("notice", "notice_period"): "notice.period",
+    ("notice", "notice_period"): keys.NOTICE_PERIOD,
     ("notice", "last_working_day"): "notice.last_working_day",
-    ("preferences", "work_mode"): "preferences.work_mode",
+    ("preferences", "work_mode"): keys.WORK_MODE,
     ("screening", "how_heard"): "screening.how_heard",
     ("screening", "disability"): "screening.disability",
 }
@@ -78,7 +79,7 @@ YES_NO_FIELDS = {
     ("compensation", "expected_ctc_negotiable"): "compensation.expected_ctc_negotiable",
     ("notice", "notice_negotiable"): "notice.negotiable",
     ("notice", "offer_in_hand"): "notice.offer_in_hand",
-    ("preferences", "willing_to_relocate"): "preferences.willing_to_relocate",
+    ("preferences", "willing_to_relocate"): keys.WILLING_TO_RELOCATE,
     ("preferences", "office_ok"): "preferences.office_ok",
     ("preferences", "shift_ok"): "preferences.shift_ok",
     ("preferences", "night_shift_ok"): "preferences.night_shift_ok",
@@ -93,15 +94,15 @@ YES_NO_FIELDS = {
 }
 # Amounts in LPA, stored as numbers.
 LPA_FIELDS = {
-    ("compensation", "current_ctc_lpa"): "compensation.current_ctc_lpa",
+    ("compensation", "current_ctc_lpa"): keys.CURRENT_CTC_LPA,
     ("compensation", "current_fixed_lpa"): "compensation.current_fixed_lpa",
     ("compensation", "current_variable_lpa"): "compensation.current_variable_lpa",
-    ("compensation", "expected_ctc_lpa"): "compensation.expected_ctc_lpa",
+    ("compensation", "expected_ctc_lpa"): keys.EXPECTED_CTC_LPA,
 }
 # Years in the extension, months in facts.
 YEARS_FIELDS = {
-    ("experience", "total_experience_years"): "experience.total_months",
-    ("experience", "relevant_experience_years"): "experience.relevant_months",
+    ("experience", "total_experience_years"): keys.TOTAL_MONTHS,
+    ("experience", "relevant_experience_years"): keys.RELEVANT_MONTHS,
 }
 EDU_FIELDS = ("level", "degree", "specialization", "institution", "board_university",
               "year_of_passing", "score_type", "score_value", "cgpa_scale")
@@ -111,7 +112,7 @@ SECTIONS = ("personal", "contact", "experience", "compensation", "notice", "pref
 
 def _all_fields() -> dict[tuple[str, str], str]:
     return {**TEXT_FIELDS, **YES_NO_FIELDS, **LPA_FIELDS, **YEARS_FIELDS,
-            ("experience", "skills"): "skills.*", ("preferences", "preferred_locations"): "preferences.locations"}
+            ("experience", "skills"): "skills.*", ("preferences", "preferred_locations"): keys.PREFERRED_LOCATIONS}
 
 
 def profile_template() -> dict[str, Any]:
@@ -218,7 +219,7 @@ def _misc_facts(profile: dict) -> dict[str, Any]:
                   if EXTRA_KEY_RE.match(str(k)) and k not in FORBIDDEN_KEYS and _scalar(v)}
     cover = profile.get("default_cover_letter")
     return {
-        "preferences.locations": cleaned[:50],
+        keys.PREFERRED_LOCATIONS: cleaned[:50],
         "extension.extra": {k: v for k, v in safe_extra.items() if v},
         "documents.default_cover_letter": _text(cover, MAX_COVER) if _scalar(cover) else None,
     }
@@ -246,7 +247,7 @@ def _skill_facts(raw: Any) -> dict[str, Any]:
     for item in re.split(r"[,;\n|]", raw):
         name = jdmatch.canonical(item) if item.strip() else ""
         if name:
-            facts[f"skills.{skill_slug(name)}"] = {"name": name, "where": "extension"}
+            facts[f"{keys.SKILL_PREFIX}{skill_slug(name)}"] = {"name": name, "where": "extension"}
     return facts
 
 
@@ -259,7 +260,7 @@ def _education_facts(raw: Any) -> dict[str, Any]:
                  if _scalar(item.get(name)) and _text(item[name])}
         if entry:
             entries.append(entry)
-    return {"education.entries": entries}
+    return {keys.EDUCATION_ENTRIES: entries}
 
 
 # ------------------------------------------------------------------------ qa bank

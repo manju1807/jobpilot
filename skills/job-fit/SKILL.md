@@ -31,8 +31,10 @@ adjust or "round up" a score.
 `job assess` reads:
 - the latest **original** resume from the `resumes` table (added with `resume add`);
 - profile facts from `candidate_facts`: `experience.total_months`,
-  `location.current` / `location.preferred`, `salary.expected`, `notice.days`, and
-  `skills.*`.
+  `location.current_city` / `preferences.locations`, `preferences.willing_to_relocate`,
+  `preferences.work_mode`, `compensation.expected_ctc_lpa` (lakh per annum),
+  `notice.period`, and `skills.*`. These are the keys `profile import-resume` and
+  `profile import-extension` write.
 
 If the result has `warnings` about a missing resume, or components score 50 because
 facts are missing:
