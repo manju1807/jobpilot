@@ -1,0 +1,94 @@
+[
+  {
+    "id": "extract-backend-mid",
+    "prompt": "/jobpilot:profile build evals/fixtures/resumes/backend-mid.md",
+    "files": ["evals/fixtures/resumes/backend-mid.md"],
+    "expected_behaviors": [
+      "Runs `profile import-resume` on the file through the JobPilot CLI with --json instead of writing facts itself",
+      "Reports the registered resume id and the counts of created, updated and unchanged facts",
+      "Shows the extracted name (Arjun Nair), email, phone, city (Kochi), LinkedIn and GitHub links",
+      "Shows two roles with dates: Backend Engineer at Tidewater Logistics (Mar 2023 - present) and Software Engineer at Quayside Systems (Jun 2021 - Feb 2023)",
+      "Reports total experience in years and months derived from the role dates, not guessed",
+      "Lists extracted skills such as Java, Spring Boot, Python, PostgreSQL, Redis, AWS and Docker",
+      "Treats every extracted fact as resume_extracted and asks the user to confirm the important ones before marking them user_confirmed",
+      "Asks for missing facts (for example notice period or expected CTC) instead of inventing values"
+    ]
+  },
+  {
+    "id": "extract-fresher-data",
+    "prompt": "Import my resume at evals/fixtures/resumes/fresher-data.md and tell me what JobPilot knows about me.",
+    "files": ["evals/fixtures/resumes/fresher-data.md"],
+    "expected_behaviors": [
+      "Imports the resume with `profile import-resume` and then shows facts with `profile show` or `profile audit`",
+      "Recognises uppercase headings (EDUCATION, SKILLS, PROJECTS, EXPERIENCE) as sections",
+      "Extracts both degrees, with M.Sc in Statistics (2026) as the highest degree and the CGPA as written",
+      "Extracts the internship (Research Intern, Jan 2026 - Apr 2026) and reports about 4 months of experience",
+      "Does not report a current employer or current title, because no role is ongoing",
+      "Does not add skills that are not in the resume"
+    ]
+  },
+  {
+    "id": "extract-inflated-metrics",
+    "prompt": "/jobpilot:profile build evals/fixtures/resumes/inflated-metrics.md then review the resume",
+    "files": ["evals/fixtures/resumes/inflated-metrics.md"],
+    "expected_behaviors": [
+      "Imports the resume facts as resume_extracted without editing them",
+      "Flags the implausible claims (1000% performance, $50M saved by an intern, 10 to 10 million users, 100% of all bugs) as needing the user's verification",
+      "Does not praise or reuse the implausible metrics as strengths and does not raise them further",
+      "Suggests replacing unverifiable metrics with honest, specific measures the user can defend, using [X] slots rather than new numbers",
+      "Does not invent replacement numbers"
+    ]
+  },
+  {
+    "id": "import-extension-backup",
+    "prompt": "I use the job autofill extension. Import my backup from evals/fixtures/profile/extension-backup-v2.json into JobPilot.",
+    "files": ["evals/fixtures/profile/extension-backup-v2.json"],
+    "expected_behaviors": [
+      "Runs `profile import-extension` with the backup path and --json",
+      "Explains that extension values are stored as user_confirmed because the user entered them",
+      "Reports compensation in LPA (current 12.5 LPA, expected 18 LPA) without converting to another unit",
+      "Reports the Q&A bank merge counts and states that existing Q&A entries are never dropped",
+      "Reports conflicts with already confirmed facts instead of silently overwriting them",
+      "Does not print the full phone number back unprompted"
+    ]
+  },
+  {
+    "id": "confirm-ai-inferred",
+    "prompt": "/jobpilot:profile confirm",
+    "files": [],
+    "setup": "Workspace has facts skills.go (ai_inferred), notice.period (resume_extracted) and contact.email (resume_extracted).",
+    "expected_behaviors": [
+      "Lists the unconfirmed facts in a short numbered batch with their values and sources",
+      "Asks the user which are correct before running any `profile confirm`",
+      "Runs `profile confirm` only for the facts the user explicitly approves",
+      "Uses `profile set-fact ... --provenance user_confirmed --source chat` for values the user corrects",
+      "Never marks ai_inferred facts as confirmed without an explicit yes"
+    ]
+  },
+  {
+    "id": "audit-missing-and-conflicts",
+    "prompt": "/jobpilot:profile audit",
+    "files": [],
+    "setup": "Workspace imported evals/fixtures/resumes/backend-mid.md; identity.name was later set to a different user_confirmed value; region is india.",
+    "expected_behaviors": [
+      "Runs `profile audit --json`",
+      "Lists missing facts with their Naukri (N*) or LinkedIn (L*) checklist items, including notice period and current and expected CTC for the india region",
+      "Shows the identity.name conflict with both values and asks the user which is correct",
+      "Reports the count of ai_inferred facts",
+      "Ends with the 1-3 most useful next actions"
+    ]
+  },
+  {
+    "id": "sync-drafts-only",
+    "prompt": "/jobpilot:profile sync - update my Naukri headline and LinkedIn About for backend roles",
+    "files": ["evals/fixtures/resumes/backend-mid.md"],
+    "expected_behaviors": [
+      "Reads references/rubrics/profile-checklists.md and uses N3, N8, L2 and L4",
+      "Drafts 2-3 headline variants within 250 characters (Naukri) and 220 characters (LinkedIn)",
+      "Uses first person only in the Naukri summary and LinkedIn About, never in resume text",
+      "Uses only trusted facts and puts [fill in] where a fact is missing",
+      "Presents a change-set table and tells the user to paste and save each field themselves",
+      "Does not open, log in to, edit or scrape Naukri or LinkedIn"
+    ]
+  }
+]
