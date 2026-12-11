@@ -1,0 +1,36 @@
+[
+  {
+    "id": 3,
+    "name": "Mira Example",
+    "company": "Examplecorp",
+    "role": "Engineering Manager, Web Platform",
+    "channel": "linkedin",
+    "profile_url": "https://www.linkedin.com/in/mira-example-fictional",
+    "notes": "Wrote the public blog post 'How we cut our bundle size by 40%' on examplecorp.example",
+    "outreach": []
+  },
+  {
+    "id": 4,
+    "name": "Ravi Sample",
+    "company": "Examplecorp",
+    "role": "Technical Recruiter",
+    "channel": "email",
+    "profile_url": null,
+    "notes": "Work email given on the careers page: talent@examplecorp.example",
+    "outreach": [
+      {"id": 7, "job_id": 12, "kind": "recruiter", "channel": "email", "status": "sent",
+       "sent_at": "2026-11-27T09:30:00Z", "response": null,
+       "message": "Hi Ravi, I applied for the Senior Frontend Engineer role (job 12) on 26 November. At Fictive Labs I cut checkout page load time from 4.1 s to 1.9 s. Is there anything else you need from me? Kiran"}
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Lena Placeholder",
+    "company": "Examplecorp",
+    "role": "Staff Engineer, Web Platform",
+    "channel": "email",
+    "profile_url": null,
+    "notes": "Interviewed Kiran on 2026-12-10 (technical round)",
+    "outreach": []
+  }
+]
