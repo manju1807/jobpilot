@@ -1,4 +1,8 @@
-"""CSV tracker export and import: the xlsx columns, UTF-8 with a BOM for Excel."""
+"""CSV tracker export and import: the xlsx columns, UTF-8 with a BOM for Excel.
+
+Text that a spreadsheet would run as a formula gets a leading apostrophe on export
+(`layout.escape_cell`); the import (`xlsx.rows_from_table`) removes it again.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +29,8 @@ def write_tracker(path: str | os.PathLike, rows: list[dict]) -> dict:
             writer = csv.writer(handle)
             writer.writerow(layout.HEADERS)
             for row in rows:
-                writer.writerow(["" if row.get(key) is None else row[key] for key in layout.KEYS])
+                writer.writerow(["" if row.get(key) is None else layout.escape_cell(row[key])
+                                 for key in layout.KEYS])
 
     saved = atomic.save(path, _write, data={"rows": len(rows)})
     return {"path": str(saved), "rows": len(rows)}
