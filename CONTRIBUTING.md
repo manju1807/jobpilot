@@ -5,6 +5,8 @@ stdlib-only Python CLI, hooks and an optional browser server. The authoritative 
 is [docs/architecture.md](docs/architecture.md). If a contract has to change, change the
 spec in the same pull request.
 
+By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Ground rules
 
 - **Human approval stays.** No change may let JobPilot submit, send, post or pay without
@@ -23,7 +25,7 @@ spec in the same pull request.
 ## Development setup
 
 ```
-git clone https://github.com/<owner>/jobpilot.git
+git clone https://github.com/manju1807/jobpilot.git
 cd jobpilot
 python -m pip install --user uv        # or install uv another way
 claude --plugin-dir .                  # load your working copy in Claude Code

@@ -45,5 +45,5 @@ First public release.
   guides; CONTRIBUTING, SECURITY and NOTICE; GitHub Actions for pytest on Linux, Windows
   and macOS (Python 3.10 and 3.13), Node tests, plugin validation and a gitleaks scan.
 
-[Unreleased]: https://github.com/<owner>/jobpilot/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/<owner>/jobpilot/releases/tag/v0.1.0
+[Unreleased]: https://github.com/manju1807/jobpilot/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/manju1807/jobpilot/releases/tag/v0.1.0

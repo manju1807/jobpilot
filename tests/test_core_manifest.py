@@ -32,7 +32,9 @@ def test_plugin_manifest():
     manifest = _load(".claude-plugin/plugin.json")
     assert manifest["name"] == "jobpilot"
     assert re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"]) and manifest["version"] == "0.1.0"
-    assert manifest["author"] == {"name": "JobPilot contributors"}
+    assert manifest["author"]["name"] == "JobPilot contributors"
+    assert manifest["repository"] == manifest["homepage"] == manifest["author"]["url"]
+    assert manifest["repository"].startswith("https://github.com/")
     assert manifest["license"] == "MIT"
     assert manifest["description"] and manifest["keywords"]
     option = manifest["userConfig"]["workspace_dir"]

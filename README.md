@@ -1,5 +1,9 @@
 # JobPilot
 
+[![CI](https://github.com/manju1807/jobpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/manju1807/jobpilot/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](https://code.claude.com/docs/en/plugins)
+
 **A local-first, human-approved job-search copilot for Claude Code.**
 
 JobPilot is an open-source [Claude Code](https://code.claude.com) plugin that helps you
@@ -102,11 +106,10 @@ There are 20 skills, grouped here by stage of the job search. Run each one as
 Then, in Claude Code:
 
 ```
-/plugin marketplace add <owner>/jobpilot
+/plugin marketplace add manju1807/jobpilot
 /plugin install jobpilot@jobpilot
 ```
 
-Replace `<owner>` with the GitHub account or organisation that hosts the repository.
 The first command adds this repository as a marketplace. The second installs the
 `jobpilot` plugin from the marketplace that is also named `jobpilot`. Restart Claude
 Code or run `/reload-plugins` if the skills do not appear.

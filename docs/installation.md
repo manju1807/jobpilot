@@ -22,12 +22,12 @@ message `missing optional dependency X: run 'pip install X' or install uv`.
 In a Claude Code session:
 
 ```
-/plugin marketplace add <owner>/jobpilot
+/plugin marketplace add manju1807/jobpilot
 /plugin install jobpilot@jobpilot
 ```
 
-`<owner>` is the GitHub account that hosts the repository. From your shell you can use
-`claude plugin marketplace add <owner>/jobpilot` and then
+From your shell you can use
+`claude plugin marketplace add manju1807/jobpilot` and then
 `claude plugin install jobpilot@jobpilot`. Run `/reload-plugins` or start a new session
 if the `/jobpilot:` skills do not appear.
 

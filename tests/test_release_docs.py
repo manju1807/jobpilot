@@ -35,7 +35,8 @@ def test_readme_install_commands_match_marketplace():
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     market = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-    assert "/plugin marketplace add <owner>/jobpilot" in readme
+    assert re.search(r"/plugin marketplace add [\w.-]+/jobpilot", readme)
+    assert "<owner>" not in readme
     assert f"/plugin install {plugin['name']}@{market['name']}" in readme
 
 

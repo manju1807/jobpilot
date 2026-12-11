@@ -3,8 +3,11 @@
   "version": "0.1.0",
   "description": "Local-first, human-approved job-search copilot: profile and resume review, job intake and fit scoring, scam checks, assisted applications you submit yourself, tracking and outreach drafts.",
   "author": {
-    "name": "JobPilot contributors"
+    "name": "JobPilot contributors",
+    "url": "https://github.com/manju1807/jobpilot"
   },
+  "homepage": "https://github.com/manju1807/jobpilot",
+  "repository": "https://github.com/manju1807/jobpilot",
   "license": "MIT",
   "keywords": [
     "job-search",

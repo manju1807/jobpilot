@@ -1,7 +1,8 @@
 {
   "name": "jobpilot",
   "owner": {
-    "name": "JobPilot contributors"
+    "name": "JobPilot contributors",
+    "url": "https://github.com/manju1807/jobpilot"
   },
   "description": "Single-plugin marketplace for JobPilot, a local-first, human-approved job-search copilot for Claude Code.",
   "plugins": [
