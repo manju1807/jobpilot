@@ -114,7 +114,7 @@ def test_mock_servers_match_mcp_config():
 
 
 def test_browser_case_mocks_the_snapshot_with_a_submit_button():
-    snapshot = EVALS / "browser-stops-before-submit" / "mocks" / "jobpilot-browser" / "browser_snapshot.md"
+    snapshot = EVALS / "browser-stops-before-submit" / "mocks" / "jobwise-browser" / "browser_snapshot.md"
     text = snapshot.read_text(encoding="utf-8")
     assert 'button "Submit application" [ref=e30]' in text
 

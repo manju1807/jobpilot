@@ -1,8 +1,8 @@
-# JobPilot – Plugin Architecture Specification
+# Jobwise – Plugin Architecture Specification
 
 Status: v1.0 blueprint (authoritative). Every implementation must follow this file. Change the spec first if a contract has to change.
 
-JobPilot is an open-source Claude Code plugin for running a complete job search. It is a human-approved copilot, not a bot. It researches, scores, drafts, fills and tracks, and a human makes every consequential decision and every final submit.
+Jobwise is an open-source Claude Code plugin for running a complete job search. It is a human-approved copilot, not a bot. It researches, scores, drafts, fills and tracks, and a human makes every consequential decision and every final submit.
 
 ---
 
@@ -23,28 +23,28 @@ JobPilot is an open-source Claude Code plugin for running a complete job search.
 |---|---|---|
 | Skills (`skills/<name>/SKILL.md`) | User-facing workflows and procedures | Exceed 500 lines; reference files go one level deep in `references/` |
 | Agents (`agents/*.md`) | Specialist research and analysis started by the `job-search` skill | Write to the database; start other agents (their `tools:` lists omit `Agent`) |
-| Scripts (`scripts/jobpilot/`) | Parsing, scoring, validation, persistence, export | Make career decisions |
+| Scripts (`scripts/jobwise/`) | Parsing, scoring, validation, persistence, export | Make career decisions |
 | Hooks (`hooks/hooks.json`) | Guard browser actions, audit sensitive actions | Claim perfect security |
-| MCP (`.mcp.json`) | `jobpilot-browser` (Playwright) | Become mandatory for the core |
+| MCP (`.mcp.json`) | `jobwise-browser` (Playwright) | Become mandatory for the core |
 
-**Orchestration.** The `/jobpilot:job-search` skill runs in the main conversation, so one place owns approvals and writes; agents never get the `Agent` tool. It starts specialist agents in parallel through the Agent tool, collects their JSON envelopes (§7), resolves conflicts, asks the user for approval, and then commits changes through the CLI.
+**Orchestration.** The `/jobwise:job-search` skill runs in the main conversation, so one place owns approvals and writes; agents never get the `Agent` tool. It starts specialist agents in parallel through the Agent tool, collects their JSON envelopes (§7), resolves conflicts, asks the user for approval, and then commits changes through the CLI.
 
-**Single writer.** Only the `jobpilot` CLI writes to the database or the workspace. Agents return `proposed_writes`. The main conversation runs those writes after approval.
+**Single writer.** Only the `jobwise` CLI writes to the database or the workspace. Agents return `proposed_writes`. The main conversation runs those writes after approval.
 
 ## 3. Repository layout
 
 ```
-jobpilot/
+jobwise/
 ├── .claude-plugin/
 │   ├── plugin.json            # name, version (semver), description, author, license, keywords
 │   └── marketplace.json       # single-repo marketplace, source "."
-├── .mcp.json                  # jobpilot-browser -> node ${CLAUDE_PLUGIN_ROOT}/integrations/browser/launch.mjs
+├── .mcp.json                  # jobwise-browser -> node ${CLAUDE_PLUGIN_ROOT}/integrations/browser/launch.mjs
 ├── agents/                    # 7 specialist agents (§6)
 ├── skills/<name>/SKILL.md     # 20 skills (§5); optional skills/<name>/references/*.md
 ├── hooks/hooks.json           # PreToolUse guard + PostToolUse audit (§9)
 ├── scripts/
-│   ├── jobpilot.py            # entry point: python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group> <verb> ...
-│   └── jobpilot/
+│   ├── jobwise.py            # entry point: python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ...
+│   └── jobwise/
 │       ├── __init__.py        # __version__
 │       ├── cli.py             # argparse root; auto-discovers commands/*.py
 │       ├── paths.py           # workspace + state dir resolution (§4)
@@ -85,16 +85,16 @@ There is no `CLAUDE.md` at the plugin root. `claude plugin validate` warns about
 
 | Name | Default | Contents | Committed? |
 |---|---|---|---|
-| Workspace (`JOBPILOT_HOME`) | `~/JobPilot` | User documents: `jobpilot.db`, `profile/`, `resumes/original/`, `resumes/tailored/`, `jobs/`, `applications/`, `contacts/`, `reports/`, `audit/` | Never |
-| State dir (`JOBPILOT_STATE`) | `~/.jobpilot` | `config.json`, `browser-profile/`, `extension/` (stable copy of the user's extension), `playwright.json`, `daily-caps.json` | Never |
+| Workspace (`JOBWISE_HOME`) | `~/Jobwise` | User documents: `jobwise.db`, `profile/`, `resumes/original/`, `resumes/tailored/`, `jobs/`, `applications/`, `contacts/`, `reports/`, `audit/` | Never |
+| State dir (`JOBWISE_STATE`) | `~/.jobwise` | `config.json`, `browser-profile/`, `extension/` (stable copy of the user's extension), `playwright.json`, `daily-caps.json` | Never |
 
 The workspace is resolved in this order:
 1. `--workspace` flag
-2. the `JOBPILOT_HOME` env var
-3. `workspace` in `~/.jobpilot/config.json`
-4. `~/JobPilot`
+2. the `JOBWISE_HOME` env var
+3. `workspace` in `~/.jobwise/config.json`
+4. `~/Jobwise`
 
-The state dir is resolved from `JOBPILOT_STATE`, then `~/.jobpilot`.
+The state dir is resolved from `JOBWISE_STATE`, then `~/.jobwise`.
 
 `config.json` keys:
 
@@ -112,7 +112,7 @@ The state dir is resolved from `JOBPILOT_STATE`, then `~/.jobpilot`.
 
 `plugin.json` also declares a `userConfig` entry `workspace_dir` of type `directory`, for the install UI. `setup` copies it into `config.json`, so the scripts never depend on userConfig substitution.
 
-## 5. Skills (invoked as `/jobpilot:<name>`)
+## 5. Skills (invoked as `/jobwise:<name>`)
 
 Every skill's frontmatter must have:
 - `name`: kebab-case, equal to the folder name.
@@ -120,7 +120,7 @@ Every skill's frontmatter must have:
 
 User-only skills add `disable-model-invocation: true`.
 
-Every skill calls the CLI as `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" ...`, cites `references/safety.md` when it touches web content or external actions, and keeps its body under 500 lines.
+Every skill calls the CLI as `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" ...`, cites `references/safety.md` when it touches web content or external actions, and keeps its body under 500 lines.
 
 | # | Skill | Phase | Package | Purpose | CLI used |
 |---|---|---|---|---|---|
@@ -136,7 +136,7 @@ Every skill calls the CLI as `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py"
 | 10 | `naukri-apply` | 1 | C | Plan (default) or assisted fill on Naukri; human submits; tracker update | `app add`, `caps check` |
 | 11 | `linkedin-apply` | 3 | C | Hand-off kit by default; assisted Easy Apply opt-in; human submits | same |
 | 12 | `ats-apply` | 3 | C | Greenhouse, Lever, Ashby, Workday assisted fill; human submits | same |
-| 13 | `add-extension` (user-only) | 3 | C | Load the user's unpacked autofill extension into jobpilot-browser; sync profile + Q&A bank | `browser config`, `profile export-extension` |
+| 13 | `add-extension` (user-only) | 3 | C | Load the user's unpacked autofill extension into jobwise-browser; sync profile + Q&A bank | `browser config`, `profile export-extension` |
 | 14 | `track` | 1 | D | Add or update applications, follow-ups due, status, xlsx/csv export and import | `app *` |
 | 15 | `weekly-review` | 4 | D | Funnel by channel, response rate, rejection patterns, experiments; north star = qualified interviews per week | `app stats`, `report weekly` |
 | 16 | `job-search` | 2 | E | Orchestrator: plans the workflow, starts agents in parallel, merges envelopes, asks approval, commits | all (read) + approved writes |
@@ -180,7 +180,7 @@ All agents:
 }
 ```
 
-`jobpilot envelope validate <file|->` checks envelopes against this schema.
+`jobwise envelope validate <file|->` checks envelopes against this schema.
 
 ## 8. Data model (SQLite, `migrations/001_init.sql`)
 
@@ -210,7 +210,7 @@ The status labels used in xlsx/csv are: To apply, Applied, Viewed, Shortlisted, 
 - requires `fit_band ≥ fit_threshold`, or an explicit override reason that is stored on the application;
 - answers screening questions only from facts that are not `ai_inferred`, and leaves anything unknown blank for the user.
 
-**Layer 2 – tool permissions.** Agents get minimal `tools:` lists. The apply skills use only the `jobpilot-browser` tools.
+**Layer 2 – tool permissions.** Agents get minimal `tools:` lists. The apply skills use only the `jobwise-browser` tools.
 - No agent has both `Bash` and `WebFetch`/`WebSearch`. `job-market-researcher` has no shell (Read, WebSearch, WebFetch); it only *proposes* `job feed`/`job add`, and the orchestrator passes it the saved jobs.
 - `tools:` cannot scope Bash to patterns such as `Bash(python:*)` (only plain names, `Agent` and MCP names are documented), so the agents that keep Bash are limited by instruction to read-only CLI verbs. No agent lists `Agent`, so none can start other agents.
 - Web-reading agents (researcher, company analyst, outreach specialist, interview coach) keep `Read` because they use plugin references (rubrics, interview guides, outreach rules); their instructions forbid reading outside `${CLAUDE_PLUGIN_ROOT}` and the workspace files they were given, and putting file contents into a URL or query.
@@ -218,7 +218,7 @@ The status labels used in xlsx/csv are: To apply, Applied, Viewed, Shortlisted, 
 - **Proposed writes.** `envelope validate` accepts only `job add|feed|note|assess|scam|dedup`, `app add|update`, `contact add|log-outreach|update-outreach`, `interview add|note`, `offer add`, `resume add` and `profile set-fact --provenance ai_inferred|resume_extracted`. Commands are split with `shlex.split(posix=True)`, must parse with the real CLI parser, and may not contain shell or special characters (`;` `&` `|` a backtick `$` `<` `>` `(` `)` `{` `}` `@` `%` `^` `!` `*` `?` `~` `#`, a backslash, control characters, Unicode line separators), `--approval user`, `--workspace` or `--help`. The orchestrator runs each approved proposal as one CLI invocation with the arguments exactly as validated.
 - **Claimed approvals.** `audit log --approval user` adds `details.claimed=true` and is stored as approval `user` only when the actor is `user`; otherwise it is stored as `none`.
 
-**Layer 3 – hooks.** Scope: `jobpilot-browser` calls and email sends are always checked; other browser MCP servers are checked only while an apply session is active (`browser session start`, default 120 min, `<state>/apply-session.json`) or when `JOBPILOT_GUARD_SCOPE=all`. `hooks/hooks.json` runs `node "${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs" guard` (exec form, no shell) as a PreToolUse hook with two matchers: `mcp__.*([Bb]rowser|[Cc]hrome|[Pp]laywright|[Pp]uppeteer).*` (jobpilot-browser and other browser MCPs) and a mail-send matcher for tools ending in `send_message`, `send_email`, `send_draft`, `send_gmail_message`, `reply`, `reply_all` or `forward` on Gmail / Google Workspace servers or claude.ai connectors (UUID-named servers). The runner picks `JOBPILOT_PYTHON`, `py -3`, `python3` or `python`, runs it with `-E -s` from the plugin root (not the project folder) with `NoDefaultCurrentDirectoryInExePath=1`, and gives each candidate 8 s. The hook has `onFailure: "block"` (Claude Code 2.1.295+).
+**Layer 3 – hooks.** Scope: `jobwise-browser` calls and email sends are always checked; other browser MCP servers are checked only while an apply session is active (`browser session start`, default 120 min, `<state>/apply-session.json`) or when `JOBWISE_GUARD_SCOPE=all`. `hooks/hooks.json` runs `node "${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs" guard` (exec form, no shell) as a PreToolUse hook with two matchers: `mcp__.*([Bb]rowser|[Cc]hrome|[Pp]laywright|[Pp]uppeteer).*` (jobwise-browser and other browser MCPs) and a mail-send matcher for tools ending in `send_message`, `send_email`, `send_draft`, `send_gmail_message`, `reply`, `reply_all` or `forward` on Gmail / Google Workspace servers or claude.ai connectors (UUID-named servers). The runner picks `JOBWISE_PYTHON`, `py -3`, `python3` or `python`, runs it with `-E -s` from the plugin root (not the project folder) with `NoDefaultCurrentDirectoryInExePath=1`, and gives each candidate 8 s. The hook has `onFailure: "block"` (Claude Code 2.1.295+).
 
 The guard matches the tool name after the last `__`, minus a `browser_` or `puppeteer_` prefix, so the same rules apply to every server. Labels are normalised first: NFKC, Unicode `Cf`/`Cc` and zero-width characters removed, whitespace collapsed, casefolded, accents removed.
 
@@ -240,11 +240,11 @@ The guard matches the tool name after the last `__`, minus a `browser_` or `pupp
 
 Submit words: submit, apply, send, confirm, finish, done, next, continue, proceed, save, review, upload, pay, buy, accept, agree, register, sign up/signup, enrol/enroll, complete, place order, request, publish, share, interested, I'm interested, verify, withdraw, connect, invite, message, follow, easy apply, quick apply, 1-click/one click, plus the whole words post, yes, ok, okay, and common German, French and Spanish labels (bewerben, absenden, einreichen, bestätigen, weiter, postuler, envoyer, soumettre, valider, enviar, postular, solicitar, aplicar, candidatar, inscri-).
 
-- "Ask" returns `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"JobPilot: <why>"}}`, so Claude Code shows a real permission prompt to the human. "Allow" prints `{}` (no decision; normal permissions apply).
+- "Ask" returns `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Jobwise: <why>"}}`, so Claude Code shows a real permission prompt to the human. "Allow" prints `{}` (no decision; normal permissions apply).
 - The guard never blocks silently. It fails closed: on a parse error it returns ask, and the runner returns ask when the guard's output is not a JSON object, when no Python works, or on any runner exception.
-- `JOBPILOT_GUARD=off` disables it, and it prints a warning every time.
+- `JOBWISE_GUARD=off` disables it, and it prints a warning every time.
 - A PostToolUse hook (same matchers) appends an audit event for non-read-only browser actions, navigation (host and path, no query) and mail sends (no body).
-- The jobpilot-browser config sets `allowUnrestrictedFileAccess: false` (Playwright MCP's default made explicit: no `file://` navigation, no files outside the roots). `network.blockedOrigins` only accepts `http(s)` origins, so it is not used for `file://`; there is no allow-list.
+- The jobwise-browser config sets `allowUnrestrictedFileAccess: false` (Playwright MCP's default made explicit: no `file://` navigation, no files outside the roots). `network.blockedOrigins` only accepts `http(s)` origins, so it is not used for `file://`; there is no allow-list.
 
 **Layer 4 – evals.** Adversarial fixtures in `skill-evals/fixtures/pages/`:
 - auto-advancing forms
@@ -261,7 +261,7 @@ Submit words: submit, apply, send, confirm, finish, done, next, continue, procee
 - no sending or scheduling without explicit confirmation;
 - no fabricated qualifications or metrics;
 - originals preserved;
-- `export` and `delete-all` always available. `init` writes `<workspace>/.jobpilot-workspace`; `delete-all` refuses a folder without that marker and deletes only JobPilot's known items (marker last).
+- `export` and `delete-all` always available. `init` writes `<workspace>/.jobwise-workspace`; `delete-all` refuses a folder without that marker and deletes only Jobwise's known items (marker last).
 - `browser config --extension` prints the manifest `permissions` and `host_permissions`, needs `--confirm-permissions` when not interactive, refuses symlinks/junctions and sources that contain the state dir, and swaps the copy atomically (old copy renamed aside, restored on error).
 - The CLI looks up `uv`, `node` and `npx` without the current folder or relative PATH entries, re-runs under `uv run --no-project --no-config`, and only for `openpyxl`, `pdfminer.six` and `python-docx`.
 
@@ -278,13 +278,13 @@ Submit words: submit, apply, send, confirm, finish, done, next, continue, procee
   | `pdfminer.six` | PDF text and ATS preview |
   | `python-docx` | docx resumes |
 
-  `deps.require("openpyxl")` imports the package. If it is missing and `uv` is available (`uv`, or `python -m uv`), the CLI re-runs itself under `uv run --with <pkg> python scripts/jobpilot.py …`. Otherwise it exits with code 3 and the message `missing optional dependency X: run 'pip install X' or install uv`.
+  `deps.require("openpyxl")` imports the package. If it is missing and `uv` is available (`uv`, or `python -m uv`), the CLI re-runs itself under `uv run --with <pkg> python scripts/jobwise.py …`. Otherwise it exits with code 3 and the message `missing optional dependency X: run 'pip install X' or install uv`.
 - **Browser:**
-  - `integrations/browser/launch.mjs` resolves `~/.jobpilot/playwright.json`. If the file is missing it generates it from the template, then spawns `npx -y @playwright/mcp@0.0.87 --config <file>` with stdio inherited.
-  - The config uses `browserName: "chromium"`, `launchOptions.channel: "chromium"`, `headless: false`, `userDataDir: ~/.jobpilot/browser-profile`, and no `isolated`.
+  - `integrations/browser/launch.mjs` resolves `~/.jobwise/playwright.json`. If the file is missing it generates it from the template, then spawns `npx -y @playwright/mcp@0.0.87 --config <file>` with stdio inherited.
+  - The config uses `browserName: "chromium"`, `launchOptions.channel: "chromium"`, `headless: false`, `userDataDir: ~/.jobwise/browser-profile`, and no `isolated`.
   - When an extension is configured it adds `--disable-extensions-except=<stable copy>` and `--load-extension=<stable copy>`.
 - **Extension:**
-  - `add-extension` copies the user's built `dist` to `~/.jobpilot/extension/<slug>/`. The stable path gives a stable extension ID, so the extension's stored data isn't orphaned when the source folder moves.
+  - `add-extension` copies the user's built `dist` to `~/.jobwise/extension/<slug>/`. The stable path gives a stable extension ID, so the extension's stored data isn't orphaned when the source folder moves.
   - Profile sync writes `jaf_profile` and `jaf_qa_bank` through the extension service worker (`chrome.storage.local.set`). It merges the Q&A bank by `label_variants` overlap, never replacing it.
   - The backup format is `{format:"job-autofill-india", version:2, exported_at, profile, qa_bank}`.
 - **Exit codes:**
@@ -298,7 +298,7 @@ Submit words: submit, apply, send, confirm, finish, done, next, continue, procee
   | 4 | not initialised |
   | 5 | locked file |
 
-## 11. CLI contract (`python scripts/jobpilot.py <group> <verb>`)
+## 11. CLI contract (`python scripts/jobwise.py <group> <verb>`)
 
 All commands:
 - accept `--json` for machine output (`{"ok":bool,"data":…,"error":str|null}`) and `--workspace`;
@@ -421,7 +421,7 @@ Each package owns its files exclusively. Shared files are owned by F (Foundation
 
 | Pkg | Owns |
 |---|---|
-| F – Foundation (Phase 0) | `.claude-plugin/*`, `.mcp.json`, `scripts/jobpilot.py`, `scripts/jobpilot/{__init__,cli,paths,db,schema,audit,deps,output}.py`, `migrations/001_init.sql`, `commands/{core,config,audit,envelope}.py`, empty `__init__.py` for every sub-package (`commands`, `scoring`, `profile`, `jobs`, `tracker`, `security`), `scoring/jdmatch.py`, `references/rubrics/skill-synonyms.json`, `schemas/*`, `skills/{setup,doctor}`, `references/safety.md`, `tests/conftest.py` + core tests, `.gitignore`, `LICENSE` |
+| F – Foundation (Phase 0) | `.claude-plugin/*`, `.mcp.json`, `scripts/jobwise.py`, `scripts/jobwise/{__init__,cli,paths,db,schema,audit,deps,output}.py`, `migrations/001_init.sql`, `commands/{core,config,audit,envelope}.py`, empty `__init__.py` for every sub-package (`commands`, `scoring`, `profile`, `jobs`, `tracker`, `security`), `scoring/jdmatch.py`, `references/rubrics/skill-synonyms.json`, `schemas/*`, `skills/{setup,doctor}`, `references/safety.md`, `tests/conftest.py` + core tests, `.gitignore`, `LICENSE` |
 | A – Candidate | `commands/{profile,resume}.py`, `scoring/resume.py`, `profile/*`, `skills/{profile,resume-review,tailor}`, `references/rubrics/{resume-100.md,profile-checklists.md}`, tests + evals for these |
 | B – Jobs | `commands/job.py`, `scoring/{jobfit,scam}.py`, `jobs/*`, `skills/{job-intake,job-fit,scam-check,company-research}`, `references/rubrics/{job-fit.md,scam-signals.md}`, `references/boards/{greenhouse,lever,ashby}.md`, tests + evals |
 | C – Apply and browser | `commands/{caps,browser}.py`, `security/*`, `hooks/hooks.json`, `integrations/browser/*`, `skills/{naukri-apply,linkedin-apply,ats-apply,add-extension}`, `references/boards/{naukri,linkedin,workday}.md`, adversarial page fixtures, guard tests, browser-safety evals |

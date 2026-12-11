@@ -27,7 +27,7 @@ def test_release_file_exists(name):
 def test_readme_lists_every_skill():
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     assert len(SKILLS) == 20
-    missing = [name for name in SKILLS if f"/jobpilot:{name}`" not in readme]
+    missing = [name for name in SKILLS if f"/jobwise:{name}`" not in readme]
     assert not missing, f"README does not list: {missing}"
 
 
@@ -35,7 +35,7 @@ def test_readme_install_commands_match_marketplace():
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     plugin = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     market = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-    assert re.search(r"/plugin marketplace add [\w.-]+/jobpilot", readme)
+    assert re.search(r"/plugin marketplace add [\w.-]+/jobwise-kit\b", readme)
     assert "<owner>" not in readme
     assert f"/plugin install {plugin['name']}@{market['name']}" in readme
 

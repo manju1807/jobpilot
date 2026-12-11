@@ -71,7 +71,7 @@ be true (`references/safety.md` rule 6).
 
 ## 4. Work authorisation notes
 
-JobPilot does not give immigration advice. Point users to the official government
+Jobwise does not give immigration advice. Point users to the official government
 source and, for anything complex, an immigration lawyer. Useful facts for planning:
 
 - **Say it early and honestly.** Screening questions often ask "Are you authorised to work

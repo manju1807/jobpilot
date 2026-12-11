@@ -11,8 +11,8 @@ import pytest
 from conftest import REPO_ROOT
 from frontmatter_helper import FrontmatterError, as_list, parse_file, parse_text
 
-from jobpilot import cli
-from jobpilot.commands import envelope
+from jobwise import cli
+from jobwise.commands import envelope
 
 AGENT_TOOLS = {
     "job-market-researcher": {"Read", "WebSearch", "WebFetch"},
@@ -33,8 +33,8 @@ NEVER_PROPOSED = {"delete-all", "export", "browser"}
 E_SKILLS = ("job-search", "outreach")
 MAX_DESCRIPTION = 1024
 MAX_SKILL_LINES = 500
-CLI_PREFIX = 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py"'
-_CLI_CALL_RE = re.compile(r'scripts/jobpilot\.py" (\S+)(?: (\S+))?(.*)$', re.MULTILINE)
+CLI_PREFIX = 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py"'
+_CLI_CALL_RE = re.compile(r'scripts/jobwise\.py" (\S+)(?: (\S+))?(.*)$', re.MULTILINE)
 _JSON_BLOCK_RE = re.compile(r"```json[ \t]*\r?\n(.*?)\r?\n```", re.DOTALL)
 _NOTE_DRAFT_RE = re.compile(r"\(linkedin_note[^,]*, (\d+) chars\): (.+)$")
 
@@ -106,12 +106,12 @@ def test_no_agent_has_both_shell_and_web(path):
 
 
 @pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.stem)
-def test_web_agents_read_only_inside_jobpilot(path):
+def test_web_agents_read_only_inside_jobwise(path):
     tools = set(as_list(parse_file(path).fields.get("tools")))
     if not tools & WEB_TOOLS:
         return
     body = " ".join(parse_file(path).body.lower().split())
-    assert "read only inside jobpilot" in body and "never read anything else" in body
+    assert "read only inside jobwise" in body and "never read anything else" in body
     assert "never put file contents into a url" in body
 
 
@@ -202,7 +202,7 @@ def test_skill_frontmatter_follows_section_5(path):
 @pytest.mark.parametrize("path", SKILL_FILES, ids=lambda p: p.parent.name)
 def test_skill_cli_calls_use_plugin_root(path):
     body = parse_file(path).body
-    for match in re.finditer(r"jobpilot\.py", body):
+    for match in re.finditer(r"jobwise\.py", body):
         start = max(0, match.start() - len(CLI_PREFIX))
         assert body[start:match.end() + 1].endswith(CLI_PREFIX), body[start:match.end() + 20]
 
@@ -224,7 +224,7 @@ def test_e_skills_cite_safety_and_parse_their_own_commands(name):
 def test_job_search_skill_names_agents_and_rules():
     body = parse_file(REPO_ROOT / "skills" / "job-search" / "SKILL.md").body
     for agent in AGENT_TOOLS:
-        assert f"`jobpilot:{agent}`" in body
+        assert f"`jobwise:{agent}`" in body
     for phrase in ("envelope validate -", "**once**", "one message", "| Fit (score / band) | Confidence | Risks | Next action |",
                    "only the approved commands", "audit log", "Show my applications"):
         assert phrase in body

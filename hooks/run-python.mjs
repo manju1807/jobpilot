@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs a JobPilot Python hook with whichever Python 3 is installed.
+// Runs a Jobwise Python hook with whichever Python 3 is installed.
 //
 // Why Node: hooks.json uses exec form ("command": "node", "args": [...]) so no shell is
 // involved on any platform (Git Bash, sh and PowerShell all quote paths differently).
@@ -8,7 +8,7 @@
 //
 // Usage: node run-python.mjs guard|audit   (hook JSON on stdin)
 //
-// Python is chosen from JOBPILOT_PYTHON, then `py -3`, `python`, `python3` on Windows,
+// Python is chosen from JOBWISE_PYTHON, then `py -3`, `python`, `python3` on Windows,
 // or `python3`, `python` elsewhere. A candidate that is missing (ENOENT), is the Windows
 // Store stub (exit 9009), times out (8 s) or exits non-zero is skipped.
 //
@@ -25,14 +25,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SECURITY_DIR = join(PLUGIN_ROOT, "scripts", "jobpilot", "security");
+const SECURITY_DIR = join(PLUGIN_ROOT, "scripts", "jobwise", "security");
 const SCRIPTS = { guard: "guard.py", audit: "audit_hook.py" };
 export const CANDIDATE_TIMEOUT_MS = 8000;
 const PYTHON_FLAGS = ["-E", "-s"];
 
 export function pythonCandidates(env = process.env, platform = process.platform) {
-  if (env.JOBPILOT_PYTHON && env.JOBPILOT_PYTHON.trim()) {
-    return [[env.JOBPILOT_PYTHON.trim()]];
+  if (env.JOBWISE_PYTHON && env.JOBWISE_PYTHON.trim()) {
+    return [[env.JOBWISE_PYTHON.trim()]];
   }
   if (platform === "win32") {
     return [["py", "-3"], ["python"], ["python3"]];
@@ -45,7 +45,7 @@ export function failClosed(reason) {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "ask",
-      permissionDecisionReason: `JobPilot: ${reason}; asking to be safe`,
+      permissionDecisionReason: `Jobwise: ${reason}; asking to be safe`,
     },
   });
 }
@@ -107,7 +107,7 @@ function runHook(mode) {
   if (mode === "guard") {
     process.stdout.write(failClosed("could not run the browser safety guard (Python 3.10+ not found)") + "\n");
   } else {
-    process.stderr.write("JobPilot audit hook skipped: Python 3.10+ not found\n");
+    process.stderr.write("Jobwise audit hook skipped: Python 3.10+ not found\n");
   }
 }
 
@@ -120,7 +120,7 @@ export function main(mode = process.argv[2]) {
   try {
     runHook(mode);
   } catch (error) {
-    process.stderr.write(`JobPilot hook runner error: ${error?.message ?? error}\n`);
+    process.stderr.write(`Jobwise hook runner error: ${error?.message ?? error}\n`);
     if (mode === "guard") {
       process.stdout.write(failClosed("the browser safety guard runner failed") + "\n");
     }

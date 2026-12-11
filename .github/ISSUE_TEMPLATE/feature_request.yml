@@ -13,7 +13,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: What should JobPilot do? Which skill or command would change?
+      description: What should Jobwise do? Which skill or command would change?
     validations:
       required: true
   - type: dropdown
@@ -35,7 +35,7 @@ body:
     id: principles
     attributes:
       label: Principles
-      description: JobPilot is a local-first, human-approved copilot.
+      description: Jobwise is a local-first, human-approved copilot.
       options:
         - label: The idea keeps a human approving every submit, send and payment.
           required: true

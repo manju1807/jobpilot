@@ -8,8 +8,8 @@ from datetime import date, timedelta, timezone
 
 import pytest
 
-from jobpilot import db
-from jobpilot.tracker import analytics, dates, weekly
+from jobwise import db
+from jobwise.tracker import analytics, dates, weekly
 
 IST = timezone(timedelta(hours=5, minutes=30))
 PST = timezone(timedelta(hours=-8))

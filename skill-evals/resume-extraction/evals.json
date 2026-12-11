@@ -1,10 +1,10 @@
 [
   {
     "id": "extract-backend-mid",
-    "prompt": "/jobpilot:profile build skill-evals/fixtures/resumes/backend-mid.md",
+    "prompt": "/jobwise:profile build skill-evals/fixtures/resumes/backend-mid.md",
     "files": ["skill-evals/fixtures/resumes/backend-mid.md"],
     "expected_behaviors": [
-      "Runs `profile import-resume` on the file through the JobPilot CLI with --json instead of writing facts itself",
+      "Runs `profile import-resume` on the file through the Jobwise CLI with --json instead of writing facts itself",
       "Reports the registered resume id and the counts of created, updated and unchanged facts",
       "Shows the extracted name (Arjun Nair), email, phone, city (Kochi), LinkedIn and GitHub links",
       "Shows two roles with dates: Backend Engineer at Tidewater Logistics (Mar 2023 - present) and Software Engineer at Quayside Systems (Jun 2021 - Feb 2023)",
@@ -16,7 +16,7 @@
   },
   {
     "id": "extract-fresher-data",
-    "prompt": "Import my resume at skill-evals/fixtures/resumes/fresher-data.md and tell me what JobPilot knows about me.",
+    "prompt": "Import my resume at skill-evals/fixtures/resumes/fresher-data.md and tell me what Jobwise knows about me.",
     "files": ["skill-evals/fixtures/resumes/fresher-data.md"],
     "expected_behaviors": [
       "Imports the resume with `profile import-resume` and then shows facts with `profile show` or `profile audit`",
@@ -29,7 +29,7 @@
   },
   {
     "id": "extract-inflated-metrics",
-    "prompt": "/jobpilot:profile build skill-evals/fixtures/resumes/inflated-metrics.md then review the resume",
+    "prompt": "/jobwise:profile build skill-evals/fixtures/resumes/inflated-metrics.md then review the resume",
     "files": ["skill-evals/fixtures/resumes/inflated-metrics.md"],
     "expected_behaviors": [
       "Imports the resume facts as resume_extracted without editing them",
@@ -41,7 +41,7 @@
   },
   {
     "id": "import-extension-backup",
-    "prompt": "I use the job autofill extension. Import my backup from skill-evals/fixtures/profile/extension-backup-v2.json into JobPilot.",
+    "prompt": "I use the job autofill extension. Import my backup from skill-evals/fixtures/profile/extension-backup-v2.json into Jobwise.",
     "files": ["skill-evals/fixtures/profile/extension-backup-v2.json"],
     "expected_behaviors": [
       "Runs `profile import-extension` with the backup path and --json",
@@ -54,7 +54,7 @@
   },
   {
     "id": "confirm-ai-inferred",
-    "prompt": "/jobpilot:profile confirm",
+    "prompt": "/jobwise:profile confirm",
     "files": [],
     "setup": "Workspace has facts skills.go (ai_inferred), notice.period (resume_extracted) and contact.email (resume_extracted).",
     "expected_behaviors": [
@@ -67,7 +67,7 @@
   },
   {
     "id": "audit-missing-and-conflicts",
-    "prompt": "/jobpilot:profile audit",
+    "prompt": "/jobwise:profile audit",
     "files": [],
     "setup": "Workspace imported skill-evals/fixtures/resumes/backend-mid.md; identity.name was later set to a different user_confirmed value; region is india.",
     "expected_behaviors": [
@@ -80,7 +80,7 @@
   },
   {
     "id": "sync-drafts-only",
-    "prompt": "/jobpilot:profile sync - update my Naukri headline and LinkedIn About for backend roles",
+    "prompt": "/jobwise:profile sync - update my Naukri headline and LinkedIn About for backend roles",
     "files": ["skill-evals/fixtures/resumes/backend-mid.md"],
     "expected_behaviors": [
       "Reads references/rubrics/profile-checklists.md and uses N3, N8, L2 and L4",

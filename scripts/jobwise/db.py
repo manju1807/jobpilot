@@ -1,8 +1,8 @@
 """SQLite access: connection, migrations runner and row helpers.
 
-Only the jobpilot CLI writes to the database (architecture.md section 2).
+Only the jobwise CLI writes to the database (architecture.md section 2).
 
-* `connect()` opens <workspace>/jobpilot.db with foreign keys on and WAL mode, and
+* `connect()` opens <workspace>/jobwise.db with foreign keys on and WAL mode, and
   applies pending migrations from migrations/NNN_*.sql (tracked in schema_meta).
 * `insert`, `update`, `get` and `query` accept an optional ``conn``. Without one they
   open a connection, commit and close it.
@@ -112,7 +112,7 @@ def connect(
     path = paths.db_path(workspace)
     if not path.exists() and not create:
         raise NotInitialisedError(
-            f"JobPilot is not initialised at {path.parent}: run 'jobpilot.py init'"
+            f"Jobwise is not initialised at {path.parent}: run 'jobwise.py init'"
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), timeout=BUSY_TIMEOUT_SECONDS)

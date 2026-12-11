@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from conftest import REPO_ROOT
-from jobpilot.profile import extension_backup, extract, keys
-from jobpilot.scoring import jobfit
+from jobwise.profile import extension_backup, extract, keys
+from jobwise.scoring import jobfit
 
 FIXTURES = REPO_ROOT / "tests" / "fixtures"
 RESUME = FIXTURES / "resume_basic.md"

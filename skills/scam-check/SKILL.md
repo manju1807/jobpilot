@@ -9,19 +9,19 @@ argument-hint: "[job id]"
 Give the user a clear, evidence-based answer to "is this job real?". Use rule signals
 from code, plus judgement the rules cannot make.
 
-Every command uses the JobPilot CLI:
+Every command uses the Jobwise CLI:
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" job <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" job <verb> ... --json
 ```
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md`. The signals and weights are in
 `${CLAUDE_PLUGIN_ROOT}/references/rubrics/scam-signals.md`.
 
-## Step 1 - Get the posting into JobPilot
+## Step 1 - Get the posting into Jobwise
 
 - **A job id:** use it.
-- **Pasted text, a recruiter message or a URL:** save it with /jobpilot:job-intake
+- **Pasted text, a recruiter message or a URL:** save it with /jobwise:job-intake
   first. A WhatsApp or email message from a "recruiter" can be saved the same way, with
   `--company` set to the company the sender claims.
 

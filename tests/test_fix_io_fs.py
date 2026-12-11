@@ -12,10 +12,10 @@ import time
 import pytest
 
 from conftest import ENTRY
-from jobpilot import cli as cli_module
-from jobpilot import fsutil, io_utils
-from jobpilot.commands import caps
-from jobpilot.output import UsageError, ValidationError
+from jobwise import cli as cli_module
+from jobwise import fsutil, io_utils
+from jobwise.commands import caps
+from jobwise.output import UsageError, ValidationError
 
 # ----------------------------------------------------------------------- fsutil
 
@@ -179,7 +179,7 @@ def test_missing_file_arguments_exit_1(initialised, cli, tmp_path, args):
 
 
 def test_assess_with_a_vanished_resume_file_is_a_validation_error(initialised, cli, tmp_path):
-    from jobpilot import db
+    from jobwise import db
 
     db.insert("resumes", {"label": "gone", "kind": "original", "path": str(tmp_path / "gone.md")})
     jd = tmp_path / "jd.md"
@@ -191,6 +191,6 @@ def test_assess_with_a_vanished_resume_file_is_a_validation_error(initialised, c
 
 
 def test_resume_source_reuses_the_profile_reader():
-    from jobpilot.jobs import resume_source
+    from jobwise.jobs import resume_source
 
     assert not hasattr(resume_source, "read_text") and not hasattr(resume_source, "latest_original")

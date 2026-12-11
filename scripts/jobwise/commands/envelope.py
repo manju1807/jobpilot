@@ -3,7 +3,7 @@
 The input may be the raw JSON object or an agent's final message that contains
 exactly one fenced ```json block.
 
-Every ``proposed_writes[].command`` must also be a single, plain JobPilot CLI call that the
+Every ``proposed_writes[].command`` must also be a single, plain Jobwise CLI call that the
 main conversation can run with its arguments passed exactly:
 
 * only characters from a safe set (no shell metacharacters such as ``; & | ` $ < >``, no

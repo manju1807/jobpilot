@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from jobpilot import db
+from jobwise import db
 
 MESSAGE = (
     "Hi Mira, I saw the Platform Engineer opening at Examplecorp. I led the move of our "

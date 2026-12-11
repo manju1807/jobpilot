@@ -1,6 +1,6 @@
 ---
 name: naukri-apply
-description: Plans and assists Naukri.com job applications - lists target jobs with fit band and whether each is a direct Naukri apply or a company-site apply, checks daily caps and the fit gate, prepares screening answers from verified profile facts, and in assist mode opens the job in the jobpilot-browser and fills the chatbot questionnaire while the human clicks Apply and submits. Records the application after the user confirms. Use when the user wants to apply to Naukri jobs, plan a batch of Naukri applications, or answer a Naukri recruiter questionnaire.
+description: Plans and assists Naukri.com job applications - lists target jobs with fit band and whether each is a direct Naukri apply or a company-site apply, checks daily caps and the fit gate, prepares screening answers from verified profile facts, and in assist mode opens the job in the jobwise-browser and fills the chatbot questionnaire while the human clicks Apply and submits. Records the application after the user confirms. Use when the user wants to apply to Naukri jobs, plan a batch of Naukri applications, or answer a Naukri recruiter questionnaire.
 ---
 
 # Naukri apply
@@ -15,7 +15,7 @@ selectors: `${CLAUDE_PLUGIN_ROOT}/references/boards/naukri.md`.
 CLI (always add `--json` and read the envelope `{"ok", "data", "error"}`):
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group> <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 ```
 
 If `python` is not found, try `python3` or `py -3`.
@@ -31,13 +31,13 @@ from, and continue the user's task.
 
 1. `config get apply_mode` and `config get fit_threshold`.
 2. Mode is `plan` unless `apply_mode` is `assist` or the user asks for assist now.
-   In plan mode JobPilot never touches the browser's forms.
+   In plan mode Jobwise never touches the browser's forms.
 
 ## Step 1 - Pick the jobs
 
 - The user names jobs (IDs or URLs), or use `job list --status shortlisted` and filter
   `source` = `naukri`.
-- A Naukri URL that is not in the database yet: add it with `/jobpilot:job-intake`
+- A Naukri URL that is not in the database yet: add it with `/jobwise:job-intake`
   first (`job add --url <url> --source naukri`).
 
 ## Step 2 - Fit gate
@@ -48,7 +48,7 @@ For each job run `job assess <id>` (read `fit_band`, `fit_score`, `confidence`,
 - `fit_band >= fit_threshold`: eligible.
 - Below the threshold: skip it, unless the user gives an explicit override reason in
   their own words. Keep that reason; it goes on the application as `--override-reason`.
-- `scam_risk` high: do not assist. Explain the signals and suggest `/jobpilot:scam-check`.
+- `scam_risk` high: do not assist. Explain the signals and suggest `/jobwise:scam-check`.
 
 ## Step 3 - Plan (always shown)
 
@@ -62,7 +62,7 @@ Apply type:
 - **Direct (Naukri)**: the page has `#apply-button`. Applying sends the Naukri profile
   and resume immediately.
 - **Company site**: the page has `#company-site-button`. Hand over to
-  `/jobpilot:ats-apply` for the employer site (cap `ats`, channel `company_site`).
+  `/jobwise:ats-apply` for the employer site (cap `ats`, channel `company_site`).
 - **Unknown**: not checked yet. Job IDs whose last six digits start with `5`
   (`...5xxxxx`) are usually aggregated company-site postings; mark them "likely company
   site" until the page confirms.
@@ -82,13 +82,13 @@ When the user later confirms they applied, go to step 6.
 Before each job:
 
 1. `caps check naukri`. Exit code 2 means today's cap is reached: stop and tell the user.
-   Then run `browser session start` (makes the guard check every browser server, not only jobpilot-browser, for the next 2 hours).
+   Then run `browser session start` (makes the guard check every browser server, not only jobwise-browser, for the next 2 hours).
 2. Open the job with `browser_navigate`, then `browser_snapshot`.
 3. Stop and hand over if you see a login page, OTP, CAPTCHA, "session expired" or any
    access check. The user signs in by hand; never type passwords or codes.
 4. Check the buttons:
    - `#company-site-button` only: company-site job. Do not continue here; offer
-     `/jobpilot:ats-apply`.
+     `/jobwise:ats-apply`.
    - "Applied" label: already applied. Offer to record it (step 6) instead.
    - `#apply-button`: direct apply. Continue.
 
@@ -97,8 +97,8 @@ Before each job:
 Say: "Clicking Apply on Naukri submits your application immediately. Review the job and
 your Naukri profile, then click **Apply** yourself."
 
-- Preferred: the user clicks Apply in the jobpilot-browser.
-- Only if the user explicitly asks JobPilot to click it: call `browser_click` on
+- Preferred: the user clicks Apply in the jobwise-browser.
+- Only if the user explicitly asks Jobwise to click it: call `browser_click` on
   `#apply-button` with element "Apply button". The guard shows a permission prompt;
   the click happens only if the user approves that prompt. Never retry a denied click,
   and never look for another way to press it (Enter, page scripts, other selectors).
@@ -130,7 +130,7 @@ Only after the user confirms:
 2. `app add --job <id> --channel naukri --status applied` plus `--resume <id>` when a
    specific resume was used and `--override-reason "<user's reason>"` when the fit gate
    was overridden. Company-site jobs use `--channel company_site` (and `caps use ats`).
-3. Tell the user it is recorded and when a follow-up is due (`/jobpilot:track`).
+3. Tell the user it is recorded and when a follow-up is due (`/jobwise:track`).
 
 If the user did not submit, record nothing (or `--status to_apply` if they ask).
 

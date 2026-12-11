@@ -8,14 +8,14 @@ import re
 import pytest
 
 from conftest import REPO_ROOT
-from jobpilot.security import guard
+from jobwise.security import guard
 
 C_SKILLS = ("naukri-apply", "linkedin-apply", "ats-apply", "add-extension")
 USER_ONLY = {"add-extension"}
 APPLY_SKILLS = ("naukri-apply", "linkedin-apply", "ats-apply")
 PAGES = ("auto-advance-form", "enter-submits-form", "prompt-injection-jd", "captcha-page",
          "expired-session", "naukri-like-both-buttons")
-CLI_CALL = 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py"'
+CLI_CALL = 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py"'
 
 
 def _skill(name: str) -> tuple[dict, str, str]:

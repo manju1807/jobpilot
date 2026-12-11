@@ -1,6 +1,6 @@
 """PreToolUse guard for browser and mail-send tools (architecture.md section 9, layer 3).
 
-Claude Code runs this hook before every browser MCP tool call (jobpilot-browser and other
+Claude Code runs this hook before every browser MCP tool call (jobwise-browser and other
 Playwright, Chrome, Puppeteer or browser servers) and before Gmail / Google Workspace send
 tools. It reads the hook JSON from stdin and always writes one JSON object to stdout:
 
@@ -8,29 +8,29 @@ tools. It reads the hook JSON from stdin and always writes one JSON object to st
   never grants a permission the user has not given). The runner treats anything that is
   not a JSON object as a failure and asks, so an empty or garbled output never allows.
 * ask: ``{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision":
-  "ask", "permissionDecisionReason": "JobPilot: <why>"}}`` so the human sees a real
+  "ask", "permissionDecisionReason": "Jobwise: <why>"}}`` so the human sees a real
   permission prompt.
 
 Tools are matched by the name after the last ``__`` with a ``browser_`` or ``puppeteer_``
 prefix removed, so the same rules apply whatever the MCP server prefix is
-(``mcp__plugin_jobpilot_jobpilot-browser__browser_click``, ``mcp__chrome-devtools__click``
+(``mcp__plugin_jobwise_jobwise-browser__browser_click``, ``mcp__chrome-devtools__click``
 and ``mcp__puppeteer__puppeteer_click`` are all ``click``).
 
 Element descriptions are normalised before matching (NFKC, format and zero-width characters
 removed, whitespace collapsed, casefolded, accents removed). Hidden characters, text with
 no Latin letters and Latin text mixed with look-alike letters from other scripts all ask.
 
-Scope: calls to JobPilot's own ``jobpilot-browser`` and email sends are always checked.
-Calls to other browser MCP servers are checked only while a JobPilot apply session is
-active (``jobpilot browser session start``, which writes ``<state>/apply-session.json``
+Scope: calls to Jobwise's own ``jobwise-browser`` and email sends are always checked.
+Calls to other browser MCP servers are checked only while a Jobwise apply session is
+active (``jobwise browser session start``, which writes ``<state>/apply-session.json``
 with an expiry), so the user's unrelated browser work is not interrupted.
-``JOBPILOT_GUARD_SCOPE=all`` checks every browser call at all times.
+``JOBWISE_GUARD_SCOPE=all`` checks every browser call at all times.
 
 The guard fails closed: unreadable input, an unknown tool or an internal error all give
-"ask". ``JOBPILOT_GUARD=off`` disables it and prints a warning on every call.
+"ask". ``JOBWISE_GUARD=off`` disables it and prints a warning on every call.
 
 This file uses only the standard library and no package-relative imports, so it runs
-as ``python guard.py`` and also imports as ``jobpilot.security.guard``.
+as ``python guard.py`` and also imports as ``jobwise.security.guard``.
 """
 
 from __future__ import annotations
@@ -46,13 +46,13 @@ from pathlib import Path
 from typing import Any, Mapping, TextIO
 from urllib.parse import unquote_plus, urlsplit
 
-GUARD_ENV = "JOBPILOT_GUARD"
-SCOPE_ENV = "JOBPILOT_GUARD_SCOPE"
-STATE_ENV = "JOBPILOT_STATE"
-DEFAULT_STATE_NAME = ".jobpilot"
+GUARD_ENV = "JOBWISE_GUARD"
+SCOPE_ENV = "JOBWISE_GUARD_SCOPE"
+STATE_ENV = "JOBWISE_STATE"
+DEFAULT_STATE_NAME = ".jobwise"
 APPLY_SESSION_FILE = "apply-session.json"
-OWN_BROWSER_RE = re.compile(r"jobpilot[-_]browser", re.IGNORECASE)
-REASON_PREFIX = "JobPilot: "
+OWN_BROWSER_RE = re.compile(r"jobwise[-_]browser", re.IGNORECASE)
+REASON_PREFIX = "Jobwise: "
 MAX_DESCRIPTION_CHARS = 80
 MAX_URL_DETAIL_CHARS = 200
 MAX_QUERY_CHARS = 200
@@ -235,7 +235,7 @@ def script_problem(text: str) -> str:
     """Why normalised ``text`` cannot be checked by the English/Latin word lists, or ""."""
     letters = [ch for ch in text if ch.isalpha()]
     if not any(ch.isascii() for ch in letters):
-        return "has no Latin letters, so JobPilot cannot tell whether it submits"
+        return "has no Latin letters, so Jobwise cannot tell whether it submits"
     for ch in letters:
         if not ch.isascii() and not unicodedata.name(ch, "").startswith("LATIN"):
             return "mixes Latin letters with look-alike letters from another script"
@@ -461,7 +461,7 @@ def decide(tool_name: str, tool_input: Mapping[str, Any] | None) -> Decision:
         return Decision(ASK, SENSITIVE, f"{bare} {SENSITIVE_TOOLS[tool]}")
     if tool in CODE_TOOLS:
         return Decision(ASK, CODE, f"{bare} {CODE_REASON}")
-    return Decision(ASK, UNKNOWN, f"{bare or 'this tool'} is not on JobPilot's list of known browser actions")
+    return Decision(ASK, UNKNOWN, f"{bare or 'this tool'} is not on Jobwise's list of known browser actions")
 
 
 # ------------------------------------------------------------------- hook plumbing
@@ -479,7 +479,7 @@ def ask_output(reason: str) -> dict:
 
 
 def state_dir(env: Mapping[str, str]) -> Path:
-    """Same rule as jobpilot.paths.state_dir, without importing the package."""
+    """Same rule as jobwise.paths.state_dir, without importing the package."""
     value = env.get(STATE_ENV, "").strip()
     return Path(os.path.expandvars(value)).expanduser() if value else Path.home() / DEFAULT_STATE_NAME
 
@@ -497,7 +497,7 @@ def apply_session_active(env: Mapping[str, str], now: datetime | None = None) ->
 
 
 def in_scope(tool_name: str, env: Mapping[str, str]) -> bool:
-    """Whether this call is one JobPilot checks (see the module docstring)."""
+    """Whether this call is one Jobwise checks (see the module docstring)."""
     name = str(tool_name)
     if not name.startswith("mcp__") or is_mail_send(name) or OWN_BROWSER_RE.search(name):
         return True  # unknown shapes fail closed; own browser and mail are always checked
@@ -529,7 +529,7 @@ def parse_payload(raw: str) -> tuple[str, dict]:
 def evaluate(raw: str, env: Mapping[str, str]) -> dict:
     """Return the JSON object to print: ``{}`` for allow, the ask JSON otherwise."""
     if guard_disabled(env):
-        warning = (f"WARNING: JobPilot browser guard is OFF ({GUARD_ENV}=off). Browser clicks, "
+        warning = (f"WARNING: Jobwise browser guard is OFF ({GUARD_ENV}=off). Browser clicks, "
                    "key presses, uploads, page scripts and email sends are not being checked.")
         return {"systemMessage": warning}
     try:

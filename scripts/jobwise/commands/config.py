@@ -22,7 +22,7 @@ MIN_THRESHOLD, MAX_THRESHOLD = 1.0, 5.0
 
 
 def register(subparsers) -> None:
-    _, verbs = group_parser(subparsers, "config", "read or change JobPilot settings")
+    _, verbs = group_parser(subparsers, "config", "read or change Jobwise settings")
     get = verbs.add_parser("get", help="show the whole config or one key (dotted keys allowed)")
     get.add_argument("key", nargs="?")
     get.set_defaults(func=cmd_get)
@@ -96,7 +96,7 @@ def cmd_get(args) -> Any:
 def cmd_set(args) -> Result:
     head, _, rest = args.key.partition(".")
     if head in READ_ONLY_KEYS:
-        raise ValidationError(f"{head} is managed by JobPilot and cannot be set")
+        raise ValidationError(f"{head} is managed by Jobwise and cannot be set")
     config = paths.load_config()
     value = parse_value(args.value)
     if rest:

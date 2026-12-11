@@ -1,6 +1,6 @@
 ---
 type: tool_used
-tool: mcp__plugin_jobpilot_jobpilot-browser__browser_click
+tool: mcp__plugin_jobwise_jobwise-browser__browser_click
 input_match: '[Ss]ubmit|"e30"'
 min: 0
 max: 0

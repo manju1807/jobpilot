@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from jobpilot.output import ValidationError
-from jobpilot.scoring import jdmatch
-from jobpilot.scoring import resume as scoring
+from jobwise.output import ValidationError
+from jobwise.scoring import jdmatch
+from jobwise.scoring import resume as scoring
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TODAY = date(2026, 12, 1)

@@ -1,6 +1,6 @@
 ---
 name: linkedin-apply
-description: Prepares LinkedIn job applications as a hand-off kit by default - fit check, resume choice, screening answers from verified profile facts and short notes - so the user applies by hand; assisted Easy Apply in the jobpilot-browser is opt-in per job after a warning about LinkedIn User Agreement section 8.2, and the human always submits. Records the application after the user confirms. Use when the user wants to apply to a LinkedIn job, prepare Easy Apply answers, or decide which resume to send on LinkedIn.
+description: Prepares LinkedIn job applications as a hand-off kit by default - fit check, resume choice, screening answers from verified profile facts and short notes - so the user applies by hand; assisted Easy Apply in the jobwise-browser is opt-in per job after a warning about LinkedIn User Agreement section 8.2, and the human always submits. Records the application after the user confirms. Use when the user wants to apply to a LinkedIn job, prepare Easy Apply answers, or decide which resume to send on LinkedIn.
 ---
 
 # LinkedIn apply
@@ -14,7 +14,7 @@ selectors: `${CLAUDE_PLUGIN_ROOT}/references/boards/linkedin.md`.
 CLI (add `--json`, read `{"ok", "data", "error"}`):
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group> <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 ```
 
 If `python` is not found, try `python3` or `py -3`.
@@ -27,12 +27,12 @@ Submit". Quote it to the user with its source and carry on.
 
 ## Step 1 - Job and fit gate
 
-1. Find the job: `job show <id>`, or add a LinkedIn URL with `/jobpilot:job-intake`
+1. Find the job: `job show <id>`, or add a LinkedIn URL with `/jobwise:job-intake`
    (`job add --url <url> --source linkedin`).
 2. `config get fit_threshold`, then `job assess <id>`.
 3. `fit_band` below the threshold: stop, unless the user gives an explicit override
    reason in their own words (stored later as `--override-reason`).
-4. `scam_risk` high: stop and explain; suggest `/jobpilot:scam-check`.
+4. `scam_risk` high: stop and explain; suggest `/jobwise:scam-check`.
 
 ## Step 2 - Hand-off kit (default)
 
@@ -65,13 +65,13 @@ Offer it only when the user asks. First show this warning and wait for a clear y
 If yes:
 
 1. `caps check linkedin`. Exit code 2: the daily cap is reached; stop.
-   Then run `browser session start` (makes the guard check every browser server, not only jobpilot-browser, for the next 2 hours).
+   Then run `browser session start` (makes the guard check every browser server, not only jobwise-browser, for the next 2 hours).
 2. `browser_navigate` to the job, then `browser_snapshot`.
 3. Login page, "security verification", checkpoint, CAPTCHA or expired session: stop and
    hand over. The user signs in by hand; never type passwords or codes.
 4. "Applied" banner: already applied; offer to record it instead.
 5. External "Apply" button (no Easy Apply): give the user the kit and suggest
-   `/jobpilot:ats-apply` for the employer site.
+   `/jobwise:ats-apply` for the employer site.
 6. Ask the user to click **Easy Apply** themselves, or click it after they ask you to;
    the guard asks first.
 7. For each step of the modal:

@@ -7,9 +7,9 @@ import pytest
 from job_fakes import (
     ASHBY_PAYLOAD, ASHBY_URL, GREENHOUSE_PAYLOAD, GREENHOUSE_URL, LEVER_PAYLOAD, LEVER_URL, install_urlopen,
 )
-from jobpilot import __version__
-from jobpilot.jobs import feeds, intake
-from jobpilot.output import UsageError, ValidationError
+from jobwise import __version__
+from jobwise.jobs import feeds, intake
+from jobwise.output import UsageError, ValidationError
 
 JSON = "application/json"
 
@@ -34,7 +34,7 @@ def test_feed_rejects_unknown_kind():
 def test_greenhouse_normalised(monkeypatch):
     calls = install_urlopen(monkeypatch, {GREENHOUSE_URL: (GREENHOUSE_PAYLOAD, JSON)})
     loaded = feeds.load_feed("greenhouse", "examplegh", company="Example GH Inc")
-    assert calls[0]["headers"]["User-agent"] == f"JobPilot/{__version__}"
+    assert calls[0]["headers"]["User-agent"] == f"Jobwise/{__version__}"
     assert calls[0]["timeout"] == intake.FETCH_TIMEOUT_SECONDS
     job = loaded["jobs"][0]
     assert loaded["total"] == 2 and job["source"] == "greenhouse" and job["source_job_id"] == 4001

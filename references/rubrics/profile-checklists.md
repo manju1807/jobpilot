@@ -1,7 +1,7 @@
 # Naukri and LinkedIn profile checklists
 
-Used by `/jobpilot:profile` (modes `audit` and `sync`). JobPilot **drafts** profile
-changes; the user pastes them into Naukri or LinkedIn and clicks Save. JobPilot never
+Used by `/jobwise:profile` (modes `audit` and `sync`). Jobwise **drafts** profile
+changes; the user pastes them into Naukri or LinkedIn and clicks Save. Jobwise never
 edits, refreshes or scrapes these sites (see `references/safety.md`).
 
 **Inputs.** Profile text the user pastes, a LinkedIn "Save to PDF" export, or a copy of the

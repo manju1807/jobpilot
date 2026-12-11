@@ -1,6 +1,6 @@
 # Lever job postings
 
-Used by `job feed lever <company>` (`scripts/jobpilot/jobs/feeds.py`).
+Used by `job feed lever <company>` (`scripts/jobwise/jobs/feeds.py`).
 
 ## Public endpoint
 
@@ -14,11 +14,11 @@ GET https://api.lever.co/v0/postings/{site}?mode=json
   feed currently calls the global host; if a board returns 404 there, paste jobs from
   the EU board with `job add`.
 - **Optional query parameters:** `skip`, `limit`, `location`, `commitment`, `team`,
-  `department`, `level`, `group`. JobPilot fetches the whole list once and applies
+  `department`, `level`, `group`. Jobwise fetches the whole list once and applies
   `--filter` locally.
 - **Response:** a JSON array of postings.
 
-Posting fields JobPilot uses:
+Posting fields Jobwise uses:
 
 | Field | Stored as |
 |---|---|
@@ -37,12 +37,12 @@ The company name is the `--company` flag, or else the site slug.
 ## Rate and etiquette
 
 - **One GET per run.** Lever publishes a rate limit only for application POSTs (HTTP 429
-  above about 2 per second). JobPilot never POSTs.
-- **User agent:** the generic `JobPilot/<version>`, with a 20-second timeout.
+  above about 2 per second). Jobwise never POSTs.
+- **User agent:** the generic `Jobwise/<version>`, with a 20-second timeout.
 
 ## Terms notes
 
 - **Purpose:** the postings API is meant for publishing a company's open roles.
-  JobPilot reads it for the user's own search only.
+  Jobwise reads it for the user's own search only.
 - **Applying:** use `hostedUrl` or `applyUrl` through the `ats-apply` skill, with the
-  human submitting. JobPilot never sends applications through the API.
+  human submitting. Jobwise never sends applications through the API.

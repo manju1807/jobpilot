@@ -11,7 +11,7 @@ from conftest import REPO_ROOT
 
 B_SKILLS = ("job-intake", "job-fit", "scam-check", "company-research")
 B_EVALS = ("job-fit", "scam-detection")
-CLI = 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py"'
+CLI = 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py"'
 MAX_DESCRIPTION = 1024
 MAX_LINES = 500
 
@@ -49,7 +49,7 @@ def test_skill_references_exist(name):
 
 @pytest.mark.parametrize("board", ["greenhouse", "lever", "ashby"])
 def test_board_references_name_the_endpoint(board):
-    from jobpilot.jobs import feeds
+    from jobwise.jobs import feeds
 
     text = (REPO_ROOT / "references" / "boards" / f"{board}.md").read_text(encoding="utf-8")
     endpoint = feeds.ENDPOINTS[board].split("{board}")[0]

@@ -1,4 +1,4 @@
--- JobPilot initial schema (architecture.md section 8).
+-- Jobwise initial schema (architecture.md section 8).
 -- All timestamps are ISO-8601 UTC text. Rows are never hard-deleted, except by delete-all.
 -- Later changes go in new numbered files (002_*.sql, ...); never edit an applied migration.
 

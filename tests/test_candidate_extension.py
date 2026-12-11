@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from jobpilot.output import ValidationError
-from jobpilot.profile import extension_backup as eb
+from jobwise.output import ValidationError
+from jobwise.profile import extension_backup as eb
 
 FIXTURE = Path(__file__).parent / "fixtures" / "extension_backup_v2.json"
 

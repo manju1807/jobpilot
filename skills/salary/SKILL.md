@@ -25,14 +25,14 @@ Regional references (read only what you need):
 - `${CLAUDE_PLUGIN_ROOT}/references/regions/global.md` - currencies and pay conventions,
   notice norms and work authorisation by country.
 
-All commands use the JobPilot CLI:
+All commands use the Jobwise CLI:
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group> <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 ```
 
-If `python` is not found, try `python3` or `py -3`. Exit code 4 means JobPilot is not
-set up: suggest `/jobpilot:setup` and stop.
+If `python` is not found, try `python3` or `py -3`. Exit code 4 means Jobwise is not
+set up: suggest `/jobwise:setup` and stop.
 
 ## Boundaries (always)
 
@@ -83,7 +83,7 @@ Goal: a clear side-by-side view of the offers.
 1. Record each offer (ask first). Amounts are **annual**, in the offer's currency:
 
    ```
-   python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" offer add --company "<company>" --fixed <annual fixed> --variable <annual target variable> --joining-bonus <amount> --esops-text "<grant terms as written>" --currency INR --location "<city>" --notice-buyout <amount the employer pays towards buyout> --notes "<other terms>" --actor skill:salary --json
+   python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" offer add --company "<company>" --fixed <annual fixed> --variable <annual target variable> --joining-bonus <amount> --esops-text "<grant terms as written>" --currency INR --location "<city>" --notice-buyout <amount the employer pays towards buyout> --notes "<other terms>" --actor skill:salary --json
    ```
 
    Use `--application <id>` instead of `--company` when the offer belongs to a tracked
@@ -94,8 +94,8 @@ Goal: a clear side-by-side view of the offers.
 2. Compare:
 
    ```
-   python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" offer compare --json
-   python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" offer compare --region india --basic-pct 0.5 --state karnataka --json
+   python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" offer compare --json
+   python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" offer compare --region india --basic-pct 0.5 --state karnataka --json
    ```
 
    - Offers are ordered by first-year total (fixed + variable + joining bonus), highest

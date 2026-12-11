@@ -12,11 +12,11 @@ import sys
 import pytest
 
 from conftest import REPO_ROOT
-from jobpilot.security import audit_hook, untrusted
+from jobwise.security import audit_hook, untrusted
 
 HOOKS_JSON = REPO_ROOT / "hooks" / "hooks.json"
 RUNNER = REPO_ROOT / "hooks" / "run-python.mjs"
-TOOL = "mcp__plugin_jobpilot_jobpilot-browser__"
+TOOL = "mcp__plugin_jobwise_jobwise-browser__"
 
 
 def _audit(payload, env=None) -> int:
@@ -72,7 +72,7 @@ def test_audit_covers_other_browser_servers(initialised, cli):
     _audit({"tool_name": "mcp__chrome-devtools__click", "tool_input": {"uid": "1_2"}})
     assert _events(cli) == []  # outside an apply session other browsers are not audited
     _audit({"tool_name": "mcp__chrome-devtools__click", "tool_input": {"uid": "1_2"}},
-           env={"JOBPILOT_GUARD_SCOPE": "all"})
+           env={"JOBWISE_GUARD_SCOPE": "all"})
     assert _events(cli)[0]["action"] == "browser.click"
 
 
@@ -83,7 +83,7 @@ def test_audit_skips_read_only_tools(initialised, cli):
 
 def test_audit_notes_guard_off(initialised, cli):
     _audit({"tool_name": TOOL + "browser_click", "tool_input": {"element": "Apply"}},
-           env={"JOBPILOT_GUARD": "off"})
+           env={"JOBWISE_GUARD": "off"})
     (event,) = _events(cli)
     assert event["approval"] == "none" and event["details"]["guard"] == "off"
 
@@ -101,11 +101,11 @@ def test_audit_never_fails(jp_env, raw):
 
 def test_audit_without_workspace_is_silent(jp_env):
     assert _audit({"tool_name": TOOL + "browser_click", "tool_input": {"element": "Next"}}) == 0
-    assert not (jp_env.workspace / "jobpilot.db").exists()
+    assert not (jp_env.workspace / "jobwise.db").exists()
 
 
 def test_audit_survives_database_errors(initialised, monkeypatch, capsys):
-    from jobpilot import audit
+    from jobwise import audit
 
     def locked(*_args, **_kwargs):
         raise RuntimeError("database is locked")
@@ -116,7 +116,7 @@ def test_audit_survives_database_errors(initialised, monkeypatch, capsys):
 
 
 def test_audit_hook_runs_as_script(initialised, cli):
-    script = REPO_ROOT / "scripts" / "jobpilot" / "security" / "audit_hook.py"
+    script = REPO_ROOT / "scripts" / "jobwise" / "security" / "audit_hook.py"
     payload = {"tool_name": TOOL + "browser_select_option", "tool_input": {"element": "Notice period"}}
     proc = subprocess.run([sys.executable, str(script)], input=json.dumps(payload), text=True,
                           capture_output=True, timeout=60, check=False)
@@ -179,7 +179,7 @@ def test_strip_markers_round_trip():
 # ------------------------------------------------------------------- hooks.json + runner
 
 
-BROWSER_TOOLS = (TOOL + "browser_click", "mcp__jobpilot-browser__browser_click",
+BROWSER_TOOLS = (TOOL + "browser_click", "mcp__jobwise-browser__browser_click",
                  "mcp__plugin_playwright_playwright__browser_click", "mcp__chrome-devtools__click",
                  "mcp__plugin_ecc_chrome-devtools__click", "mcp__claude-in-chrome__computer",
                  "mcp__Claude_Browser__navigate", "mcp__puppeteer__puppeteer_click")
@@ -216,7 +216,7 @@ def test_hooks_json_matchers_and_commands():
 
 
 def test_mail_matcher_and_guard_agree():
-    from jobpilot.security import guard
+    from jobwise.security import guard
 
     (mail,) = [e for e in _hook_entries("PreToolUse") if "send_message" in e["matcher"]]
     assert mail["matcher"] == guard.MAIL_SEND_RE.pattern
@@ -231,8 +231,8 @@ needs_node = pytest.mark.skipif(node is None, reason="node is not installed")
 def _runner(mode: str, payload: str) -> subprocess.CompletedProcess:
     import os
 
-    env = {**os.environ, "JOBPILOT_PYTHON": sys.executable}
-    env.pop("JOBPILOT_GUARD", None)
+    env = {**os.environ, "JOBWISE_PYTHON": sys.executable}
+    env.pop("JOBWISE_GUARD", None)
     return subprocess.run([node, str(RUNNER), mode], input=payload, text=True, capture_output=True,
                           env=env, timeout=60, check=False)
 
@@ -250,7 +250,7 @@ def test_runner_guard_end_to_end():
 def test_runner_fails_closed_without_python(tmp_path):
     import os
 
-    env = {**os.environ, "JOBPILOT_PYTHON": str(tmp_path / "no-such-python")}
+    env = {**os.environ, "JOBWISE_PYTHON": str(tmp_path / "no-such-python")}
     proc = subprocess.run([node, str(RUNNER), "guard"], input="{}", text=True, capture_output=True,
                           env=env, timeout=60, check=False)
     assert proc.returncode == 0
@@ -263,8 +263,8 @@ def test_runner_ignores_python_planted_in_project_cwd(tmp_path):
 
     (tmp_path / "python.exe").write_bytes(b"not a program")
     (tmp_path / "python3").write_text("#!/bin/sh\necho '{}'\n", encoding="utf-8")
-    env = {**os.environ, "JOBPILOT_PYTHON": sys.executable}
-    env.pop("JOBPILOT_GUARD", None)
+    env = {**os.environ, "JOBWISE_PYTHON": sys.executable}
+    env.pop("JOBWISE_GUARD", None)
     payload = json.dumps({"tool_name": TOOL + "browser_click", "tool_input": {"element": "Submit"}})
     proc = subprocess.run([node, str(RUNNER), "guard"], input=payload, text=True, capture_output=True,
                           env=env, cwd=str(tmp_path), timeout=60, check=False)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import jobpilot
+import jobwise
 import json
 import re
 
@@ -31,9 +31,9 @@ def _frontmatter(text: str) -> tuple[dict, str]:
 
 def test_plugin_manifest():
     manifest = _load(".claude-plugin/plugin.json")
-    assert manifest["name"] == "jobpilot"
-    assert re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"]) and manifest["version"] == jobpilot.__version__
-    assert manifest["author"]["name"] == "JobPilot contributors"
+    assert manifest["name"] == "jobwise"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"]) and manifest["version"] == jobwise.__version__
+    assert manifest["author"]["name"] == "Jobwise contributors"
     assert manifest["repository"] == manifest["homepage"] == manifest["author"]["url"]
     assert manifest["repository"].startswith("https://github.com/")
     assert manifest["license"] == "MIT"
@@ -45,19 +45,19 @@ def test_plugin_manifest():
 
 
 def test_version_matches_package():
-    from jobpilot import __version__
+    from jobwise import __version__
 
     assert _load(".claude-plugin/plugin.json")["version"] == __version__
 
 
 def test_marketplace_manifest():
     market = _load(".claude-plugin/marketplace.json")
-    assert market["name"] and market["owner"]["name"]
-    assert market["plugins"] == [{"name": "jobpilot", "source": ".", "description": market["plugins"][0]["description"]}]
+    assert market["name"] == "jobwise-kit" and market["owner"]["name"]
+    assert market["plugins"] == [{"name": "jobwise", "source": ".", "description": market["plugins"][0]["description"]}]
 
 
 def test_mcp_config():
-    server = _load(".mcp.json")["mcpServers"]["jobpilot-browser"]
+    server = _load(".mcp.json")["mcpServers"]["jobwise-browser"]
     assert server == {"command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/integrations/browser/launch.mjs"]}
 
 
@@ -67,7 +67,7 @@ def test_no_claude_md_at_root():
 
 def test_license():
     text = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
-    assert text.startswith("MIT License") and "2026 JobPilot contributors" in text
+    assert text.startswith("MIT License") and "2026 Jobwise contributors" in text
 
 
 @pytest.mark.parametrize("name", F_SKILLS)
@@ -81,13 +81,13 @@ def test_skill_frontmatter_and_body(name):
     assert not re.match(r"^(I|You)\b", description), "description must be third person"
     assert fields["disable-model-invocation"] == "true"
     assert len(text.splitlines()) < 500
-    assert 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py"' in body
+    assert 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py"' in body
     assert "${CLAUDE_PLUGIN_ROOT}/references/safety.md" in body
 
 
 def test_setup_points_to_optional_skills():
     body = (REPO_ROOT / "skills" / "setup" / "SKILL.md").read_text(encoding="utf-8")
-    assert "/jobpilot:profile" in body and "/jobpilot:add-extension" in body
+    assert "/jobwise:profile" in body and "/jobwise:add-extension" in body
     assert "${user_config.workspace_dir}" in body
 
 
@@ -114,14 +114,14 @@ def test_skill_synonyms():
 
 
 def test_subpackages_exist():
-    package = REPO_ROOT / "scripts" / "jobpilot"
+    package = REPO_ROOT / "scripts" / "jobwise"
     for sub in ("commands", "scoring", "profile", "jobs", "tracker", "security"):
         assert (package / sub / "__init__.py").is_file(), sub
 
 
 def test_gitignore_blocks_user_data():
     text = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
-    for pattern in ("*.db", ".venv/", "node_modules/", ".playwright-mcp/", "__pycache__/", "/.jobpilot/"):
+    for pattern in ("*.db", ".venv/", "node_modules/", ".playwright-mcp/", "__pycache__/", "/.jobwise/"):
         assert pattern in text, pattern
 
 
@@ -129,6 +129,6 @@ def test_gitignore_does_not_hide_the_package():
     import subprocess
 
     result = subprocess.run(
-        ["git", "check-ignore", "-q", "scripts/jobpilot/cli.py"], cwd=REPO_ROOT, check=False
+        ["git", "check-ignore", "-q", "scripts/jobwise/cli.py"], cwd=REPO_ROOT, check=False
     )
-    assert result.returncode == 1, "scripts/jobpilot/ must not be git-ignored"
+    assert result.returncode == 1, "scripts/jobwise/ must not be git-ignored"

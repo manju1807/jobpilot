@@ -117,7 +117,7 @@ def counter_lock() -> Iterator[None]:
     while not _take_lock(path):
         _clear_stale(path)
         if time.monotonic() > deadline:
-            raise LockedFileError(f"the daily caps file is locked by another JobPilot run: {path}")
+            raise LockedFileError(f"the daily caps file is locked by another Jobwise run: {path}")
         time.sleep(LOCK_RETRY_SECONDS)
     try:
         yield

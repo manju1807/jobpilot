@@ -1,6 +1,6 @@
 """Package R: cross-package end-to-end run of the CLI on fictional fixtures.
 
-Every step runs `scripts/jobpilot.py` in a fresh interpreter (``cli_subprocess``), so the
+Every step runs `scripts/jobwise.py` in a fresh interpreter (``cli_subprocess``), so the
 test exercises the real entry point, command discovery and the database on disk:
 
 init -> profile import-resume -> resume score -> job add --text -> job assess -> job scam
@@ -117,7 +117,7 @@ def test_end_to_end_flow(jp_env, cli_subprocess, fmt):
 
     deleted = _ok(run("delete-all", "--yes", "--json"), "delete-all")
     assert deleted["deleted"]
-    assert not (jp_env.workspace / "jobpilot.db").exists()
+    assert not (jp_env.workspace / "jobwise.db").exists()
     after = run("app", "list", "--json")
     assert after.code == EXIT_NOT_INITIALISED, after.out + after.err
     assert json.loads(after.out)["ok"] is False
@@ -129,4 +129,4 @@ def test_delete_all_requires_yes(jp_env, cli_subprocess):
     _ok(cli_subprocess("init", "--json"), "init")
     refused = cli_subprocess("delete-all", "--json")
     assert refused.code != EXIT_OK
-    assert (jp_env.workspace / "jobpilot.db").is_file()
+    assert (jp_env.workspace / "jobwise.db").is_file()

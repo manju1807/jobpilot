@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from conftest import REPO_ROOT
-from jobpilot import db
+from jobwise import db
 
 BACKUP = REPO_ROOT / "tests" / "fixtures" / "extension_backup_v2.json"
 

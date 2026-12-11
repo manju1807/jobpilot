@@ -1,6 +1,6 @@
 # Naukri (naukri.com)
 
-Board notes for `/jobpilot:naukri-apply`. Selectors are observations, not a contract:
+Board notes for `/jobwise:naukri-apply`. Selectors are observations, not a contract:
 Naukri changes its markup often, so always confirm with a fresh `browser_snapshot`.
 This file holds no user data.
 
@@ -11,12 +11,12 @@ A Naukri job page shows **one** of two buttons:
 | Button | Selector observed | What happens |
 |---|---|---|
 | Apply | `#apply-button` | **Submits the application immediately** with the Naukri profile and resume. There is no review or confirmation page. Sometimes a chatbot questionnaire drawer opens first (see below); answering its last question submits. |
-| Apply on company site | `#company-site-button` | Opens the employer's own site or ATS in a new tab. Nothing is sent to the employer by Naukri. Continue with `/jobpilot:ats-apply` for that site. |
+| Apply on company site | `#company-site-button` | Opens the employer's own site or ATS in a new tab. Nothing is sent to the employer by Naukri. Continue with `/jobwise:ats-apply` for that site. |
 
 Rules that follow from this:
 
-- Clicking `#apply-button` **is** the final submit. JobPilot never clicks it on its own.
-  The user clicks it, or JobPilot clicks it only after the user approves the guard's
+- Clicking `#apply-button` **is** the final submit. Jobwise never clicks it on its own.
+  The user clicks it, or Jobwise clicks it only after the user approves the guard's
   permission prompt for that exact click. The guard asks for any element whose text or
   selector contains "apply".
 - An "Applied" label (or a disabled apply button) means the user already applied. Do not
@@ -52,7 +52,7 @@ chips, often with a "Save" or send-arrow button.
 
 ## Caps
 
-- Default JobPilot cap: `daily_caps.naukri` = 10 per local day (`config get daily_caps`).
+- Default Jobwise cap: `daily_caps.naukri` = 10 per local day (`config get daily_caps`).
 - Run `caps check naukri` before assisting; run `caps use naukri` only after the user
   confirms they submitted.
 - Quality beats volume: a few well-fitted applications get more recruiter views than many
@@ -61,7 +61,7 @@ chips, often with a "Save" or send-arrow button.
 ## Terms summary (not legal advice)
 
 Naukri's terms of use restrict automated access, scraping and misuse of the service and
-make the account holder responsible for activity on the account. JobPilot therefore:
+make the account holder responsible for activity on the account. Jobwise therefore:
 
 - never logs in for the user, stores passwords or bypasses CAPTCHA or OTP;
 - never scrapes listings in bulk or other people's data;

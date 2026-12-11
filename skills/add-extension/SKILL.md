@@ -1,12 +1,12 @@
 ---
 name: add-extension
-description: Loads the user's own unpacked autofill browser extension (Manifest V3) into the jobpilot-browser by copying its built folder to a stable location and adding the launch flags, then syncs the JobPilot profile and Q&A bank into the extension's storage without overwriting what the extension already has. Use when the user runs /jobpilot:add-extension, wants their autofill extension inside the JobPilot browser, or wants to refresh the extension after rebuilding it.
+description: Loads the user's own unpacked autofill browser extension (Manifest V3) into the jobwise-browser by copying its built folder to a stable location and adding the launch flags, then syncs the Jobwise profile and Q&A bank into the extension's storage without overwriting what the extension already has. Use when the user runs /jobwise:add-extension, wants their autofill extension inside the Jobwise browser, or wants to refresh the extension after rebuilding it.
 disable-model-invocation: true
 ---
 
 # Add your autofill extension
 
-Load the user's unpacked extension into the jobpilot-browser, then sync the profile and
+Load the user's unpacked extension into the jobwise-browser, then sync the profile and
 Q&A bank into it. Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md`. Background on
 backends and why branded Chrome ignores `--load-extension`:
 `${CLAUDE_PLUGIN_ROOT}/integrations/browser/README.md`.
@@ -14,7 +14,7 @@ backends and why branded Chrome ignores `--load-extension`:
 CLI (add `--json`, read `{"ok", "data", "error"}`):
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group> <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 ```
 
 If `python` is not found, try `python3` or `py -3`.
@@ -31,7 +31,7 @@ do not run builds or install packages for them without asking.
 First run it without confirming, so you can show the user what the extension may do:
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" browser config --extension "<folder>" --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" browser config --extension "<folder>" --json
 ```
 
 - Exit code 1 with `data.needs_confirmation` true: nothing was copied. Show the user
@@ -40,12 +40,12 @@ python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" browser config --extension "<
   whether to load it. Only after the user says yes, run:
 
   ```
-  python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" browser config --extension "<folder>" --confirm-permissions --json
+  python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" browser config --extension "<folder>" --confirm-permissions --json
   ```
 
   Never add `--confirm-permissions` on your own judgement.
 - It validates `manifest.json` (MV3), refuses folders with symlinks or junctions and
-  folders that contain the JobPilot state dir, copies the folder to
+  folders that contain the Jobwise state dir, copies the folder to
   `<state>/extension/<slug>/` (re-running refreshes the copy; the old copy is kept until
   the new one is in place), writes `<state>/playwright.json` with
   `--disable-extensions-except` and `--load-extension`, and saves `extension_path` in the
@@ -59,7 +59,7 @@ python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" browser config --extension "<
 
 ## Step 3 - Reconnect the browser
 
-Tell the user: "Restart Claude Code, or run `/mcp` and reconnect **jobpilot-browser**, so
+Tell the user: "Restart Claude Code, or run `/mcp` and reconnect **jobwise-browser**, so
 the browser starts with your extension." Wait until they say it is done.
 
 Then `browser status --json` and check `extension.copy_present` and
@@ -69,7 +69,7 @@ Then `browser status --json` and check `extension.copy_present` and
 ## Step 4 - Get the backup
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" profile export-extension --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" profile export-extension --json
 ```
 
 The backup has the format `{"format": "job-autofill-india", "version": 2,
@@ -176,14 +176,14 @@ What the script does:
   `conflicts` (label and field only) and ask the user which value to keep; change them
   only with the user's yes, in the extension's own UI or a new approved sync.
 - Service worker not found: ask the user to open the extension's popup or options page
-  once in the jobpilot-browser (this wakes the worker), then retry step 5.
+  once in the jobwise-browser (this wakes the worker), then retry step 5.
 - `unexpected extension`: stop. The wrong extension is loaded; re-run step 2.
 - Any other error: show it; nothing was written unless the script reached `set`.
 
 Log the result:
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" audit log --action extension.sync --target "<extension name>" --approval user --actor skill:add-extension --details "{\"added\": N, \"merged\": M}" --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" audit log --action extension.sync --target "<extension name>" --approval user --actor skill:add-extension --details "{\"added\": N, \"merged\": M}" --json
 ```
 
 ## Never

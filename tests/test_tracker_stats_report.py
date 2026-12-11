@@ -7,8 +7,8 @@ from datetime import date
 
 import pytest
 
-from jobpilot import db
-from jobpilot.tracker import dates
+from jobwise import db
+from jobwise.tracker import dates
 
 TODAY = date(2026, 3, 15)  # Sunday of ISO week 2026-W11 (Mon 9 March)
 
@@ -106,7 +106,7 @@ def test_weekly_report(dataset, cli):
 
     text = path.read_text(encoding="utf-8")
     for expected in (
-        "# JobPilot weekly review 2026-W11",
+        "# Jobwise weekly review 2026-W11",
         "## North star: qualified interviews",
         "- This week: 2 (previous week: 0)",
         "- Total: 2",

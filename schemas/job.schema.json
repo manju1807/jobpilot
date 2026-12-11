@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jobpilot.local/schemas/job.schema.json",
+  "$id": "https://jobwise.local/schemas/job.schema.json",
   "title": "Job",
   "description": "A normalised job posting, mirroring the jobs table (architecture.md section 8).",
   "type": "object",

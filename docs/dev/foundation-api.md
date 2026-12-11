@@ -1,6 +1,6 @@
 # Foundation API (for package builders)
 
-Import from `scripts/jobpilot/`. Run tests with `python -m uv run --with pytest python -m pytest -q`. On this machine, `pytest.exe` is blocked by Windows Application Control, so always run `python -m pytest`.
+Import from `scripts/jobwise/`. Run tests with `python -m uv run --with pytest python -m pytest -q`. On this machine, `pytest.exe` is blocked by Windows Application Control, so always run `python -m pytest`.
 
 ## CLI handler contract
 - Each `commands/<group>.py` exposes `register(subparsers)`. Use `cli.group_parser(subparsers, name, help_text) -> (parser, verbs)`, then `verb_parser.set_defaults(func=handler)`.

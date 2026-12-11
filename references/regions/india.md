@@ -2,7 +2,7 @@
 
 Used by `salary`, `interview`, `upskill-gap`, the apply skills and `offer compare
 --region india`. Figures change every year: check the "last checked" date on each table
-and re-verify before relying on a number. Every in-hand figure JobPilot shows is an
+and re-verify before relying on a number. Every in-hand figure Jobwise shows is an
 **estimate, not tax advice**.
 
 ## Contents
@@ -38,7 +38,7 @@ and re-verify before relying on a number. Every in-hand figure JobPilot shows is
 
 ## 2. In-hand estimate
 
-`python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" offer compare --region india` works out,
+`python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" offer compare --region india` works out,
 per INR offer, from the stored annual **fixed** pay:
 
 | Step | Rule | Flag |
@@ -76,10 +76,10 @@ Last checked: 2026-12-11.
 | Tax year 2026-27 | Income-tax Act, 2025 in force from 1 April 2026; Budget 2026-27 announced no change to personal slabs, rebate or standard deduction | PIB, "Summary of Union Budget 2026-27" (1 Feb 2026): https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc202621776101.pdf |
 
 **Verification flag.** The slab table on incometax.gov.in is published for AY 2026-27
-(income earned in FY 2025-26). For tax year 2026-27 (FY 2026-27), JobPilot relies on the
+(income earned in FY 2025-26). For tax year 2026-27 (FY 2026-27), Jobwise relies on the
 Budget 2026-27 summary, which changes no personal slabs. A separately published official
 slab table for tax year 2026-27 under the Income-tax Act, 2025 was not found when last
-checked. Re-check after each Union Budget and update `scripts/jobpilot/scoring/offer.py`
+checked. Re-check after each Union Budget and update `scripts/jobwise/scoring/offer.py`
 and this table together.
 
 ## 4. Professional tax by state
@@ -133,7 +133,7 @@ Under the new regime, professional tax is not deductible from taxable income.
 
 | Board | Typical use |
 |---|---|
-| Naukri | Largest Indian board; recruiters search profiles, so profile freshness and keywords matter. Daily caps apply in JobPilot (`references/boards/naukri.md`) |
+| Naukri | Largest Indian board; recruiters search profiles, so profile freshness and keywords matter. Daily caps apply in Jobwise (`references/boards/naukri.md`) |
 | LinkedIn | Professional network plus Easy Apply; strongest for MNCs and referrals |
 | Instahyre | Curated tech roles; companies reach out to candidates |
 | Cutshort | Tech roles with skill matching, many startups |

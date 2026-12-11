@@ -12,7 +12,7 @@ from .. import __version__, audit, db, deps, paths
 from ..output import Result, UsageError, ValidationError, say
 from . import config as config_cmd
 
-WORKSPACE_MARKER = ".jobpilot-workspace"
+WORKSPACE_MARKER = ".jobwise-workspace"
 
 COUNTED_TABLES = (
     "candidate_facts",
@@ -69,11 +69,11 @@ def ensure_config(workspace: Path, explicit: bool) -> tuple[dict, bool]:
 
 
 def write_marker(workspace: Path) -> bool:
-    """Write <workspace>/.jobpilot-workspace (delete-all needs it); True when it was created."""
+    """Write <workspace>/.jobwise-workspace (delete-all needs it); True when it was created."""
     marker = workspace / WORKSPACE_MARKER
     if marker.is_file():
         return False
-    marker.write_text(json.dumps({"format": "jobpilot-workspace", "created_by": __version__}) + "\n",
+    marker.write_text(json.dumps({"format": "jobwise-workspace", "created_by": __version__}) + "\n",
                       encoding="utf-8")
     return True
 
@@ -109,7 +109,7 @@ def cmd_init(args) -> Result:
         "config_updated": config_changed,
     }
     verb = "already initialised" if was_initialised else "initialised"
-    text = f"JobPilot {verb}.\n  workspace: {workspace}\n  state dir: {state}\n  schema version: {version}"
+    text = f"Jobwise {verb}.\n  workspace: {workspace}\n  state dir: {state}\n  schema version: {version}"
     return Result(data=data, text=text)
 
 
@@ -153,7 +153,7 @@ def _tool_version(executable: str) -> str | None:
 
 
 def check_node() -> list[dict]:
-    fix = "Install Node.js 18 or newer from nodejs.org (needed only for the jobpilot-browser)."
+    fix = "Install Node.js 18 or newer from nodejs.org (needed only for the jobwise-browser)."
     node = deps.which_outside_cwd("node")
     version = _tool_version(node) if node else None
     if not version:
@@ -171,7 +171,7 @@ def check_workspace() -> dict:
     workspace = paths.workspace_dir()
     source = paths.workspace_source()
     if not workspace.is_dir():
-        fix = "Run /jobpilot:setup, or 'python scripts/jobpilot.py init'."
+        fix = "Run /jobwise:setup, or 'python scripts/jobwise.py init'."
         return _check("workspace", "fail", f"{workspace} does not exist (from {source})", fix)
     missing = [sub for sub in paths.WORKSPACE_DIRS if not (workspace / sub).is_dir()]
     if missing:
@@ -218,19 +218,19 @@ def check_extension() -> dict:
         configured = None
     if not configured:
         return _check("extension", "skip", "no extension configured (optional)",
-                      "Optional: run /jobpilot:add-extension to load your autofill extension.")
+                      "Optional: run /jobwise:add-extension to load your autofill extension.")
     path = paths.expand(configured)
     if (path / "manifest.json").is_file():
         return _check("extension", "ok", f"{path}")
     return _check("extension", "warn", f"{path} has no manifest.json",
-                  "Re-run /jobpilot:add-extension with the extension's built folder.")
+                  "Re-run /jobwise:add-extension with the extension's built folder.")
 
 
 def check_browser_config() -> dict:
     path = paths.state_dir() / "playwright.json"
     if not path.exists():
         return _check("browser", "skip", f"{path} not created yet (optional)",
-                      "Created automatically the first time the jobpilot-browser starts.")
+                      "Created automatically the first time the jobwise-browser starts.")
     try:
         json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -247,7 +247,7 @@ def run_checks() -> list[dict]:
 
 
 def render_checks(checks: list[dict], summary: dict) -> str:
-    lines = [f"JobPilot {__version__} doctor"]
+    lines = [f"Jobwise {__version__} doctor"]
     for check in checks:
         lines.append(f"  [{check['status']:>4}] {check['name']}: {check['detail']}")
         if check["fix"]:
@@ -303,7 +303,7 @@ def _export_target(out: str | None) -> Path:
         target = paths.expand(out)
     else:
         stamp = db.utc_now().replace(":", "").replace("-", "")
-        target = paths.workspace_dir() / "exports" / f"jobpilot-export-{stamp}"
+        target = paths.workspace_dir() / "exports" / f"jobwise-export-{stamp}"
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         raise ValidationError(f"export folder must be new or empty: {target}")
     return target
@@ -334,9 +334,9 @@ def cmd_export(args) -> Result:
         tables = _write_tables(conn, target)
         profile_files = _copy_profile(target)
         manifest = {
-            "format": "jobpilot-export",
+            "format": "jobwise-export",
             "version": 1,
-            "jobpilot_version": __version__,
+            "jobwise_version": __version__,
             "exported_at": db.utc_now(),
             "schema_version": db.schema_version(conn),
             "tables": tables,
@@ -358,22 +358,22 @@ def _check_workspace_is_safe(workspace: Path) -> None:
     """Refuse to delete from a home folder or drive root, whatever the config says."""
     resolved = workspace.resolve()
     if resolved == Path.home().resolve() or resolved == Path(resolved.anchor):
-        raise ValidationError(f"refusing to delete JobPilot data from {resolved}: it is a home or root folder")
+        raise ValidationError(f"refusing to delete Jobwise data from {resolved}: it is a home or root folder")
 
 
 def deletion_plan(include_state: bool) -> list[Path]:
     """Every existing path delete-all would remove.
 
-    The workspace must hold the ``.jobpilot-workspace`` marker that ``init`` writes, so a
+    The workspace must hold the ``.jobwise-workspace`` marker that ``init`` writes, so a
     mistyped --workspace or a hand-edited config never points delete-all at an unrelated
-    folder. Only JobPilot's own known items are listed; the marker goes last.
+    folder. Only Jobwise's own known items are listed; the marker goes last.
     """
     workspace = paths.workspace_dir()
     _check_workspace_is_safe(workspace)
     if not (workspace / WORKSPACE_MARKER).is_file():
         raise ValidationError(
             f"refusing to delete: {workspace} has no {WORKSPACE_MARKER} marker, so it is not a "
-            "JobPilot workspace. If it is yours, run 'init' once (it adds the marker) and try again.",
+            "Jobwise workspace. If it is yours, run 'init' once (it adds the marker) and try again.",
             data={"would_delete": [], "deleted": []},
         )
     plan = [workspace / name for name in paths.WORKSPACE_DATA_ITEMS]
@@ -404,5 +404,5 @@ def cmd_delete_all(args) -> Result:
     say(args, "Deleting permanently:\n" + "\n".join(f"  {path}" for path in listing))
     for item in plan:
         _remove(item)
-    text = f"Deleted {len(listing)} item(s). JobPilot data in {paths.workspace_dir()} is gone."
+    text = f"Deleted {len(listing)} item(s). Jobwise data in {paths.workspace_dir()} is gone."
     return Result(data={"deleted": listing}, text=text)

@@ -20,13 +20,13 @@ test("pins Playwright MCP 0.0.87", () => {
   assert.equal(MCP_PACKAGE, "@playwright/mcp@0.0.87");
 });
 
-test("state dir comes from JOBPILOT_STATE, else ~/.jobpilot", () => {
+test("state dir comes from JOBWISE_STATE, else ~/.jobwise", () => {
   const home = join(tmpdir(), "fictional-home");
-  assert.equal(stateDir({}, home), join(home, ".jobpilot"));
-  assert.equal(stateDir({ JOBPILOT_STATE: "  " }, home), join(home, ".jobpilot"));
+  assert.equal(stateDir({}, home), join(home, ".jobwise"));
+  assert.equal(stateDir({ JOBWISE_STATE: "  " }, home), join(home, ".jobwise"));
   const custom = join(tmpdir(), "jp-state");
-  assert.equal(stateDir({ JOBPILOT_STATE: custom }, home), custom);
-  assert.equal(stateDir({ JOBPILOT_STATE: "~/jp" }, home), join(home, "jp"));
+  assert.equal(stateDir({ JOBWISE_STATE: custom }, home), custom);
+  assert.equal(stateDir({ JOBWISE_STATE: "~/jp" }, home), join(home, "jp"));
 });
 
 test("default config: persistent headed Chromium, no isolated, no extension", () => {
@@ -71,8 +71,8 @@ test("ensureConfig writes the default once and keeps an existing file", () => {
 test("npx invocation per platform", () => {
   const posix = npxInvocation("/s/playwright.json", "linux");
   assert.deepEqual(posix, { command: "npx", args: ["-y", MCP_PACKAGE, "--config", "/s/playwright.json"], shell: false });
-  const win = npxInvocation("C:\\Users\\A B\\.jobpilot\\playwright.json", "win32");
-  assert.equal(win.command, `npx.cmd -y ${MCP_PACKAGE} --config "C:\\Users\\A B\\.jobpilot\\playwright.json"`);
+  const win = npxInvocation("C:\\Users\\A B\\.jobwise\\playwright.json", "win32");
+  assert.equal(win.command, `npx.cmd -y ${MCP_PACKAGE} --config "C:\\Users\\A B\\.jobwise\\playwright.json"`);
   assert.equal(win.shell, true);
   assert.deepEqual(win.args, []);
   assert.throws(() => npxInvocation('C:\\bad"path\\playwright.json', "win32"));
@@ -81,8 +81,8 @@ test("npx invocation per platform", () => {
 test("hook runner picks a Python and fails closed", () => {
   assert.deepEqual(pythonCandidates({}, "linux"), [["python3"], ["python"]]);
   assert.deepEqual(pythonCandidates({}, "win32"), [["py", "-3"], ["python"], ["python3"]]);
-  assert.deepEqual(pythonCandidates({ JOBPILOT_PYTHON: "/opt/py" }, "linux"), [["/opt/py"]]);
+  assert.deepEqual(pythonCandidates({ JOBWISE_PYTHON: "/opt/py" }, "linux"), [["/opt/py"]]);
   const output = JSON.parse(failClosed("no python"));
   assert.equal(output.hookSpecificOutput.permissionDecision, "ask");
-  assert.match(output.hookSpecificOutput.permissionDecisionReason, /^JobPilot: /);
+  assert.match(output.hookSpecificOutput.permissionDecisionReason, /^Jobwise: /);
 });

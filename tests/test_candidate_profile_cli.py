@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from jobpilot import db
-from jobpilot.profile import extension_backup
+from jobwise import db
+from jobwise.profile import extension_backup
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BASIC = FIXTURES / "resume_basic.md"

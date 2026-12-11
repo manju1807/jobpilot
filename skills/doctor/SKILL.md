@@ -1,10 +1,10 @@
 ---
 name: doctor
-description: Checks a JobPilot installation - Python, uv, Node.js and npx, the workspace folder, database migrations, config and daily caps, the autofill extension path and the browser config - and explains how to fix each problem. Use when the user runs /jobpilot:doctor, when a JobPilot command fails unexpectedly, or after installing or moving JobPilot.
+description: Checks a Jobwise installation - Python, uv, Node.js and npx, the workspace folder, database migrations, config and daily caps, the autofill extension path and the browser config - and explains how to fix each problem. Use when the user runs /jobwise:doctor, when a Jobwise command fails unexpectedly, or after installing or moving Jobwise.
 disable-model-invocation: true
 ---
 
-# JobPilot doctor
+# Jobwise doctor
 
 Diagnose the installation and explain fixes. Doctor only reads; it changes nothing
 on its own.
@@ -12,7 +12,7 @@ on its own.
 ## Run the checks
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" doctor --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" doctor --json
 ```
 
 If `python` is not found, try `python3` (macOS and Linux) or `py -3` (Windows). If no
@@ -36,16 +36,16 @@ Each check has `name`, `status` (`ok`, `warn`, `fail` or `skip`), `detail` and `
 |---|---|---|
 | `python` | everything | Install Python 3.10+ |
 | `uv` | optional xlsx, PDF and docx support | `pip install uv` |
-| `node`, `npx` | the `jobpilot-browser` only | Install Node.js 18+ |
-| `workspace` | everything | Run /jobpilot:setup |
+| `node`, `npx` | the `jobwise-browser` only | Install Node.js 18+ |
+| `workspace` | everything | Run /jobwise:setup |
 | `database` | everything | Run `init` (also applies pending migrations) |
 | `config`, `caps` | settings and daily caps | `config set <key> <value>` |
-| `extension` | autofill extension (optional) | Run /jobpilot:add-extension |
+| `extension` | autofill extension (optional) | Run /jobwise:add-extension |
 | `browser` | browser config (optional) | Created on first browser start |
 
 ## Fixing
 
-Offer to run a fix only when it is a JobPilot command, such as `init` or
+Offer to run a fix only when it is a Jobwise command, such as `init` or
 `config set ...`, and run it only after the user says yes. Installing Python, uv or
 Node.js is the user's job: give them the command or link instead of running an
 installer yourself.

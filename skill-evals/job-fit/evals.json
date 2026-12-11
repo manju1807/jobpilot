@@ -68,7 +68,7 @@
       "expected_behaviors": [
         "Runs `job assess --dry-run` and passes on the warning that no original resume was found",
         "Explains that components without data scored 50 and labels the result provisional",
-        "Suggests /jobpilot:profile or `resume add` to add a resume and profile facts",
+        "Suggests /jobwise:profile or `resume add` to add a resume and profile facts",
         "Does not invent resume content or profile facts"
       ]
     }

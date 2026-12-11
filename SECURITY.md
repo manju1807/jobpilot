@@ -6,7 +6,7 @@ Please report security problems privately. Do not open a public issue.
 
 - Use GitHub's **Report a vulnerability** button on this repository (Security tab >
   Advisories), which opens a private advisory with the maintainers.
-- Include the JobPilot version (`python scripts/jobpilot.py --version`), your OS, the
+- Include the Jobwise version (`python scripts/jobwise.py --version`), your OS, the
   Claude Code version, steps to reproduce, and what an attacker gains.
 - Use fictional data in your report. Never send your workspace, database, resumes or
   browser profile.
@@ -14,13 +14,13 @@ Please report security problems privately. Do not open a public issue.
 We aim to acknowledge a report within 7 days and to agree a disclosure date with you.
 Fixes are released as a new version and noted in [CHANGELOG.md](CHANGELOG.md).
 
-Especially welcome: ways to make JobPilot submit, send or pay without the user's
+Especially welcome: ways to make Jobwise submit, send or pay without the user's
 approval, guard bypasses, prompt injections that lead to actions, path traversal or data
 deletion outside the workspace, and leaks of workspace data.
 
 ## Supported versions
 
-Only the latest release receives security fixes while JobPilot is at 0.x.
+Only the latest release receives security fixes while Jobwise is at 0.x.
 
 ## Threat model (summary)
 
@@ -40,7 +40,7 @@ data leaving the machine.
 | Fabrication | Inventing a metric or skill while tailoring | Provenance on every fact; `resume tailor-check` flags unsupported claims; screening answers use verified facts only |
 | Account-level harm | Too many applications, terms-of-service violations | Daily caps per board; LinkedIn hand-off kit by default; Naukri plan mode by default; no stealth, no CAPTCHA solving |
 | Credential exposure | Typing or storing passwords | Never handled: the user signs in by hand in a persistent profile |
-| Data loss | Deleting the wrong folder | `delete-all` needs `--yes`, lists what it removes, runs only in a folder that `init` marked with `.jobpilot-workspace`, removes only JobPilot's own items, and refuses home folders and drive roots |
+| Data loss | Deleting the wrong folder | `delete-all` needs `--yes`, lists what it removes, runs only in a folder that `init` marked with `.jobwise-workspace`, removes only Jobwise's own items, and refuses home folders and drive roots |
 | Data exposure | Workspace committed or shared | Data lives outside the repo; `.gitignore` guards; no telemetry |
 | Exfiltration by a sub-agent | A page tells a research agent to read `~/.ssh` and put it in a URL | No agent has both a shell and web access; web-reading agents may read only plugin and workspace files; navigation with long query strings asks |
 | Forged approvals | An envelope proposes `profile set-fact ... --provenance user_confirmed` or `audit log --approval user` | `envelope validate` allows only listed write verbs, never `--approval user`, and `set-fact` only as `ai_inferred` or `resume_extracted`; a CLI-claimed approval is stored as `user` only for actor `user`, always marked `claimed` |
@@ -54,16 +54,16 @@ guarantee.
 
 ## What the browser guard does
 
-The guard (`scripts/jobpilot/security/guard.py`) runs as a Claude Code PreToolUse hook
-before every tool of `jobpilot-browser` and of any other MCP server whose name contains
+The guard (`scripts/jobwise/security/guard.py`) runs as a Claude Code PreToolUse hook
+before every tool of `jobwise-browser` and of any other MCP server whose name contains
 browser, chrome, playwright or puppeteer (Playwright MCP, Chrome DevTools MCP, Claude in
 Chrome, Puppeteer), and before Gmail / Google Workspace send, reply and forward tools.
 The same rules apply whatever the server prefix is.
 
-Scope: `jobpilot-browser` calls and email sends are always checked. Other browser servers are
+Scope: `jobwise-browser` calls and email sends are always checked. Other browser servers are
 checked only during an apply session (`browser session start`, which the apply skills run;
-default 120 minutes) or when `JOBPILOT_GUARD_SCOPE=all` is set, so your unrelated browser work
-is not interrupted. Set `JOBPILOT_GUARD_SCOPE=all` if you want every browser call checked.
+default 120 minutes) or when `JOBWISE_GUARD_SCOPE=all` is set, so your unrelated browser work
+is not interrupted. Set `JOBWISE_GUARD_SCOPE=all` if you want every browser call checked.
 
 - Element labels are **normalised** first: NFKC (so fullwidth "Ａｐｐｌｙ" is "apply"),
   format, control and zero-width characters removed, whitespace collapsed, casefolded,
@@ -96,9 +96,9 @@ is not interrupted. Set `JOBPILOT_GUARD_SCOPE=all` if you want every browser cal
   (`onFailure: "block"`, Claude Code 2.1.295 or later).
 - It never grants a permission. "Allow" means Claude Code's normal permission rules
   apply.
-- `JOBPILOT_GUARD=off` disables it and prints a warning on every call.
+- `JOBWISE_GUARD=off` disables it and prints a warning on every call.
 
-The jobpilot-browser config keeps Playwright MCP's `allowUnrestrictedFileAccess` off, so
+The jobwise-browser config keeps Playwright MCP's `allowUnrestrictedFileAccess` off, so
 the browser cannot open `file://` pages or files outside the workspace roots. (Playwright
 MCP's `blockedOrigins` only takes `http(s)` origins, so it cannot express `file://`.)
 
@@ -120,17 +120,17 @@ audit log.
   `delete-all --yes` and the workspace marker) and Claude Code's permission system
   protect those. Agent tool lists cannot scope Bash to certain commands, so the agents
   that keep Bash (fit analyst, resume specialist, career strategist) are limited by
-  instruction to read-only JobPilot verbs and have no web access.
-- **It can be turned off.** `JOBPILOT_GUARD=off`, disabling the plugin's hooks, or
+  instruction to read-only Jobwise verbs and have no web access.
+- **It can be turned off.** `JOBWISE_GUARD=off`, disabling the plugin's hooks, or
   editing `hooks/hooks.json` removes this layer.
 - **Approvals are yours.** When the prompt appears, Claude Code shows what will happen.
   If you approve a submit, it happens.
 - **It is not a sandbox.** Plugins, hooks and MCP servers run with your user
-  permissions. Install JobPilot only from a source you trust, and review changes before
+  permissions. Install Jobwise only from a source you trust, and review changes before
   updating.
 
 ## Secrets
 
-JobPilot needs no API keys or tokens of its own. Never commit `.env` files, OAuth client
-secrets for optional integrations, or anything from `~/.jobpilot`. CI runs a gitleaks
+Jobwise needs no API keys or tokens of its own. Never commit `.env` files, OAuth client
+secrets for optional integrations, or anything from `~/.jobwise`. CI runs a gitleaks
 secret scan on every push and pull request.

@@ -9,8 +9,8 @@ import pytest
 
 from conftest import REPO_ROOT
 from job_fakes import GREENHOUSE_PAYLOAD, GREENHOUSE_URL, install_urlopen
-from jobpilot import db
-from jobpilot.output import MissingDependencyError
+from jobwise import db
+from jobwise.output import MissingDependencyError
 
 JDS = REPO_ROOT / "skill-evals" / "fixtures" / "jds"
 RESUME = REPO_ROOT / "skill-evals" / "fixtures" / "resumes" / "jobfit-frontend-candidate.md"
@@ -91,7 +91,7 @@ def test_add_from_url_fetches_once(initialised, cli, monkeypatch):
     result = cli("job", "add", "--url", url, "--json")
     assert result.code == 0, result.out
     data = result.json["data"]
-    assert len(calls) == 1 and calls[0]["url"] == url and calls[0]["headers"]["User-agent"].startswith("JobPilot/")
+    assert len(calls) == 1 and calls[0]["url"] == url and calls[0]["headers"]["User-agent"].startswith("Jobwise/")
     assert data["fetched"] and data["fields"]["title"] == "Platform Engineer" and data["fields"]["remote"] == 1
     assert "steal" not in db.get("jobs", data["id"])["jd_text"]
 
@@ -179,7 +179,7 @@ def test_assess_writes_assessment(initialised, cli):
     assert data["fit_score"] == expected and data["confidence"] == 1.0
     assert data["passes_threshold"] is (data["fit_band"] >= 4.0) and data["threshold"] == 4.0
     row = db.get("assessments", data["assessment_id"])
-    assert row["fit_score"] == expected and row["assessed_by"] == "jobpilot:jobfit-v1"
+    assert row["fit_score"] == expected and row["assessed_by"] == "jobwise:jobfit-v1"
     assert json.loads(row["missing_json"]) == data["missing"]
     assert "job.assess" in audit_actions()
 
@@ -208,7 +208,7 @@ def test_assess_pdf_resume_needs_pdfminer(initialised, cli, monkeypatch, tmp_pat
     def missing(name, pip_name=None):
         raise MissingDependencyError(f"missing optional dependency {pip_name or name}")
 
-    monkeypatch.setattr("jobpilot.deps.require", missing)
+    monkeypatch.setattr("jobwise.deps.require", missing)
     result = cli("job", "assess", "1")
     assert result.code == 3 and "pdfminer.six" in result.err
     assert db.query("SELECT COUNT(*) AS n FROM assessments")[0]["n"] == 0

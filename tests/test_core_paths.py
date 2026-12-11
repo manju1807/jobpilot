@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from jobpilot import paths
-from jobpilot.output import ValidationError
+from jobwise import paths
+from jobwise.output import ValidationError
 
 
 @pytest.fixture(autouse=True)
@@ -22,18 +22,18 @@ def test_state_dir_uses_env(jp_env):
 
 
 def test_state_dir_defaults_to_home(jp_env, monkeypatch):
-    monkeypatch.delenv("JOBPILOT_STATE")
-    assert paths.state_dir() == jp_env.home / ".jobpilot"
+    monkeypatch.delenv("JOBWISE_STATE")
+    assert paths.state_dir() == jp_env.home / ".jobwise"
 
 
-def test_workspace_default_is_home_jobpilot(jp_env, monkeypatch):
-    monkeypatch.delenv("JOBPILOT_HOME")
-    assert paths.workspace_dir() == jp_env.home / "JobPilot"
+def test_workspace_default_is_home_jobwise(jp_env, monkeypatch):
+    monkeypatch.delenv("JOBWISE_HOME")
+    assert paths.workspace_dir() == jp_env.home / "Jobwise"
     assert paths.workspace_source() == "default"
 
 
 def test_workspace_from_config(jp_env, monkeypatch, tmp_path):
-    monkeypatch.delenv("JOBPILOT_HOME")
+    monkeypatch.delenv("JOBWISE_HOME")
     configured = tmp_path / "from-config"
     paths.save_config({"workspace": str(configured)})
     assert paths.workspace_dir() == configured.resolve()
@@ -59,17 +59,17 @@ def test_explicit_argument_beats_everything(jp_env, tmp_path):
 
 
 def test_tilde_is_expanded(jp_env, monkeypatch):
-    monkeypatch.setenv("JOBPILOT_HOME", "~/custom-ws")
+    monkeypatch.setenv("JOBWISE_HOME", "~/custom-ws")
     assert paths.workspace_dir() == (jp_env.home / "custom-ws").resolve()
 
 
 def test_blank_env_is_ignored(jp_env, monkeypatch):
-    monkeypatch.setenv("JOBPILOT_HOME", "   ")
-    assert paths.workspace_dir() == jp_env.home / "JobPilot"
+    monkeypatch.setenv("JOBWISE_HOME", "   ")
+    assert paths.workspace_dir() == jp_env.home / "Jobwise"
 
 
 def test_db_and_audit_paths(jp_env):
-    assert paths.db_path() == jp_env.workspace.resolve() / "jobpilot.db"
+    assert paths.db_path() == jp_env.workspace.resolve() / "jobwise.db"
     assert paths.audit_log_path() == jp_env.workspace.resolve() / "audit" / "audit.jsonl"
 
 
@@ -112,4 +112,4 @@ def test_non_object_config_raises(jp_env):
 
 
 def test_plugin_root_contains_scripts():
-    assert (paths.plugin_root() / "scripts" / "jobpilot.py").is_file()
+    assert (paths.plugin_root() / "scripts" / "jobwise.py").is_file()

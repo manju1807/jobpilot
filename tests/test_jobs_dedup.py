@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from jobpilot.jobs import dedup
+from jobwise.jobs import dedup
 
 
 @pytest.mark.parametrize(

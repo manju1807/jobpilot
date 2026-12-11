@@ -1,6 +1,6 @@
-"""argparse root for `python scripts/jobpilot.py <group> <verb>`.
+"""argparse root for `python scripts/jobwise.py <group> <verb>`.
 
-Every module in jobpilot/commands/ that exposes `register(subparsers)` is imported
+Every module in jobwise/commands/ that exposes `register(subparsers)` is imported
 and registered, so adding a command group never edits this file.
 
 Command contract for package authors:
@@ -23,7 +23,7 @@ from typing import Sequence
 
 from . import __version__, commands, output, paths
 
-DEBUG_ENV = "JOBPILOT_DEBUG"
+DEBUG_ENV = "JOBWISE_DEBUG"
 
 
 class Parser(argparse.ArgumentParser):
@@ -47,12 +47,12 @@ def discover_command_modules() -> list:
 
 def build_parser() -> Parser:
     parser = Parser(
-        prog="jobpilot",
-        description="JobPilot: local-first, human-approved job-search copilot.",
+        prog="jobwise",
+        description="Jobwise: local-first, human-approved job-search copilot.",
     )
-    parser.add_argument("--version", action="version", version=f"jobpilot {__version__}")
+    parser.add_argument("--version", action="version", version=f"jobwise {__version__}")
     parser.add_argument("--json", action="store_true", help="machine output envelope")
-    parser.add_argument("--workspace", metavar="DIR", help="workspace folder (overrides JOBPILOT_HOME)")
+    parser.add_argument("--workspace", metavar="DIR", help="workspace folder (overrides JOBWISE_HOME)")
     subparsers = parser.add_subparsers(dest="command", metavar="<command>")
     for module in discover_command_modules():
         module.register(subparsers)

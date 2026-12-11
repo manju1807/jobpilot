@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from jobpilot.profile import extract, sections
+from jobwise.profile import extract, sections
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TODAY = date(2026, 12, 1)

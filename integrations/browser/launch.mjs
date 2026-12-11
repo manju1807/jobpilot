@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Starts the jobpilot-browser MCP server (Playwright MCP) for Claude Code.
+// Starts the jobwise-browser MCP server (Playwright MCP) for Claude Code.
 //
 // .mcp.json runs: node "${CLAUDE_PLUGIN_ROOT}/integrations/browser/launch.mjs"
 //
-// 1. Resolve the state dir: JOBPILOT_STATE, else ~/.jobpilot.
+// 1. Resolve the state dir: JOBWISE_STATE, else ~/.jobwise.
 // 2. If <state>/playwright.json is missing, write the default from
 //    playwright.config.template.json (persistent Chromium profile, headed, no extension,
 //    allowUnrestrictedFileAccess false).
-//    `jobpilot.py browser config` writes the same file with extension args.
+//    `jobwise.py browser config` writes the same file with extension args.
 // 3. Spawn `npx -y @playwright/mcp@<pinned> --config <file>` with stdio inherited, forward
 //    signals, and exit with the child's exit code.
 //
@@ -28,9 +28,9 @@ export const TEMPLATE_PATH = join(HERE, "playwright.config.template.json");
 const FORWARDED_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
 
 export function stateDir(env = process.env, home = homedir()) {
-  const raw = (env.JOBPILOT_STATE || "").trim();
+  const raw = (env.JOBWISE_STATE || "").trim();
   if (!raw) {
-    return join(home, ".jobpilot");
+    return join(home, ".jobwise");
   }
   const expanded = raw === "~" || raw.startsWith("~/") || raw.startsWith("~\\") ? join(home, raw.slice(1)) : raw;
   return resolve(expanded);
@@ -92,7 +92,7 @@ function run() {
   const state = stateDir();
   const { file, created } = ensureConfig(state);
   if (created) {
-    process.stderr.write(`jobpilot-browser: wrote default config ${file}\n`);
+    process.stderr.write(`jobwise-browser: wrote default config ${file}\n`);
   }
   const { command, args, shell } = npxInvocation(file);
   const child = spawn(command, args, { stdio: "inherit", shell, windowsHide: true, env: spawnEnv() });
@@ -105,7 +105,7 @@ function run() {
     process.on(signal, () => forward(signal));
   }
   child.on("error", (error) => {
-    process.stderr.write(`jobpilot-browser: could not start npx (${error.message}). Install Node.js 18+ with npx.\n`);
+    process.stderr.write(`jobwise-browser: could not start npx (${error.message}). Install Node.js 18+ with npx.\n`);
     process.exit(1);
   });
   child.on("exit", (code, signal) => {
@@ -125,7 +125,7 @@ if (isEntryPoint()) {
   try {
     run();
   } catch (error) {
-    process.stderr.write(`jobpilot-browser: ${error.message}\n`);
+    process.stderr.write(`jobwise-browser: ${error.message}\n`);
     process.exit(1);
   }
 }

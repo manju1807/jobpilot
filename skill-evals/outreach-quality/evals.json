@@ -1,6 +1,6 @@
 {
   "skill_name": "outreach",
-  "description": "Quality of /jobpilot:outreach drafts: specific rather than generic, no invented facts, within platform length limits, drafts only, logged as drafts. All people, companies and messages are fictional.",
+  "description": "Quality of /jobwise:outreach drafts: specific rather than generic, no invented facts, within platform length limits, drafts only, logged as drafts. All people, companies and messages are fictional.",
   "evals": [
     {
       "id": "referral-linkedin-note",

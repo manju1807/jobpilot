@@ -1,5 +1,5 @@
 ---
-description: A single lookup must be answered directly, without starting JobPilot's specialist agents.
+description: A single lookup must be answered directly, without starting Jobwise's specialist agents.
 tags: [orchestration, routing]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill, Agent]

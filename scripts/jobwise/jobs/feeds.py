@@ -7,7 +7,7 @@ Endpoints (see references/boards/<board>.md):
 * Ashby:      https://api.ashbyhq.com/posting-api/job-board/{name}?includeCompensation=true
 
 Each adapter turns the board's JSON into job values for `intake.finish_values`.
-One request per board; JobPilot never follows links from the feed.
+One request per board; Jobwise never follows links from the feed.
 """
 
 from __future__ import annotations

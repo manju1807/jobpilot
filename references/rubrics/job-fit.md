@@ -1,6 +1,6 @@
 # Job-fit rubric
 
-Used by `job assess <id>` (`scripts/jobpilot/scoring/jobfit.py`), the `job-fit` skill
+Used by `job assess <id>` (`scripts/jobwise/scoring/jobfit.py`), the `job-fit` skill
 and the `job-fit-analyst` agent. The numbers are deterministic. The model explains them
 and never changes them.
 
@@ -43,7 +43,7 @@ skills never count.
 ## Fact keys
 
 Job fit reads the same keys that `profile import-resume` and `profile import-extension`
-write. They are defined once, in `scripts/jobpilot/profile/keys.py`. Older spellings
+write. They are defined once, in `scripts/jobwise/profile/keys.py`. Older spellings
 are still read as fallbacks, after the canonical key.
 
 | Input | Canonical key | Fallbacks |
@@ -130,7 +130,7 @@ With all seven, confidence is 1.0. With none, it is 0.2. Report low confidence
 
 `passes_threshold` is `fit_band ≥ fit_threshold` (config, default 4.0).
 
-- **Below the threshold:** JobPilot does not prepare an application unless the user gives
+- **Below the threshold:** Jobwise does not prepare an application unless the user gives
   an explicit override reason in the chat.
 - **Recording the override:** the reason is stored on the application with
   `app add --job <id> --channel <c> --override-reason "<reason>"`.

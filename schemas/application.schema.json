@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jobpilot.local/schemas/application.schema.json",
+  "$id": "https://jobwise.local/schemas/application.schema.json",
   "title": "Application",
   "description": "A tracked job application (architecture.md section 8). Spreadsheet labels map 1:1 to status: To apply, Applied, Viewed, Shortlisted, Interview, Offer, Rejected, Withdrawn.",
   "type": "object",

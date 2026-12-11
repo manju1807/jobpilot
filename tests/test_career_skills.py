@@ -8,12 +8,12 @@ import re
 import pytest
 
 from conftest import REPO_ROOT
-from jobpilot.scoring import offer as om
+from jobwise.scoring import offer as om
 
 SKILLS = ("interview", "upskill-gap", "salary")
 MAX_DESCRIPTION = 1024
 MAX_BODY_LINES = 500
-CLI_CALL = 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py"'
+CLI_CALL = 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py"'
 REFERENCE_RE = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/(references/[A-Za-z0-9_\-/]+\.(?:md|json))")
 
 

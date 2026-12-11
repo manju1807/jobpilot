@@ -89,7 +89,7 @@ def resolve(conn: sqlite3.Connection | None, ref: str) -> tuple[str, dict | None
             raise ValidationError(f"no resume with id {ref}")
         return row["path"], row
     if ref.isdigit() and not Path(ref).exists():
-        raise ValidationError(f"no resume with id {ref}: JobPilot is not initialised, give a file path")
+        raise ValidationError(f"no resume with id {ref}: Jobwise is not initialised, give a file path")
     return ref, None
 
 

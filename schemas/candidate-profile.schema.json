@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jobpilot.local/schemas/candidate-profile.schema.json",
+  "$id": "https://jobwise.local/schemas/candidate-profile.schema.json",
   "title": "Candidate profile",
   "description": "The candidate's facts as dotted keys (e.g. contact.email, skills.react, experience.total_months), each with provenance (architecture.md sections 1 and 8). Only user_confirmed, resume_extracted and source_verified facts may be used for tailoring and screening answers.",
   "type": "object",

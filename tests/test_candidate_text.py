@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from jobpilot.output import UsageError, ValidationError
-from jobpilot.profile import text as doc_text
+from jobwise.output import UsageError, ValidationError
+from jobwise.profile import text as doc_text
 from pdf_builder import build_blank_pdf, build_pdf
 
 FIXTURES = Path(__file__).parent / "fixtures"

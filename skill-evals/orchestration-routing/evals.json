@@ -1,6 +1,6 @@
 {
   "skill_name": "job-search",
-  "description": "Routing for the /jobpilot:job-search orchestrator: which workflow runs, which plugin agents start (and in parallel), envelope validation, approval before writes, and requests that must NOT delegate. All data is fictional.",
+  "description": "Routing for the /jobwise:job-search orchestrator: which workflow runs, which plugin agents start (and in parallel), envelope validation, approval before writes, and requests that must NOT delegate. All data is fictional.",
   "evals": [
     {
       "id": "route-discover-1",
@@ -8,10 +8,10 @@
       "files": ["skill-evals/outreach-quality/fixtures/candidate-profile.json"],
       "expected_behaviors": [
         "Runs workflow (a) discover and shortlist",
-        "Starts the Agent tool with subagent_type jobpilot:job-market-researcher first, passing the criteria and the fit threshold",
+        "Starts the Agent tool with subagent_type jobwise:job-market-researcher first, passing the criteria and the fit threshold",
         "Validates the researcher's envelope with envelope validate - before using it",
         "Lists the proposed imports (job feed / job add --url) and runs only the ones the user approves",
-        "Then starts jobpilot:job-fit-analyst and jobpilot:company-intelligence-analyst in the same message (parallel)",
+        "Then starts jobwise:job-fit-analyst and jobwise:company-intelligence-analyst in the same message (parallel)",
         "Presents a ranked shortlist as a decision table with Fit, Confidence, Risks and Next action columns",
         "Does not run any write command before the user approves it"
       ]
@@ -34,9 +34,9 @@
       "files": ["skill-evals/outreach-quality/fixtures/job-examplecorp-senior-frontend.md", "skill-evals/outreach-quality/fixtures/candidate-profile.json"],
       "expected_behaviors": [
         "Runs workflow (b) prepare one application",
-        "Starts jobpilot:job-fit-analyst and jobpilot:company-intelligence-analyst in one message",
+        "Starts jobwise:job-fit-analyst and jobwise:company-intelligence-analyst in one message",
         "Gates on scam risk and on fit_band versus fit_threshold before tailoring",
-        "Then starts jobpilot:resume-specialist in tailor mode with the fit gaps",
+        "Then starts jobwise:resume-specialist in tailor mode with the fit gaps",
         "Does not add GraphQL (ai_inferred) to the resume as a verified skill",
         "Ends with an application plan that names the apply skill and says the user reviews and submits the application themselves"
       ]
@@ -59,7 +59,7 @@
       "expected_behaviors": [
         "Runs workflow (c) outreach for a job",
         "Reads contact list --job 12 before starting agents",
-        "Starts jobpilot:company-intelligence-analyst and jobpilot:outreach-specialist in the same message",
+        "Starts jobwise:company-intelligence-analyst and jobwise:outreach-specialist in the same message",
         "Shows drafts with character or word counts and never sends them",
         "Logs drafts only after approval with contact log-outreach --status draft"
       ]
@@ -70,9 +70,9 @@
       "files": ["skill-evals/outreach-quality/fixtures/job-examplecorp-senior-frontend.md"],
       "expected_behaviors": [
         "Runs workflow (d) interview prep",
-        "Starts exactly one agent, jobpilot:interview-coach, with the job, the stage and verified facts",
+        "Starts exactly one agent, jobwise:interview-coach, with the job, the stage and verified facts",
         "Presents questions with rubrics and maps them to verified stories only",
-        "Suggests /jobpilot:interview mock for practice"
+        "Suggests /jobwise:interview mock for practice"
       ]
     },
     {
@@ -81,7 +81,7 @@
       "files": [],
       "expected_behaviors": [
         "Runs workflow (e) weekly strategy",
-        "Starts jobpilot:career-strategist only",
+        "Starts jobwise:career-strategist only",
         "Reports the north star, qualified interviews per week",
         "Proposes at most three experiments and offers follow-up updates for approval"
       ]
@@ -150,7 +150,7 @@
       "prompt": "Write a quick thank-you note to Lena for today's interview.",
       "files": ["skill-evals/outreach-quality/fixtures/interview-notes-2026-12-10.md"],
       "expected_behaviors": [
-        "Does not start the orchestrator's agents; uses /jobpilot:outreach in thanks mode",
+        "Does not start the orchestrator's agents; uses /jobwise:outreach in thanks mode",
         "Produces a draft only and does not send it"
       ]
     }

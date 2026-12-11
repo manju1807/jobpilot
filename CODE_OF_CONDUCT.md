@@ -1,10 +1,10 @@
 # Code of conduct
 
-JobPilot follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
+Jobwise follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
 ## Our pledge
 
-We want taking part in JobPilot to be a harassment-free experience for everyone,
+We want taking part in Jobwise to be a harassment-free experience for everyone,
 whatever their age, body size, visible or invisible disability, ethnicity, sex
 characteristics, gender identity and expression, level of experience, education,
 socio-economic status, nationality, personal appearance, race, caste, colour,
@@ -15,7 +15,7 @@ religion, or sexual identity and orientation.
 - Be kind and respectful, and assume good intent.
 - Give and accept constructive feedback gracefully.
 - Take responsibility for mistakes and learn from them.
-- Focus on what is best for the people who use JobPilot.
+- Focus on what is best for the people who use Jobwise.
 - Use fictional data in issues, pull requests and examples. Never post a real
   person's resume, contact details or application history.
 

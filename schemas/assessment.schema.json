@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jobpilot.local/schemas/assessment.schema.json",
+  "$id": "https://jobwise.local/schemas/assessment.schema.json",
   "title": "Assessment",
   "description": "A job-fit and scam assessment (architecture.md sections 8 and 12). The database stores matched, missing, evidence and scam_reasons in *_json columns.",
   "type": "object",

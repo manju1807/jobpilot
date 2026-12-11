@@ -1,6 +1,6 @@
 """`browser config [--extension path] [--backend]` and `browser status` (package C).
 
-``config`` writes ``<state>/playwright.json`` for the jobpilot-browser MCP server
+``config`` writes ``<state>/playwright.json`` for the jobwise-browser MCP server
 (``@playwright/mcp``) from integrations/browser/playwright.config.template.json:
 
 * ``browser.browserName`` "chromium", ``launchOptions.channel`` "chromium" (Playwright's
@@ -50,14 +50,14 @@ COPY_IGNORED = ("node_modules", ".git")
 PERMISSION_KEYS = ("permissions", "host_permissions")
 MANIFEST_V3 = 3
 MAX_SLUG_CHARS = 40
-RECONNECT_HINT = ("Restart Claude Code, or run /mcp and reconnect jobpilot-browser, "
+RECONNECT_HINT = ("Restart Claude Code, or run /mcp and reconnect jobwise-browser, "
                   "so the browser restarts with the new config.")
 CHROME_EXTENSION_NOTE = ("Branded Google Chrome 137+ ignores --load-extension, so the extension is "
                          "not loaded with backend 'chrome'. Use backend 'playwright' to load it.")
 
 
 def register(subparsers) -> None:
-    _, verbs = group_parser(subparsers, "browser", "configure the jobpilot-browser (Playwright MCP)")
+    _, verbs = group_parser(subparsers, "browser", "configure the jobwise-browser (Playwright MCP)")
     config = verbs.add_parser("config", help="write <state>/playwright.json")
     config.add_argument("--extension", metavar="PATH",
                         help="unpacked MV3 extension folder (or its parent with a dist/ folder)")
@@ -189,7 +189,7 @@ def check_source(source: Path) -> None:
     state = paths.state_dir().resolve()
     resolved = source.resolve()
     if resolved == state or resolved in state.parents:
-        raise ValidationError(f"refusing to copy {source}: it contains the JobPilot state dir {state}")
+        raise ValidationError(f"refusing to copy {source}: it contains the Jobwise state dir {state}")
     if _is_link(source):
         raise ValidationError(f"refusing to copy {source}: the extension folder is a symlink or junction")
     for root, dirs, files in os.walk(source, followlinks=False):

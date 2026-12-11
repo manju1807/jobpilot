@@ -1,13 +1,13 @@
 """Package R: every CLI call written in a skill or agent must exist in the real CLI.
 
-Skills and agents tell Claude to run `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py"
+Skills and agents tell Claude to run `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py"
 <group> <verb> ...`. A renamed verb or flag would only fail at run time, in front of a
 user, so this test reads every SKILL.md, skill reference file and agent, pulls out the
 commands they mention and checks each group, verb and long flag against the argparse
-tree that `scripts/jobpilot.py --help` prints.
+tree that `scripts/jobwise.py --help` prints.
 
 Commands are found in four places:
-* after `jobpilot.py"` on any line;
+* after `jobwise.py"` on any line;
 * inline code spans such as `app list --due --json`;
 * lines of fenced code blocks (continuation lines starting with `--` or `[--` are joined);
 * `"command": "..."` values (agent `proposed_writes` examples).
@@ -24,19 +24,19 @@ import pytest
 
 from conftest import REPO_ROOT
 
-from jobpilot import cli
+from jobwise import cli
 
 pytestmark = pytest.mark.integration
 
 GLOBAL_FLAGS = {"--json", "--workspace", "--help", "-h", "--version"}
-_AFTER_ENTRY_RE = re.compile(r'jobpilot\.py"?\s+([^\n`]*)')
+_AFTER_ENTRY_RE = re.compile(r'jobwise\.py"?\s+([^\n`]*)')
 _INLINE_RE = re.compile(r"`([^`\n]+)`")
 _COMMAND_VALUE_RE = re.compile(r'"command"\s*:\s*"([^"]+)"')
 _FENCE_RE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
 _FLAG_RE = re.compile(r"(?<![\w-])(--[a-z][a-z0-9-]*)")
 _SHELL_BREAK_RE = re.compile(r"\s(?:\||&&|;|<<|>)\s?")
 _VERB_RE = re.compile(r"^[a-z][a-z-]*$")
-_SKILL_REF_RE = re.compile(r"/jobpilot:([a-z][a-z0-9-]*)")
+_SKILL_REF_RE = re.compile(r"/jobwise:([a-z][a-z0-9-]*)")
 
 
 def _subcommands(parser: argparse.ArgumentParser) -> dict:

@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from jobpilot.scoring import jdmatch
+from jobwise.scoring import jdmatch
 
 RESUME = """Asha Rao
 Frontend Engineer | asha@example.com | +00 0000 000000

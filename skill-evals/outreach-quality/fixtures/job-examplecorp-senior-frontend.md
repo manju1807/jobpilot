@@ -1,6 +1,6 @@
 # Senior Frontend Engineer - Examplecorp (fictional)
 
-Job id in JobPilot: 12
+Job id in Jobwise: 12
 Source: https://examplecorp.example/careers/senior-frontend-engineer
 Location: Remote (India) or Bengaluru hybrid
 Team: Web Platform (owns the customer dashboard and the design system)

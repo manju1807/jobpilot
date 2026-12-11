@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from jobpilot.profile import tailor
+from jobwise.profile import tailor
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ORIGINAL = (FIXTURES / "resume_basic.md").read_text(encoding="utf-8")

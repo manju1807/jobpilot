@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from jobpilot import schema
-from jobpilot.output import ValidationError
+from jobwise import schema
+from jobwise.output import ValidationError
 
 EXPECTED_SCHEMAS = {
     "agent-envelope", "application", "assessment", "audit-event", "candidate-profile", "contact", "job",

@@ -1,7 +1,7 @@
 """Job intake: fetch one URL, build a normalised job row, save it with dedup.
 
 * `fetch(url)` (jobs/fetch.py) downloads exactly the URL given (no crawling), with a
-  generic ``JobPilot/<version>`` user agent, public hosts only, a deadline and a size cap.
+  generic ``Jobwise/<version>`` user agent, public hosts only, a deadline and a size cap.
 * `build_job(text, ...)` parses the JD text and applies explicit field overrides.
 * `save_job(conn, values)` reuses an existing job with the same source id, else the
   same ``dedup_key`` (company, title, location) or, without a company, the same JD
@@ -46,7 +46,7 @@ def fetch_jd_text(url: str) -> str:
 
 def wrap_untrusted(text: str, source: str | None) -> str:
     """Mark fetched text as data, using the shared section 9 wrapper."""
-    from jobpilot.security.untrusted import wrap
+    from jobwise.security.untrusted import wrap
 
     return wrap(text, source)
 

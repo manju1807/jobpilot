@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import jobpilot
+import jobwise
 import json
 import types
 
 import pytest
 
-from jobpilot import cli as cli_module
-from jobpilot import db, output, paths
+from jobwise import cli as cli_module
+from jobwise import db, output, paths
 
 WORKSPACE_DIRS = ["profile", "resumes/original", "resumes/tailored", "jobs", "applications",
                   "contacts", "reports", "audit"]
@@ -26,7 +26,7 @@ def test_init_creates_everything(jp_env, cli):
     assert data["schema_version"] == db.latest_version() and data["already_initialised"] is False
     for sub in WORKSPACE_DIRS:
         assert (jp_env.workspace / sub).is_dir(), sub
-    assert (jp_env.workspace / "jobpilot.db").is_file()
+    assert (jp_env.workspace / "jobwise.db").is_file()
     config = json.loads((jp_env.state / "config.json").read_text(encoding="utf-8"))
     assert config["region"] == "global" and config["currency"] == "USD"
     assert config["daily_caps"] == {"naukri": 10, "linkedin": 5, "ats": 15}
@@ -57,7 +57,7 @@ def test_init_keeps_user_settings(jp_env, cli):
 def test_init_with_workspace_flag_is_remembered(jp_env, cli, monkeypatch, tmp_path):
     target = tmp_path / "chosen"
     assert cli("init", "--workspace", str(target)).code == 0
-    monkeypatch.delenv("JOBPILOT_HOME")
+    monkeypatch.delenv("JOBWISE_HOME")
     status = cli("status", "--json")
     assert status.code == 0
     assert status.json["data"]["workspace"] == str(target.resolve())
@@ -66,8 +66,8 @@ def test_init_with_workspace_flag_is_remembered(jp_env, cli, monkeypatch, tmp_pa
 
 def test_human_output(jp_env, cli):
     result = cli("init")
-    assert "JobPilot initialised." in result.out
-    assert cli("init").out.startswith("JobPilot already initialised.")
+    assert "Jobwise initialised." in result.out
+    assert cli("init").out.startswith("Jobwise already initialised.")
 
 
 # --------------------------------------------------------------------------- status
@@ -78,11 +78,11 @@ def test_status_requires_init(jp_env, cli):
     assert result.code == 4
     assert result.json["ok"] is False and "not initialised" in result.json["error"]
     human = cli("status")
-    assert human.code == 4 and human.err.startswith("error: JobPilot is not initialised")
+    assert human.code == 4 and human.err.startswith("error: Jobwise is not initialised")
 
 
 def test_status_counts(initialised, cli):
-    from jobpilot import db
+    from jobwise import db
 
     now = db.utc_now()
     job = db.insert("jobs", {"title": "QA Engineer", "first_seen": now, "last_seen": now})
@@ -112,7 +112,7 @@ def test_doctor_before_init(jp_env, cli):
     assert checks["workspace"]["status"] == "fail" and checks["workspace"]["fix"]
     assert checks["database"]["status"] == "fail"
     assert checks["config"]["status"] == "warn"
-    assert not (jp_env.workspace / "jobpilot.db").exists(), "doctor must not create the database"
+    assert not (jp_env.workspace / "jobwise.db").exists(), "doctor must not create the database"
 
 
 def test_doctor_after_init(initialised, cli):
@@ -150,7 +150,7 @@ def test_doctor_reports_bad_config(initialised, cli):
 
 def test_doctor_human_output(initialised, cli):
     out = cli("doctor").out
-    assert out.startswith(f"JobPilot {jobpilot.__version__} doctor")
+    assert out.startswith(f"Jobwise {jobwise.__version__} doctor")
     assert "[  ok] python" in out and "fix:" in out
 
 
@@ -171,7 +171,7 @@ def test_export_writes_tables_and_profile(initialised, cli, tmp_path):
         assert isinstance(json.loads((out / f"{table}.json").read_text(encoding="utf-8")), list)
     assert (out / "profile" / "notes" / "a.md").read_text(encoding="utf-8") == "hello"
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["format"] == "jobpilot-export" and manifest["tables"]["schema_meta"] == 1
+    assert manifest["format"] == "jobwise-export" and manifest["tables"]["schema_meta"] == 1
     events = cli("audit", "list", "--json").json["data"]
     assert events[0]["action"] == "export" and events[0]["approval"] == "user"
 
@@ -202,22 +202,22 @@ def test_delete_all_refuses_without_yes(initialised, cli):
     assert result.code == 1
     assert result.json["ok"] is False and "--yes" in result.json["error"]
     would = result.json["data"]["would_delete"]
-    assert str(initialised.workspace.resolve() / "jobpilot.db") in would
-    assert (initialised.workspace / "jobpilot.db").exists()
+    assert str(initialised.workspace.resolve() / "jobwise.db") in would
+    assert (initialised.workspace / "jobwise.db").exists()
 
 
 def test_delete_all_with_yes(initialised, cli):
     keep = initialised.workspace / "unrelated.txt"
-    keep.write_text("not JobPilot's", encoding="utf-8")
+    keep.write_text("not Jobwise's", encoding="utf-8")
     cli("export")
     result = cli("delete-all", "--yes")
     assert result.code == 0
     assert result.out.startswith("Deleting permanently:")
-    assert "jobpilot.db" in result.out
-    assert not (initialised.workspace / "jobpilot.db").exists()
+    assert "jobwise.db" in result.out
+    assert not (initialised.workspace / "jobwise.db").exists()
     assert not (initialised.workspace / "profile").exists()
     assert not (initialised.workspace / "exports").exists()
-    assert keep.exists(), "only JobPilot's own items are removed"
+    assert keep.exists(), "only Jobwise's own items are removed"
     assert (initialised.state / "config.json").exists()
     assert cli("status").code == 4
 
@@ -235,36 +235,36 @@ def test_delete_all_include_state(initialised, cli):
 def test_delete_all_refuses_folders_without_the_marker(jp_env, cli, tmp_path):
     other = tmp_path / "not-a-workspace"
     (other / "jobs").mkdir(parents=True)
-    (other / "jobpilot.db").write_text("", encoding="utf-8")
+    (other / "jobwise.db").write_text("", encoding="utf-8")
     result = cli("--workspace", str(other), "delete-all", "--yes", "--include-state", "--json")
-    assert result.code == 2 and ".jobpilot-workspace" in result.json["error"]
+    assert result.code == 2 and ".jobwise-workspace" in result.json["error"]
     assert result.json["data"]["deleted"] == []
-    assert (other / "jobs").is_dir() and (other / "jobpilot.db").exists()
+    assert (other / "jobs").is_dir() and (other / "jobwise.db").exists()
 
 
 def test_init_writes_marker_and_delete_all_removes_it_last(initialised, cli):
-    marker = initialised.workspace / ".jobpilot-workspace"
-    assert json.loads(marker.read_text(encoding="utf-8"))["format"] == "jobpilot-workspace"
+    marker = initialised.workspace / ".jobwise-workspace"
+    assert json.loads(marker.read_text(encoding="utf-8"))["format"] == "jobwise-workspace"
     would = cli("delete-all", "--json").json["data"]["would_delete"]
-    assert would[-1] == str(initialised.workspace.resolve() / ".jobpilot-workspace")
+    assert would[-1] == str(initialised.workspace.resolve() / ".jobwise-workspace")
     assert cli("delete-all", "--yes").code == 0
     assert not marker.exists()
 
 
 def test_init_adds_marker_to_an_older_workspace(initialised, cli):
-    marker = initialised.workspace / ".jobpilot-workspace"
+    marker = initialised.workspace / ".jobwise-workspace"
     marker.unlink()
     assert cli("delete-all", "--yes", "--json").code == 2
-    assert (initialised.workspace / "jobpilot.db").exists()
+    assert (initialised.workspace / "jobwise.db").exists()
     assert str(marker) in cli("init", "--json").json["data"]["created"]
     assert cli("delete-all", "--yes", "--json").code == 0
 
 
 def test_delete_all_refuses_home_folder(jp_env, cli):
-    (jp_env.home / "jobpilot.db").write_text("", encoding="utf-8")
+    (jp_env.home / "jobwise.db").write_text("", encoding="utf-8")
     result = cli("--workspace", str(jp_env.home), "delete-all", "--yes", "--json")
     assert result.code == 2
-    assert (jp_env.home / "jobpilot.db").exists()
+    assert (jp_env.home / "jobwise.db").exists()
 
 
 def test_delete_all_when_nothing_exists(jp_env, cli):
@@ -283,7 +283,7 @@ def test_json_flag_anywhere(initialised, cli):
 def test_workspace_equals_form(jp_env, cli, tmp_path):
     target = tmp_path / "eq"
     assert cli(f"--workspace={target}", "init").code == 0
-    assert (target / "jobpilot.db").exists()
+    assert (target / "jobwise.db").exists()
     assert paths.workspace_source() != "flag", "the flag must not leak past one run"
 
 
@@ -298,7 +298,7 @@ def test_usage_errors_exit_1(jp_env, cli, argv):
 def test_help_and_version(jp_env, cli):
     assert cli("--help").code == 0
     version = cli("--version")
-    assert version.code == 0 and jobpilot.__version__ in version.out
+    assert version.code == 0 and jobwise.__version__ in version.out
 
 
 def test_command_discovery_registers_f_groups():
@@ -347,7 +347,7 @@ def test_exit_codes_and_envelope(jp_env, cli, monkeypatch, verb, code):
 def test_debug_env_reraises(jp_env, cli, monkeypatch):
     original = cli_module.discover_command_modules
     monkeypatch.setattr(cli_module, "discover_command_modules", lambda: [*original(), _fake_module()])
-    monkeypatch.setenv("JOBPILOT_DEBUG", "1")
+    monkeypatch.setenv("JOBWISE_DEBUG", "1")
     with pytest.raises(RuntimeError):
         cli("raise-bug")
 

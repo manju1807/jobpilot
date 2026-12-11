@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jobpilot.local/schemas/agent-envelope.schema.json",
+  "$id": "https://jobwise.local/schemas/agent-envelope.schema.json",
   "title": "Agent result envelope",
-  "description": "The single fenced json block every JobPilot agent returns as its final output (architecture.md section 7). Agents never write; they propose CLI writes that the main conversation runs after the user approves.",
+  "description": "The single fenced json block every Jobwise agent returns as its final output (architecture.md section 7). Agents never write; they propose CLI writes that the main conversation runs after the user approves.",
   "type": "object",
   "required": ["agent", "status", "findings", "evidence", "confidence", "risks", "recommendation", "next_action", "proposed_writes"],
   "additionalProperties": false,
@@ -34,7 +34,7 @@
         "required": ["command", "reason"],
         "additionalProperties": false,
         "properties": {
-          "command": {"type": "string", "description": "A jobpilot CLI command without the python prefix, e.g. app add --job 12 --channel naukri."},
+          "command": {"type": "string", "description": "A jobwise CLI command without the python prefix, e.g. app add --job 12 --channel naukri."},
           "reason": {"type": "string"}
         }
       }

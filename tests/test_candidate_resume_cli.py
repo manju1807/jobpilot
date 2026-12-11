@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from jobpilot import db
+from jobwise import db
 from pdf_builder import build_pdf
 
 FIXTURES = Path(__file__).parent / "fixtures"

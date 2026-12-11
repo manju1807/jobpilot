@@ -3,7 +3,7 @@
 `write_atomic(path, write)` calls ``write(tmp)`` on a temporary file in the target's
 folder and moves it into place with `os.replace`, so readers never see a half-written
 file. On Windows `os.replace` fails with PermissionError while another process holds
-the target open for a moment (an antivirus scan, a second JobPilot run); the move is
+the target open for a moment (an antivirus scan, a second Jobwise run); the move is
 retried a few times before the error is raised to the caller.
 """
 

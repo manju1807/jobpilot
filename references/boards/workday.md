@@ -1,14 +1,14 @@
 # Workday (myworkdayjobs.com and employer career sites)
 
-Board notes for `/jobpilot:ats-apply`. Workday sites are per-employer "tenants", for
+Board notes for `/jobwise:ats-apply`. Workday sites are per-employer "tenants", for
 example `https://<employer>.wd5.myworkdayjobs.com/<site>/job/...`. Selectors are
 observations; confirm with a fresh `browser_snapshot`. This file holds no user data.
 
 ## Accounts
 
 - Most tenants require an account per employer (email + password) before applying.
-- JobPilot never creates the password, types it or stores it. The user creates the
-  account and signs in by hand in the jobpilot-browser; email verification codes are
+- Jobwise never creates the password, types it or stores it. The user creates the
+  account and signs in by hand in the jobwise-browser; email verification codes are
   the user's job too.
 - If a tenant offers "Apply with LinkedIn" or "Use my last application", mention it and
   let the user choose.
@@ -52,7 +52,7 @@ Workday applications count against `daily_caps.ats` (default 15 per local day):
 ## Terms summary (not legal advice)
 
 Each employer's Workday site has its own terms and privacy notice. The candidate is
-responsible for the accuracy of submitted information. JobPilot fills only verified
+responsible for the accuracy of submitted information. Jobwise fills only verified
 facts, never invents answers and never submits; the user reviews and submits.
 
 ## Selectors observed

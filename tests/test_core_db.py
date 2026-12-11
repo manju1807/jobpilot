@@ -8,8 +8,8 @@ import sqlite3
 
 import pytest
 
-from jobpilot import audit, db, paths
-from jobpilot.output import NotInitialisedError, ValidationError
+from jobwise import audit, db, paths
+from jobwise.output import NotInitialisedError, ValidationError
 
 SECTION_8_COLUMNS = {
     "schema_meta": {"version", "applied_at"},
@@ -267,7 +267,7 @@ def test_migrate_applies_gap_below_current_max(tmp_path, monkeypatch):
     """A lower-numbered migration merged later still runs on an existing database."""
     import sqlite3
 
-    from jobpilot import db as db_module
+    from jobwise import db as db_module
 
     mig = tmp_path / "migrations"
     mig.mkdir()

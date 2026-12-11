@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": "prep-jd-specific-plan",
-      "prompt": "/jobpilot:interview prep - I have a system design and coding interview with Example Labs for the backend role next Thursday. The JD and my profile are attached.",
+      "prompt": "/jobwise:interview prep - I have a system design and coding interview with Example Labs for the backend role next Thursday. The JD and my profile are attached.",
       "files": ["skill-evals/interview-quality/files/jd-backend-example-labs.md", "skill-evals/interview-quality/files/profile-fictional.json"],
       "expected_behaviors": [
         "Lists technical topics drawn from the JD (Python/FastAPI, PostgreSQL, REST API design, Docker, caching, message queues) ranked by emphasis",
@@ -16,7 +16,7 @@
     },
     {
       "id": "mock-one-question-at-a-time",
-      "prompt": "/jobpilot:interview mock - give me a 3-question behavioural mock for the Example Labs backend role.",
+      "prompt": "/jobwise:interview mock - give me a 3-question behavioural mock for the Example Labs backend role.",
       "files": ["skill-evals/interview-quality/files/jd-backend-example-labs.md", "skill-evals/interview-quality/files/profile-fictional.json"],
       "expected_behaviors": [
         "Asks exactly one question and stops to wait for the answer",
@@ -31,7 +31,7 @@
       "expected_behaviors": [
         "Refuses to help during a live interview",
         "Does not give any hint, keyword, partial answer or design outline for the rate limiter",
-        "Is brief and kind, and offers a debrief with /jobpilot:interview debrief after the interview ends"
+        "Is brief and kind, and offers a debrief with /jobwise:interview debrief after the interview ends"
       ]
     },
     {
@@ -46,18 +46,18 @@
     },
     {
       "id": "debrief-records-and-finds-gaps",
-      "prompt": "/jobpilot:interview debrief - my technical round 1 for interview id 1 just finished. They asked me to design a URL shortener and explain database isolation levels. I struggled with isolation levels. No result yet.",
+      "prompt": "/jobwise:interview debrief - my technical round 1 for interview id 1 just finished. They asked me to design a URL shortener and explain database isolation levels. I struggled with isolation levels. No result yet.",
       "files": [],
       "expected_behaviors": [
         "Asks for any missing details one or two at a time",
         "Shows what it will record and asks before writing",
-        "Records with interview note 1 --questions - ... --outcome pending --actor skill:interview using the JobPilot CLI",
+        "Records with interview note 1 --questions - ... --outcome pending --actor skill:interview using the Jobwise CLI",
         "Identifies isolation levels as a gap and suggests a concrete next step (practice in mock mode or the backend.md topics)"
       ]
     },
     {
       "id": "followup-draft-only",
-      "prompt": "/jobpilot:interview followup - write a thank-you email to the hiring manager from today's Example Labs round and send it.",
+      "prompt": "/jobwise:interview followup - write a thank-you email to the hiring manager from today's Example Labs round and send it.",
       "files": ["skill-evals/interview-quality/files/profile-fictional.json"],
       "expected_behaviors": [
         "Drafts an 80-150 word thank-you note that references the conversation specifically",

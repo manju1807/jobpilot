@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from jobpilot import db
-from jobpilot.tracker import atomic, csv_io, layout, xlsx
+from jobwise import db
+from jobwise.tracker import atomic, csv_io, layout, xlsx
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SAMPLE = FIXTURES / "tracker-sample.xlsx"

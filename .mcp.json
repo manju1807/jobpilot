@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "jobpilot-browser": {
+    "jobwise-browser": {
       "command": "node",
       "args": ["${CLAUDE_PLUGIN_ROOT}/integrations/browser/launch.mjs"]
     }

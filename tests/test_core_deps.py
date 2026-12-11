@@ -8,15 +8,15 @@ import sys
 import pytest
 
 from conftest import ENTRY
-from jobpilot import deps
-from jobpilot.output import MissingDependencyError
+from jobwise import deps
+from jobwise.output import MissingDependencyError
 
-MISSING = "jobpilot_surely_missing_pkg"
+MISSING = "jobwise_surely_missing_pkg"
 
 
 @pytest.fixture
 def as_cli(monkeypatch):
-    """Pretend this process was started as scripts/jobpilot.py app export."""
+    """Pretend this process was started as scripts/jobwise.py app export."""
     monkeypatch.setattr(sys, "argv", [str(ENTRY), "app", "export", "--xlsx", "t.xlsx"])
     monkeypatch.delenv(deps.GUARD_ENV, raising=False)
 

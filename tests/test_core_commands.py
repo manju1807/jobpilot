@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from jobpilot import paths, schema
+from jobwise import paths, schema
 
 ENVELOPE = {
     "agent": "job-fit-analyst",
@@ -105,7 +105,7 @@ def test_config_set_is_audited(initialised, cli):
 def test_config_set_before_init_does_not_create_db(jp_env, cli):
     assert cli("config", "set", "region", "india").code == 0
     assert paths.read_config_file() == {"region": "india"}
-    assert not (jp_env.workspace / "jobpilot.db").exists()
+    assert not (jp_env.workspace / "jobwise.db").exists()
 
 
 # ---------------------------------------------------------------------------- audit
@@ -163,7 +163,7 @@ def test_audit_requires_init(jp_env, cli):
 
 
 def test_empty_audit_list_text(jp_env, cli):
-    from jobpilot import db
+    from jobwise import db
 
     db.connect(create=True).close()
     assert cli("audit", "list").out.strip() == "No audit events yet."

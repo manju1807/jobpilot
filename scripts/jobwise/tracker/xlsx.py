@@ -58,8 +58,8 @@ COLUMN_WIDTHS = {
 DATE_KEYS = ("date_applied", "follow_up_date")
 LEGEND = (
     "How to use this tracker",
-    "JobPilot regenerates this file on every export: edits made here are overwritten.",
-    "Change a status in JobPilot (/jobpilot:track), or edit here and re-import with "
+    "Jobwise regenerates this file on every export: edits made here are overwritten.",
+    "Change a status in Jobwise (/jobwise:track), or edit here and re-import with "
     "'app import --xlsx <file>'.",
     "Pick Status from the dropdown so the colours and the Summary counts stay correct.",
     "A red Follow-up Date means the follow-up is due and the status is still Applied or Viewed.",
@@ -242,7 +242,7 @@ def _build_summary(sheet, end: int) -> None:
     header_font = Font(name=FONT_NAME, size=FONT_SIZE, bold=True, color=HEADER_FONT_COLOUR)
     fill = PatternFill("solid", start_color=HEADER_FILL, end_color=HEADER_FILL)
     title = sheet["A1"]
-    title.value = "JobPilot tracker summary"
+    title.value = "Jobwise tracker summary"
     title.font = Font(name=FONT_NAME, size=12, bold=True)
     for column, text in (("A", "Status"), ("B", "Count")):
         cell = sheet[f"{column}2"]

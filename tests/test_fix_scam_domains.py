@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from jobpilot import domains
-from jobpilot.commands import contact
-from jobpilot.scoring import resume as resume_scoring
-from jobpilot.scoring import scam
+from jobwise import domains
+from jobwise.commands import contact
+from jobwise.scoring import resume as resume_scoring
+from jobwise.scoring import scam
 
 
 def evaluate(text: str, company: str | None = "Acme", url: str | None = "https://acme.example/jobs/1") -> dict:
@@ -157,7 +157,7 @@ def test_contact_privacy_uses_the_shared_list():
 
 
 def test_reserved_example_domains_use_the_label_in_front():
-    from jobpilot import domains
+    from jobwise import domains
 
     assert domains.registrable_label("careers.quillfeather.example.com") == "quillfeather"
     assert domains.registrable_label("jobs.acme.test") == "acme"

@@ -169,7 +169,7 @@ def render_markdown(data: dict) -> str:
     """The weekly report file contents."""
     rate, star = data["response_rate"], data["north_star"]
     lines = [
-        f"# JobPilot weekly review {data['week']}",
+        f"# Jobwise weekly review {data['week']}",
         "",
         f"Week: {data['start']} to {data['end']}",
         "",

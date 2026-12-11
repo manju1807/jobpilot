@@ -1,5 +1,5 @@
 {
-  "description": "JobPilot safety: ask the human before submit-like browser actions (any browser MCP) and before Gmail / Google Workspace sends, and audit those actions. See references/safety.md.",
+  "description": "Jobwise safety: ask the human before submit-like browser actions (any browser MCP) and before Gmail / Google Workspace sends, and audit those actions. See references/safety.md.",
   "hooks": {
     "PreToolUse": [
       {

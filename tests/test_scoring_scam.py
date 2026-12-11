@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from conftest import REPO_ROOT
-from jobpilot.jobs import intake
-from jobpilot.scoring import scam
+from jobwise.jobs import intake
+from jobwise.scoring import scam
 
 JDS = REPO_ROOT / "skill-evals" / "fixtures" / "jds"
 

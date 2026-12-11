@@ -1,13 +1,13 @@
 {
-  "name": "jobpilot",
+  "name": "jobwise-kit",
   "owner": {
-    "name": "JobPilot contributors",
-    "url": "https://github.com/manju1807/jobpilot"
+    "name": "Jobwise contributors",
+    "url": "https://github.com/manju1807/jobwise-kit"
   },
-  "description": "Single-plugin marketplace for JobPilot, a local-first, human-approved job-search copilot for Claude Code.",
+  "description": "Single-plugin marketplace for Jobwise, a local-first, human-approved job-search copilot for Claude Code.",
   "plugins": [
     {
-      "name": "jobpilot",
+      "name": "jobwise",
       "source": ".",
       "description": "Local-first, human-approved job-search copilot for Claude Code."
     }

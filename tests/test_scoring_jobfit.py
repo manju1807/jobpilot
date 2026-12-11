@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from jobpilot.scoring import jdmatch, jobfit
+from jobwise.scoring import jdmatch, jobfit
 
 LONG_JD = "Requirements\n- React and TypeScript.\n- GraphQL.\n" + "Details about the product team. " * 25
 

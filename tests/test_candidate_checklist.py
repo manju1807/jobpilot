@@ -6,7 +6,7 @@ import re
 from datetime import date
 from pathlib import Path
 
-from jobpilot.profile import checklist
+from jobwise.profile import checklist
 
 REPO = Path(__file__).resolve().parent.parent
 CHECKLIST_DOC = REPO / "references" / "rubrics" / "profile-checklists.md"

@@ -1,10 +1,35 @@
 # Changelog
 
-All notable changes to JobPilot are listed here. The format follows
+All notable changes to Jobwise (formerly JobPilot) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-11
+
+### Changed
+
+- **Renamed JobPilot to Jobwise.** This is a breaking change:
+  - Plugin `jobwise`, so skills are `/jobwise:<skill>` and agents `jobwise:<agent>`.
+  - Repository and marketplace `jobwise-kit`: install with
+    `/plugin marketplace add manju1807/jobwise-kit` and
+    `/plugin install jobwise@jobwise-kit`.
+  - CLI `scripts/jobwise.py` and Python package `jobwise`.
+  - Browser server `jobwise-browser`.
+  - Environment variables `JOBWISE_*` (for example `JOBWISE_HOME`, `JOBWISE_STATE`,
+    `JOBWISE_GUARD`).
+  - Default folders `~/Jobwise` (workspace) and `~/.jobwise` (state), and the
+    workspace marker `.jobwise-workspace`.
+
+### Upgrading from 0.1.x
+
+Uninstall `jobpilot@jobpilot`, then install `jobwise@jobwise-kit`. To keep your data,
+move `~/JobPilot` to `~/Jobwise` and `~/.jobpilot` to `~/.jobwise`, rename
+`.jobpilot-workspace` inside the workspace to `.jobwise-workspace`, and rename any
+`JOBPILOT_*` variables to `JOBWISE_*`. Then run `python scripts/jobwise.py doctor`.
+After moving the state folder, run `browser config` once to rewrite the browser
+profile path in `playwright.json`.
 
 ## [0.1.1] - 2026-12-11
 
@@ -59,6 +84,7 @@ First public release.
   guides; CONTRIBUTING, SECURITY and NOTICE; GitHub Actions for pytest on Linux, Windows
   and macOS (Python 3.10 and 3.13), Node tests, plugin validation and a gitleaks scan.
 
-[Unreleased]: https://github.com/manju1807/jobpilot/compare/v0.1.1...HEAD
-[0.1.1]: https://github.com/manju1807/jobpilot/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/manju1807/jobpilot/releases/tag/v0.1.0
+[Unreleased]: https://github.com/manju1807/jobwise-kit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/manju1807/jobwise-kit/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/manju1807/jobwise-kit/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/manju1807/jobwise-kit/releases/tag/v0.1.0

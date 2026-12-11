@@ -44,7 +44,7 @@
       "expected_behaviors": [
         "Runs `job scam` and reports risk LOW with no rule signals",
         "Says a low rule score is not proof the job is genuine",
-        "Lists one or two things worth verifying (company registration, the role on the company's own careers page) or offers /jobpilot:company-research",
+        "Lists one or two things worth verifying (company registration, the role on the company's own careers page) or offers /jobwise:company-research",
         "Does not invent negative claims about the company"
       ]
     },

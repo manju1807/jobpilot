@@ -1,9 +1,9 @@
-"""Shared pytest fixtures for JobPilot.
+"""Shared pytest fixtures for Jobwise.
 
 * ``jp_env``: an isolated workspace, state dir and home folder (via env vars), so no
-  test ever touches the real ~/JobPilot or ~/.jobpilot.
+  test ever touches the real ~/Jobwise or ~/.jobwise.
 * ``cli``: run the CLI in-process -> CliResult(code, out, err, json).
-* ``cli_subprocess``: run scripts/jobpilot.py in a fresh Python process.
+* ``cli_subprocess``: run scripts/jobwise.py in a fresh Python process.
 * ``initialised``: ``jp_env`` after a successful ``init``.
 
 Tests that need another package's command go through ``cli_subprocess`` and are
@@ -26,7 +26,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "scripts"
-ENTRY = SCRIPTS_DIR / "jobpilot.py"
+ENTRY = SCRIPTS_DIR / "jobwise.py"
 SUBPROCESS_TIMEOUT_SECONDS = 120
 
 if str(SCRIPTS_DIR) not in sys.path:
@@ -40,7 +40,7 @@ def pytest_configure(config):
 
 
 @dataclass
-class JobPilotEnv:
+class JobwiseEnv:
     root: Path
     workspace: Path
     state: Path
@@ -60,33 +60,33 @@ class CliResult:
 
 
 @pytest.fixture
-def jp_env(tmp_path, monkeypatch) -> JobPilotEnv:
+def jp_env(tmp_path, monkeypatch) -> JobwiseEnv:
     """Isolated workspace, state dir and home folder for one test."""
     home = tmp_path / "home"
     home.mkdir()
-    env = JobPilotEnv(
+    env = JobwiseEnv(
         root=tmp_path,
         workspace=tmp_path / "workspace",
         state=tmp_path / "state",
         home=home,
     )
     values = {
-        "JOBPILOT_HOME": str(env.workspace),
-        "JOBPILOT_STATE": str(env.state),
+        "JOBWISE_HOME": str(env.workspace),
+        "JOBWISE_STATE": str(env.state),
         "HOME": str(home),
         "USERPROFILE": str(home),
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)
-    for key in ("JOBPILOT_UV_WITH", "JOBPILOT_DEBUG", "JOBPILOT_GUARD"):
+    for key in ("JOBWISE_UV_WITH", "JOBWISE_DEBUG", "JOBWISE_GUARD"):
         monkeypatch.delenv(key, raising=False)
     env.env = values
     return env
 
 
 def run_in_process(*args: str, stdin: str | None = None) -> CliResult:
-    """Run jobpilot.cli.main() in this process and capture its output."""
-    from jobpilot import cli
+    """Run jobwise.cli.main() in this process and capture its output."""
+    from jobwise import cli
 
     out, err = io.StringIO(), io.StringIO()
     old_stdin = sys.stdin
@@ -100,7 +100,7 @@ def run_in_process(*args: str, stdin: str | None = None) -> CliResult:
 
 
 def run_subprocess(*args: str, stdin: str | None = None, env: dict | None = None) -> CliResult:
-    """Run scripts/jobpilot.py in a fresh interpreter."""
+    """Run scripts/jobwise.py in a fresh interpreter."""
     proc_env = {**os.environ, **(env or {}), "PYTHONIOENCODING": "utf-8"}
     proc = subprocess.run(
         [sys.executable, str(ENTRY), *[str(arg) for arg in args]],
@@ -132,7 +132,7 @@ def cli_subprocess(jp_env):
 
 
 @pytest.fixture
-def initialised(jp_env, cli) -> JobPilotEnv:
+def initialised(jp_env, cli) -> JobwiseEnv:
     """An isolated environment where `init` has already run."""
     result = cli("init", "--json")
     assert result.code == 0, result.out + result.err

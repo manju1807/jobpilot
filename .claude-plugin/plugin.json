@@ -1,13 +1,13 @@
 {
-  "name": "jobpilot",
-  "version": "0.1.1",
+  "name": "jobwise",
+  "version": "0.2.0",
   "description": "Local-first, human-approved job-search copilot: profile and resume review, job intake and fit scoring, scam checks, assisted applications you submit yourself, tracking and outreach drafts.",
   "author": {
-    "name": "JobPilot contributors",
-    "url": "https://github.com/manju1807/jobpilot"
+    "name": "Jobwise contributors",
+    "url": "https://github.com/manju1807/jobwise-kit"
   },
-  "homepage": "https://github.com/manju1807/jobpilot",
-  "repository": "https://github.com/manju1807/jobpilot",
+  "homepage": "https://github.com/manju1807/jobwise-kit",
+  "repository": "https://github.com/manju1807/jobwise-kit",
   "license": "MIT",
   "keywords": [
     "job-search",
@@ -24,8 +24,8 @@
   "userConfig": {
     "workspace_dir": {
       "type": "directory",
-      "title": "JobPilot workspace folder",
-      "description": "Folder where JobPilot keeps your job-search data on this machine (database, profile, resumes, tracker). Leave empty to use ~/JobPilot. /jobpilot:setup copies it into JobPilot's own config.",
+      "title": "Jobwise workspace folder",
+      "description": "Folder where Jobwise keeps your job-search data on this machine (database, profile, resumes, tracker). Leave empty to use ~/Jobwise. /jobwise:setup copies it into Jobwise's own config.",
       "required": false
     }
   }

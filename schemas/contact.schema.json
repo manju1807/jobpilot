@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jobpilot.local/schemas/contact.schema.json",
+  "$id": "https://jobwise.local/schemas/contact.schema.json",
   "title": "Contact",
   "description": "A professional contact for referrals and outreach (architecture.md section 8). Only public, professional details; never other people's private data.",
   "type": "object",

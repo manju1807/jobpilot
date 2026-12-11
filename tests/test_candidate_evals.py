@@ -30,7 +30,7 @@ def test_eval_suite_format_and_files(suite):
 
 
 def test_eval_resume_fixtures_extract_cleanly():
-    from jobpilot.profile import extract
+    from jobwise.profile import extract
 
     for path in (REPO / "skill-evals" / "fixtures" / "resumes").glob("*.md"):
         facts = extract.extract_facts(path.read_text(encoding="utf-8"))
@@ -64,5 +64,5 @@ def test_skill_frontmatter_and_size(skill):
     assert fields["name"] == skill
     assert 0 < len(fields["description"]) <= MAX_DESCRIPTION
     assert len(text.splitlines()) < MAX_SKILL_LINES
-    assert 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py"' in text
+    assert 'python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py"' in text
     assert "references/safety.md" in text

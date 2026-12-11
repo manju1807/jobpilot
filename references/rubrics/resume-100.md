@@ -1,7 +1,7 @@
 # Resume rubric: 100 points for tech roles
 
-Used by `/jobpilot:resume-review`, `/jobpilot:tailor` and the `resume-specialist` agent.
-The deterministic part runs in `scripts/jobpilot/scoring/resume.py`
+Used by `/jobwise:resume-review`, `/jobwise:tailor` and the `resume-specialist` agent.
+The deterministic part runs in `scripts/jobwise/scoring/resume.py`
 (`resume score`); the check IDs below are the IDs in its output. The model judges
 only the three checks marked **judged** and passes them back with `--judgments`.
 

@@ -1,5 +1,5 @@
-# JobPilot never commits user data. Workspaces and state dirs live outside the repo
-# (~/JobPilot and ~/.jobpilot by default); these patterns guard against accidents.
+# Jobwise never commits user data. Workspaces and state dirs live outside the repo
+# (~/Jobwise and ~/.jobwise by default); these patterns guard against accidents.
 
 # Python
 __pycache__/
@@ -31,11 +31,11 @@ npm-debug.log*
 *.sqlite3
 
 # Workspace and state dumps (user data)
-# (anchored to the repo root: on case-insensitive file systems "JobPilot/" would
-# otherwise also match scripts/jobpilot/)
-/JobPilot/
-/.jobpilot/
-jobpilot-export-*/
+# (anchored to the repo root: on case-insensitive file systems "Jobwise/" would
+# otherwise also match scripts/jobwise/)
+/Jobwise/
+/.jobwise/
+jobwise-export-*/
 /exports/
 /workspace/
 audit.jsonl

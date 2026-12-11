@@ -24,7 +24,7 @@ import urllib.request
 from .. import __version__
 from ..output import UsageError, ValidationError
 
-USER_AGENT = f"JobPilot/{__version__}"
+USER_AGENT = f"Jobwise/{__version__}"
 FETCH_TIMEOUT_SECONDS = 20
 FETCH_DEADLINE_SECONDS = 30
 MAX_FETCH_BYTES = 3_000_000

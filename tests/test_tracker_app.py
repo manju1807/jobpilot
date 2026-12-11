@@ -6,8 +6,8 @@ from datetime import date
 
 import pytest
 
-from jobpilot import db
-from jobpilot.tracker import dates, store
+from jobwise import db
+from jobwise.tracker import dates, store
 
 TODAY = date(2026, 3, 15)
 
@@ -230,7 +230,7 @@ def test_notes_only_update_logs_no_status(initialised, cli, today):
 
 
 def test_notes_update_does_not_date_an_imported_status(initialised, cli, today):
-    from jobpilot.tracker import analytics
+    from jobwise.tracker import analytics
 
     job = make_job()
     db.insert("applications", {"job_id": job, "channel": "naukri", "status": "interview",

@@ -6,7 +6,7 @@ screenshot, tabs, ...) becomes an audit event with actor ``hook``. Navigation is
 as scheme, host and path only (no query string or fragment). Typed text is never stored,
 only its length and the field names.
 
-The hook must never fail the tool call: it always exits 0, also when JobPilot is not
+The hook must never fail the tool call: it always exits 0, also when Jobwise is not
 initialised or the database is locked. Problems go to stderr only.
 """
 
@@ -22,7 +22,7 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parents[2])
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-from jobpilot.security import guard  # noqa: E402
+from jobwise.security import guard  # noqa: E402
 
 ACTION_PREFIX = "browser."
 MAIL_PREFIX = "mail."
@@ -94,7 +94,7 @@ def record(payload: Mapping[str, Any], env: Mapping[str, str]) -> int | None:
     event = build_event(payload, env)
     if event is None:
         return None
-    from jobpilot import audit, paths
+    from jobwise import audit, paths
 
     if not paths.db_path().exists():
         return None
@@ -110,7 +110,7 @@ def main(stdin: TextIO | None = None, env: Mapping[str, str] | None = None) -> i
         if isinstance(payload, dict):
             record(payload, env)
     except Exception as exc:  # noqa: BLE001 - auditing must never fail the tool call
-        sys.stderr.write(f"JobPilot audit hook skipped: {type(exc).__name__}: {exc}\n")
+        sys.stderr.write(f"Jobwise audit hook skipped: {type(exc).__name__}: {exc}\n")
     return 0
 
 

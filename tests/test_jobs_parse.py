@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from jobpilot.jobs import parse
+from jobwise.jobs import parse
 
 TODAY = date(2026, 12, 11)
 

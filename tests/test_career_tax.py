@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import pytest
 
-from jobpilot.output import ValidationError
-from jobpilot.scoring import offer as om
+from jobwise.output import ValidationError
+from jobwise.scoring import offer as om
 
 
 @pytest.mark.parametrize(

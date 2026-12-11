@@ -1,6 +1,6 @@
 # Ashby job boards
 
-Used by `job feed ashby <board>` (`scripts/jobpilot/jobs/feeds.py`).
+Used by `job feed ashby <board>` (`scripts/jobwise/jobs/feeds.py`).
 
 ## Public endpoint
 
@@ -14,7 +14,7 @@ GET https://api.ashbyhq.com/posting-api/job-board/{JOB_BOARD_NAME}?includeCompen
 - **Response:** `{"apiVersion": "1", "jobs": [...]}`. Fields that have no data in Ashby
   are left out of the response, not sent as null.
 
-Job fields JobPilot uses:
+Job fields Jobwise uses:
 
 | Field | Stored as |
 |---|---|
@@ -35,12 +35,12 @@ The company name is the `--company` flag, or else the board name.
 
 - **One GET per run.** Ashby publishes no limits for this endpoint, so keep runs
   occasional: a few per day at most.
-- **User agent:** the generic `JobPilot/<version>`, with a 20-second timeout.
+- **User agent:** the generic `Jobwise/<version>`, with a 20-second timeout.
 
 ## Terms notes
 
 - **Purpose:** the posting API is public so companies can show their jobs anywhere.
-  JobPilot uses it for one user's local job search.
+  Jobwise uses it for one user's local job search.
 - **Unlisted jobs:** respect `isListed: false`. Those jobs are meant to be reached only
   by direct link.
 - **Applying:** use `applyUrl` or `jobUrl` through the `ats-apply` skill, with the

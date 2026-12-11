@@ -1,14 +1,14 @@
-JobPilot
-Copyright (c) 2026 JobPilot contributors
+Jobwise
+Copyright (c) 2026 Jobwise contributors
 
 This product is licensed under the MIT License (see LICENSE).
 
 Acknowledgements
 ----------------
 
-JobPilot was designed after studying the following open-source projects. Only ideas and
+Jobwise was designed after studying the following open-source projects. Only ideas and
 general approaches were borrowed. No source code, prompts, templates or other files from
-these projects are included in JobPilot. Their names and licences are listed here to
+these projects are included in Jobwise. Their names and licences are listed here to
 give credit.
 
 * career-ops (MIT License)
@@ -16,7 +16,7 @@ give credit.
   with an evaluation step per offer and a local tracker.
 
 * AIHawk Jobs_Applier_AI_Agent (MIT License)
-  Idea: using a structured candidate profile to answer application questions. JobPilot
+  Idea: using a structured candidate profile to answer application questions. Jobwise
   deliberately departs from automatic submission: a human reviews and submits every
   application.
 
@@ -30,5 +30,5 @@ give credit.
   skill-evals/.
 
 All trademarks (including LinkedIn, Naukri, Greenhouse, Lever, Ashby, Workday, Google,
-Chrome and Claude) belong to their owners. JobPilot is not affiliated with or endorsed by
+Chrome and Claude) belong to their owners. Jobwise is not affiliated with or endorsed by
 any of them.

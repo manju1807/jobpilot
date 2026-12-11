@@ -30,7 +30,7 @@ def register(subparsers) -> None:
 
     for verb, help_text, func in (
         ("export", "write the tracker as xlsx or csv", cmd_export),
-        ("import", "read an xlsx or csv tracker into JobPilot", cmd_import),
+        ("import", "read an xlsx or csv tracker into Jobwise", cmd_import),
     ):
         parser = verbs.add_parser(verb, help=help_text)
         target = parser.add_mutually_exclusive_group(required=True)
@@ -182,7 +182,7 @@ def cmd_export(args) -> Result:
     audit.log("app.export", target, details={"format": kind, "rows": len(rows), "saved_to": result["path"]})
     text = (
         f"Exported {result['rows']} applications to {result['path']}. "
-        "This file is regenerated on every export: change statuses in JobPilot or re-import it."
+        "This file is regenerated on every export: change statuses in Jobwise or re-import it."
     )
     return Result(data=result, text=text)
 

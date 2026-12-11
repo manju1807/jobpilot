@@ -1,7 +1,7 @@
 """Reusable, stdlib-only parser for the YAML frontmatter of SKILL.md and agents/*.md.
 
 Claude Code silently ignores frontmatter that does not parse as YAML, so this parser is
-deliberately strict about the small YAML subset JobPilot uses:
+deliberately strict about the small YAML subset Jobwise uses:
 
 * ``key: value`` scalars (plain, 'single' or "double" quoted), with true/false booleans;
 * block lists (``key:`` followed by ``  - item`` lines);

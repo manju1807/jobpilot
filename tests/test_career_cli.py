@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from jobpilot import audit, db
+from jobwise import audit, db
 
 
 @pytest.fixture

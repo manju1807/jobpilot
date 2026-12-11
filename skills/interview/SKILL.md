@@ -19,14 +19,14 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md` throughout. In particular:
   whose provenance is `user_confirmed`, `resume_extracted` or `source_verified`.
 - Drafts only. Nothing is sent, scheduled or posted for the user.
 
-All commands use the JobPilot CLI:
+All commands use the Jobwise CLI:
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group> <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 ```
 
-If `python` is not found, try `python3` or `py -3`. Exit code 4 means JobPilot is not set
-up: suggest `/jobpilot:setup` and stop.
+If `python` is not found, try `python3` or `py -3`. Exit code 4 means Jobwise is not set
+up: suggest `/jobwise:setup` and stop.
 
 ## Hard rule: no live-interview assistance
 
@@ -40,7 +40,7 @@ When you see these signs, reply briefly and kindly:
 
 > I can't help during a live interview or assessment. Answering for you there would
 > misrepresent your own skills to the employer. Good luck! When it's over, run
-> `/jobpilot:interview debrief` and we'll go through the questions together.
+> `/jobwise:interview debrief` and we'll go through the questions together.
 
 Do not give hints, partial answers, or "just the keyword". Resume normal help once the
 user says the interview has ended. If unsure whether it is live, ask.
@@ -59,7 +59,7 @@ user says the interview has ended. If unsure whether it is live, ask.
 4. For India-based roles, `${CLAUDE_PLUGIN_ROOT}/references/regions/india.md` covers
    notice-period and CTC questions; otherwise `references/regions/global.md`.
 
-If a command returns an error because another JobPilot component is missing, carry on
+If a command returns an error because another Jobwise component is missing, carry on
 with what the user can paste in, and say what was unavailable.
 
 ## Mode: prep
@@ -80,23 +80,23 @@ Goal: a focused, job-specific preparation plan the user can work through.
    as `[team size?]` and ask the user. Never fill it in.
 4. **Gaps.** List JD requirements with no evidence in the profile, with an honest way to
    address each one in the interview ("I have used X in a side project", "I haven't used
-   X, but I've used Y, which is similar because..."). Suggest `/jobpilot:upskill-gap` for
+   X, but I've used Y, which is similar because..."). Suggest `/jobwise:upskill-gap` for
    recurring gaps.
 5. **Company context.** Summarise what is known: product, business model, recent news,
    team, values, interview style. Use `job show` notes first; use web search only if the
    user agrees, cite sources with dates, and mark anything unverified as an assumption.
-   Suggest `/jobpilot:company-research` for depth.
+   Suggest `/jobwise:company-research` for depth.
 6. **Questions to ask.** 4–6 questions from `behavioral.md` section 5, tailored to what the
    research did not answer.
 7. **Logistics.** Round, format, time zone, tools to test (video, IDE, whiteboard),
    documents to have ready, and for India roles: current CTC, expected CTC and notice
-   period answers agreed with the user beforehand (see `/jobpilot:salary`).
+   period answers agreed with the user beforehand (see `/jobwise:salary`).
 8. **Plan.** Turn it into a day-by-day schedule until the interview date.
 
 If the round is not yet recorded and the user gives a date, offer to save it (ask first):
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" interview add --application <id> --stage "<stage>" --scheduled-at <YYYY-MM-DDTHH:MM+05:30> --actor skill:interview --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" interview add --application <id> --stage "<stage>" --scheduled-at <YYYY-MM-DDTHH:MM+05:30> --actor skill:interview --json
 ```
 
 A time without an offset is read as the user's local time.
@@ -139,7 +139,7 @@ Goal: capture what happened while it is fresh, and learn from it.
    JSON list of strings or objects; they are appended to any already stored:
 
    ```
-   python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" interview note <interview_id> --questions - --notes "<notes>" --feedback "<feedback>" --outcome <outcome> --actor skill:interview --json
+   python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" interview note <interview_id> --questions - --notes "<notes>" --feedback "<feedback>" --outcome <outcome> --actor skill:interview --json
    ```
 
    Pass the questions JSON on stdin, e.g. `[{"q": "Design a rate limiter", "topic": "system design", "self_rating": 2}]`.
@@ -148,10 +148,10 @@ Goal: capture what happened while it is fresh, and learn from it.
    pack rubric. List each weak area, why it matters for this job, and one concrete next
    step. Look across past debriefs (`interview list --json`) for repeated weak topics.
 4. Suggest the next action: prepare for the next round (prep mode), practise the weak
-   topics (mock mode), send a thank-you (followup mode), or run `/jobpilot:upskill-gap`.
+   topics (mock mode), send a thank-you (followup mode), or run `/jobwise:upskill-gap`.
 
 Application status changes (for example to `offer` or `rejected`) belong to
-`/jobpilot:track`; suggest it rather than changing the application here.
+`/jobwise:track`; suggest it rather than changing the application here.
 
 ## Mode: followup
 
@@ -165,7 +165,7 @@ Goal: a short, specific thank-you note the user sends themselves.
 3. Offer a shorter LinkedIn version (under 300 characters) if useful.
 4. Say clearly: **"This is a draft. Review it and send it yourself."** Never send,
    schedule or post it. If the user wants a record of outreach, suggest
-   `/jobpilot:outreach`.
+   `/jobwise:outreach`.
 
 Good timing: within 24 hours of the interview. If there has been no response after the
 promised date, a brief, polite follow-up after 5–7 working days is reasonable.

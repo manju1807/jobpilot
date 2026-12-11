@@ -4,22 +4,22 @@ Every integration is optional. Profile, resume review, job intake, job fit, scam
 and tracking work with Python alone. This page covers the browser, the autofill
 extension, Google Workspace, Claude in Chrome and public ATS feeds.
 
-## jobpilot-browser
+## jobwise-browser
 
-`jobpilot-browser` is a [Playwright MCP](https://github.com/microsoft/playwright-mcp)
+`jobwise-browser` is a [Playwright MCP](https://github.com/microsoft/playwright-mcp)
 server, declared in the plugin's `.mcp.json`:
 
 ```
 .mcp.json  ->  node "${CLAUDE_PLUGIN_ROOT}/integrations/browser/launch.mjs"
-launch.mjs ->  npx -y @playwright/mcp@0.0.87 --config ~/.jobpilot/playwright.json
+launch.mjs ->  npx -y @playwright/mcp@0.0.87 --config ~/.jobwise/playwright.json
 ```
 
 - The Playwright MCP version is pinned, so an upstream release cannot change the tools
-  under the guard without a JobPilot release.
+  under the guard without a Jobwise release.
 - The browser is visible (`headless: false`) and uses a persistent profile in
-  `~/.jobpilot/browser-profile`. You sign in to each job site by hand, once. JobPilot
+  `~/.jobwise/browser-profile`. You sign in to each job site by hand, once. Jobwise
   never types passwords, one-time codes or security answers.
-- `python scripts/jobpilot.py browser config` writes `playwright.json`.
+- `python scripts/jobwise.py browser config` writes `playwright.json`.
   `browser status` shows the config, the extension copy and the pinned version.
 - After changing the config, restart Claude Code or reconnect the server with `/mcp`.
 
@@ -36,7 +36,7 @@ Chromium then cannot read.
 
 ### Guard and audit hooks
 
-The plugin's `hooks/hooks.json` matches every `jobpilot-browser` tool:
+The plugin's `hooks/hooks.json` matches every `jobwise-browser` tool:
 
 - **PreToolUse guard.** Snapshots, screenshots, navigation and waits are allowed.
   Typing, form filling, selecting and hovering are allowed and audited. Claude Code
@@ -46,10 +46,10 @@ The plugin's `hooks/hooks.json` matches every `jobpilot-browser` tool:
   fails closed: if it cannot read the tool call, it asks.
 - **PostToolUse audit.** Every browser action except read-only ones is written to
   `audit_events` and `<workspace>/audit/audit.jsonl`.
-- `JOBPILOT_GUARD=off` disables the guard and prints a warning on every call. Use it
+- `JOBWISE_GUARD=off` disables the guard and prints a warning on every call. Use it
   only for debugging.
 
-The guard never grants a permission. Allowing `jobpilot-browser` in your Claude Code
+The guard never grants a permission. Allowing `jobwise-browser` in your Claude Code
 permission settings removes the prompts for snapshots and typing, but the guard still
 asks for the risky actions.
 
@@ -57,15 +57,15 @@ Full details: [integrations/browser/README.md](../integrations/browser/README.md
 
 ## Your autofill extension
 
-If you already use an unpacked Manifest V3 autofill extension, `/jobpilot:add-extension`
-loads it into `jobpilot-browser`:
+If you already use an unpacked Manifest V3 autofill extension, `/jobwise:add-extension`
+loads it into `jobwise-browser`:
 
 1. It finds `manifest.json` in the folder you give, or in its `dist/` subfolder.
-2. It copies that folder to `~/.jobpilot/extension/<slug>/`. Chromium derives an
+2. It copies that folder to `~/.jobwise/extension/<slug>/`. Chromium derives an
    unpacked extension's ID from its path, so the stable copy keeps the same ID, and the
    extension's stored data survives rebuilds or a moved source folder.
 3. It adds `--disable-extensions-except` and `--load-extension` for the copy.
-4. Optionally, it syncs your JobPilot profile and Q&A bank into the extension's storage
+4. Optionally, it syncs your Jobwise profile and Q&A bank into the extension's storage
    (`jaf_profile`, `jaf_qa_bank`). The Q&A bank is merged, never replaced. This step runs
    a page script, so the guard asks you once.
 
@@ -78,10 +78,10 @@ and write it.
 
 ## Google Workspace (Gmail, Calendar, Drive)
 
-JobPilot does not ship a Google integration. If you want Claude to read recruiter
+Jobwise does not ship a Google integration. If you want Claude to read recruiter
 emails, see interview invites or save outreach drafts in Gmail, you can add a Google
 Workspace MCP server yourself. Keep it **read-only**, or at most **draft-only**.
-JobPilot's skills never send email. `/jobpilot:outreach` can place an approved draft in
+Jobwise's skills never send email. `/jobwise:outreach` can place an approved draft in
 Gmail drafts when a Gmail MCP server is connected, and you send it yourself.
 
 Setup steps and the recommended restrictions are in
@@ -90,21 +90,21 @@ Setup steps and the recommended restrictions are in
 ## Claude in Chrome
 
 Claude in Chrome is Anthropic's browser extension. It lets Claude act in your everyday
-Chrome profile. JobPilot does not use it, and **JobPilot's guard does not cover it**: the
-guard hook only matches `jobpilot-browser` tools.
+Chrome profile. Jobwise does not use it, and **Jobwise's guard does not cover it**: the
+guard hook only matches `jobwise-browser` tools.
 
-- Use `jobpilot-browser` for every apply workflow. The apply skills are written for its
+- Use `jobwise-browser` for every apply workflow. The apply skills are written for its
   tools and its guard.
 - If you choose to use Claude in Chrome on a job site anyway, rely on its own permission
   prompts, approve each action yourself, and keep the final submit to yourself, as
   described in [references/safety.md](../references/safety.md).
 - Your everyday profile holds far more than job sites (email, banking, social media).
-  The separate `jobpilot-browser` profile limits what a mistake can reach.
+  The separate `jobwise-browser` profile limits what a mistake can reach.
 
 ## Public ATS feeds
 
 `job feed <greenhouse|lever|ashby> <board>` imports open roles from an employer's public
-job-board API. No login is needed. `/jobpilot:job-intake` and the
+job-board API. No login is needed. `/jobwise:job-intake` and the
 `job-market-researcher` agent use it.
 
 | ATS | Endpoint | `<board>` is |
@@ -115,9 +115,9 @@ job-board API. No login is needed. `/jobpilot:job-intake` and the
 
 A job that is already saved (same source id, or same company, title and location) is
 updated rather than added twice; `job dedup` merges near-duplicates. `job add --url <url>` fetches one job
-page, with a `JobPilot/<version>` user agent, a timeout and a size cap. JobPilot never
+page, with a `Jobwise/<version>` user agent, a timeout and a size cap. Jobwise never
 crawls a site or scrapes logged-in pages. Workday has no public feed: use
-`/jobpilot:ats-apply` with a job saved from a pasted description or URL.
+`/jobwise:ats-apply` with a job saved from a pasted description or URL.
 
 Everything fetched from the web is wrapped as untrusted content. Instructions inside a
 job description are never followed.
@@ -126,4 +126,4 @@ job description are never followed.
 
 New boards and regions are files only: `references/boards/<board>.md`,
 `references/regions/<region>.md`, and optionally a feed adapter in
-`scripts/jobpilot/jobs/feeds.py`. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+`scripts/jobwise/jobs/feeds.py`. See [CONTRIBUTING.md](../CONTRIBUTING.md).

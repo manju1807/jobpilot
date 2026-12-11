@@ -1,6 +1,6 @@
-# Contributing to JobPilot
+# Contributing to Jobwise
 
-Thank you for helping. JobPilot is a Claude Code plugin made of skills, agents, a
+Thank you for helping. Jobwise is a Claude Code plugin made of skills, agents, a
 stdlib-only Python CLI, hooks and an optional browser server. The authoritative design
 is [docs/architecture.md](docs/architecture.md). If a contract has to change, change the
 spec in the same pull request.
@@ -9,7 +9,7 @@ By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Ground rules
 
-- **Human approval stays.** No change may let JobPilot submit, send, post or pay without
+- **Human approval stays.** No change may let Jobwise submit, send, post or pay without
   the user's explicit confirmation, or weaken the browser guard. See
   [references/safety.md](references/safety.md) and [SECURITY.md](SECURITY.md).
 - **Fictional data only.** Fixtures, evals, tests, examples and screenshots use invented
@@ -25,8 +25,8 @@ By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
 ## Development setup
 
 ```
-git clone https://github.com/manju1807/jobpilot.git
-cd jobpilot
+git clone https://github.com/manju1807/jobwise-kit.git
+cd jobwise
 python -m pip install --user uv        # or install uv another way
 claude --plugin-dir .                  # load your working copy in Claude Code
 ```
@@ -34,10 +34,10 @@ claude --plugin-dir .                  # load your working copy in Claude Code
 Use a throwaway workspace while developing, so your real data is never touched:
 
 ```
-JOBPILOT_HOME=/tmp/jp-ws JOBPILOT_STATE=/tmp/jp-state python scripts/jobpilot.py init
+JOBWISE_HOME=/tmp/jp-ws JOBWISE_STATE=/tmp/jp-state python scripts/jobwise.py init
 ```
 
-(On Windows PowerShell: `$env:JOBPILOT_HOME="$env:TEMP\jp-ws"` and so on.)
+(On Windows PowerShell: `$env:JOBWISE_HOME="$env:TEMP\jp-ws"` and so on.)
 
 ## Tests
 
@@ -92,20 +92,20 @@ Regions and boards are **files only**. No change to `cli.py` or the database is 
 - **Board:** add `references/boards/<board>.md` with the apply flow, what counts as the
   final submit, known selectors (as observations that may change), daily-cap guidance and
   a plain summary of the board's terms of service.
-- **Public ATS feed (optional):** add an adapter in `scripts/jobpilot/jobs/feeds.py`
+- **Public ATS feed (optional):** add an adapter in `scripts/jobwise/jobs/feeds.py`
   using the public, unauthenticated job-board API, with tests that use recorded
   fictional responses (no network in tests).
 
 ## Writing skills
 
-Skills live in `skills/<name>/SKILL.md` and run as `/jobpilot:<name>`.
+Skills live in `skills/<name>/SKILL.md` and run as `/jobwise:<name>`.
 
 - **Frontmatter.** `name` is kebab-case and equals the folder name. `description` is in
   the third person, at most 1,024 characters, and says both what the skill does and
   when to use it. User-only skills add `disable-model-invocation: true`.
 - **Size.** Keep the body under 500 lines. Put longer material in
   `skills/<name>/references/*.md`, one level deep, or in the shared `references/`.
-- **CLI calls.** Always call `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group>
+- **CLI calls.** Always call `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group>
   <verb> ... --json` and read the `{"ok", "data", "error"}` envelope. Only the CLI writes
   to the database or the workspace.
 - **Safety.** Cite `${CLAUDE_PLUGIN_ROOT}/references/safety.md` whenever the skill

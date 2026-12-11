@@ -1,6 +1,6 @@
 # Scam signals rubric
 
-Used by `job scam <id>` (`scripts/jobpilot/scoring/scam.py`) and the `scam-check` skill.
+Used by `job scam <id>` (`scripts/jobwise/scoring/scam.py`) and the `scam-check` skill.
 The rules are deterministic and explainable. The model then adds its own judgement
 on top, but it never lowers a critical signal.
 

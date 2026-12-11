@@ -11,9 +11,9 @@ import pytest
 
 from conftest import ENTRY, REPO_ROOT
 from frontmatter_helper import parse_file
-from jobpilot import deps
-from jobpilot.commands import envelope
-from jobpilot.output import MissingDependencyError
+from jobwise import deps
+from jobwise.commands import envelope
+from jobwise.output import MissingDependencyError
 
 ENVELOPE = {
     "agent": "job-fit-analyst", "status": "ok", "findings": ["x"],
@@ -164,21 +164,21 @@ def as_cli(monkeypatch):
 
 def test_uv_reexec_uses_no_config(as_cli):
     with pytest.raises(SystemExit):
-        deps.require("jobpilot_surely_missing", "python-docx")
+        deps.require("jobwise_surely_missing", "python-docx")
     command, _ = as_cli[0]
     assert command[:4] == ["uv", "run", "--no-project", "--no-config"]
 
 
 def test_unknown_packages_are_never_installed(as_cli):
     with pytest.raises(MissingDependencyError):
-        deps.require("jobpilot_surely_missing", "evil-package")
+        deps.require("jobwise_surely_missing", "evil-package")
     assert as_cli == []
 
 
 def test_guard_env_ignores_unknown_packages(as_cli, monkeypatch):
     monkeypatch.setenv(deps.GUARD_ENV, "evil==1.0,--index-url=https://x.example.test,openpyxl")
     with pytest.raises(SystemExit):
-        deps.require("jobpilot_surely_missing", "pdfminer.six")
+        deps.require("jobwise_surely_missing", "pdfminer.six")
     command, env = as_cli[0]
     assert env[deps.GUARD_ENV] == "openpyxl,pdfminer.six"
     assert "evil==1.0" not in command and not any("index-url" in part for part in command)

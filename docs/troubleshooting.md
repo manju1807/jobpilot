@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with `/jobpilot:doctor`. It checks Python, uv, Node.js and npx, the workspace,
+Start with `/jobwise:doctor`. It checks Python, uv, Node.js and npx, the workspace,
 database migrations, config, caps, the extension and the browser config, and prints a
 fix for each problem.
 
@@ -14,32 +14,32 @@ Every command accepts `--json` and returns `{"ok": bool, "data": ..., "error": s
 | 1 | usage | A flag, date or value is wrong. Run the command with `--help` |
 | 2 | validation | Read `error`: unknown id, duplicate, fit gate, bad file, cap reached |
 | 3 | missing dependency | Install the named package (`pip install openpyxl`) or install uv |
-| 4 | not initialised | Run `/jobpilot:setup`, or `python scripts/jobpilot.py init` |
+| 4 | not initialised | Run `/jobwise:setup`, or `python scripts/jobwise.py init` |
 | 5 | locked file | Close the file (often the tracker in Excel) or wait for the other process |
 
-Set `JOBPILOT_DEBUG=1` to see the Python traceback behind an `internal error` message.
+Set `JOBWISE_DEBUG=1` to see the Python traceback behind an `internal error` message.
 
 ## Plugin and skills
 
-**The `/jobpilot:` skills do not appear.** Run `/reload-plugins` or start a new session.
+**The `/jobwise:` skills do not appear.** Run `/reload-plugins` or start a new session.
 Check the **Installed** and **Errors** tabs in `/plugin`. If you load a local clone,
 pass the folder that contains `.claude-plugin/plugin.json` to `--plugin-dir`.
 
-**`/jobpilot:setup` or `/jobpilot:doctor` does nothing when I describe it.** These two
+**`/jobwise:setup` or `/jobwise:doctor` does nothing when I describe it.** These two
 skills are user-only. Type the slash command yourself.
 
 **`python` is not found.** On Windows, use the launcher `py -3`. On macOS and Linux, use
-`python3`. JobPilot needs Python 3.10 or newer. The hooks try `JOBPILOT_PYTHON` first, so
+`python3`. Jobwise needs Python 3.10 or newer. The hooks try `JOBWISE_PYTHON` first, so
 you can set it to the full path of the interpreter you want.
 
 ## Optional dependencies
 
 **`missing optional dependency openpyxl` (exit 3).** xlsx needs `openpyxl`, PDF needs
 `pdfminer.six` and docx needs `python-docx`. Install the package with
-`python -m pip install <package>`, or install uv and JobPilot runs the command with
+`python -m pip install <package>`, or install uv and Jobwise runs the command with
 `uv run --with <package>` for you. CSV export and import work without either.
 
-**uv is installed but not found.** JobPilot looks for `uv` on `PATH` and for
+**uv is installed but not found.** Jobwise looks for `uv` on `PATH` and for
 `python -m uv`. If you installed it with pip, check `python -m uv --version`.
 
 ## Windows
@@ -49,18 +49,18 @@ Smart App Control can block console-script launchers. Run modules instead:
 `python -m pytest`, `python -m uv`, `python -m pip`.
 
 **The tracker export says the file is locked (exit 5).** Excel has the file open.
-JobPilot saved a copy named `<name> (updated <timestamp>).xlsx` next to it. Close Excel
+Jobwise saved a copy named `<name> (updated <timestamp>).xlsx` next to it. Close Excel
 and export again.
 
-**Paths with spaces fail.** Quote them: `--workspace "C:\Job Search\JobPilot"`.
+**Paths with spaces fail.** Quote them: `--workspace "C:\Job Search\Jobwise"`.
 
 ## Workspace and database
 
 **Commands use the wrong workspace.** The workspace is resolved from `--workspace`, then
-`JOBPILOT_HOME`, then `workspace` in `~/.jobpilot/config.json`, then `~/JobPilot`. Run
-`python scripts/jobpilot.py status` to see which one is in use.
+`JOBWISE_HOME`, then `workspace` in `~/.jobwise/config.json`, then `~/Jobwise`. Run
+`python scripts/jobwise.py status` to see which one is in use.
 
-**`database is locked` (exit 5).** Another JobPilot command or a database viewer has the
+**`database is locked` (exit 5).** Another Jobwise command or a database viewer has the
 database open. Close it and retry.
 
 **After an update, doctor reports pending migrations.** Run `init` again. It is safe to
@@ -73,34 +73,34 @@ Install the browser that `@playwright/mcp` expects once:
 `npx -y @playwright/mcp@0.0.87 install-browser chromium` (a plain
 `npx playwright install chromium` may fetch a different build). On Linux, also run
 `npx playwright install-deps chromium` for the system libraries. Then reconnect
-`jobpilot-browser` with `/mcp`.
+`jobwise-browser` with `/mcp`.
 
 **Windows: "spawn UNKNOWN" or "An Application Control policy has blocked this file".**
 Smart App Control (or a company Application Control policy) blocks Playwright's
 unsigned Chromium. Switch to the signed Google Chrome you already have:
-`python scripts/jobpilot.py browser config --backend chrome`, then reconnect with
+`python scripts/jobwise.py browser config --backend chrome`, then reconnect with
 `/mcp`. Branded Chrome cannot load unpacked extensions, so autofill-extension loading
 needs a machine where the default backend runs.
 
 **My autofill extension does not load.** Use the default `playwright` backend: branded
 Google Chrome ignores `--load-extension` since Chrome 137. Run
-`python scripts/jobpilot.py browser status` and check that the extension copy exists in
-`~/.jobpilot/extension/`. Restart Claude Code or reconnect `/mcp` after
+`python scripts/jobwise.py browser status` and check that the extension copy exists in
+`~/.jobwise/extension/`. Restart Claude Code or reconnect `/mcp` after
 `browser config`.
 
-**I am signed out of a job site.** Sign in again by hand in the `jobpilot-browser`
-window. JobPilot never types passwords or one-time codes, so the apply skills stop and
+**I am signed out of a job site.** Sign in again by hand in the `jobwise-browser`
+window. Jobwise never types passwords or one-time codes, so the apply skills stop and
 hand over on any login, CAPTCHA or expired-session page.
 
 **Claude Code asks me before every click.** The guard asks before clicks that look like
 submit, apply, next or confirm, and before Enter key presses, uploads and page scripts.
 This is intended. For low-risk tools such as snapshots and typing, you can allow the
-`jobpilot-browser` server in your Claude Code permission settings; the guard still asks
+`jobwise-browser` server in your Claude Code permission settings; the guard still asks
 for the risky ones.
 
 **The guard blocks every browser call.** The hook could not run Python, and it fails
-closed. Make sure Python 3.10+ is on `PATH` (or set `JOBPILOT_PYTHON`) and that Node.js
-can run `hooks/run-python.mjs`. `JOBPILOT_GUARD=off` disables the guard for debugging
+closed. Make sure Python 3.10+ is on `PATH` (or set `JOBWISE_PYTHON`) and that Node.js
+can run `hooks/run-python.mjs`. `JOBWISE_GUARD=off` disables the guard for debugging
 only; it prints a warning on every call.
 
 ## Applications and tracking

@@ -9,10 +9,10 @@ argument-hint: "[job id]"
 Score a saved job against the user's latest original resume and profile facts, explain
 the result honestly, and enforce the apply threshold.
 
-Every command uses the JobPilot CLI:
+Every command uses the Jobwise CLI:
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" job <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" job <verb> ... --json
 ```
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md`. The scoring rules are in
@@ -22,7 +22,7 @@ adjust or "round up" a score.
 ## Step 1 - Find the job
 
 - **The user gives a job id:** use it.
-- **The user gives a URL or pasted JD:** save it first with /jobpilot:job-intake.
+- **The user gives a URL or pasted JD:** save it first with /jobwise:job-intake.
 - **"Rank my saved jobs":** run `job list --status new --json` and assess each job,
   at most 10 per turn, then present a ranked table.
 
@@ -39,7 +39,7 @@ adjust or "round up" a score.
 If the result has `warnings` about a missing resume, or components score 50 because
 facts are missing:
 1. tell the user which inputs were missing;
-2. suggest /jobpilot:profile to add them;
+2. suggest /jobwise:profile to add them;
 3. still show the provisional score, marked **provisional**.
 
 ## Step 3 - Score
@@ -89,8 +89,8 @@ Then cover:
 `passes_threshold` is `fit_band >= fit_threshold` (default 4.0; change it with
 `config set fit_threshold <n>`).
 
-- **Passes:** offer the next steps: /jobpilot:tailor, then the apply skill for the
-  channel, or /jobpilot:track.
+- **Passes:** offer the next steps: /jobwise:tailor, then the apply skill for the
+  channel, or /jobwise:track.
 - **Below the threshold:**
   1. Recommend skipping, or name what would raise the fit.
   2. If the user still wants to apply, ask for the reason in their own words. Do not

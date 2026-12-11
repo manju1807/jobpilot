@@ -1,6 +1,6 @@
 ---
 name: ats-apply
-description: Assists applications on employer applicant-tracking systems - Greenhouse, Lever, Ashby and Workday - by checking the fit gate and daily cap, then filling the application form in the jobpilot-browser from verified profile facts and stopping before the final submit so the human reviews and submits. Records the application after the user confirms. Use when the user wants to apply on a company career site or ATS form, including jobs reached through "Apply on company site" from Naukri or LinkedIn.
+description: Assists applications on employer applicant-tracking systems - Greenhouse, Lever, Ashby and Workday - by checking the fit gate and daily cap, then filling the application form in the jobwise-browser from verified profile facts and stopping before the final submit so the human reviews and submits. Records the application after the user confirms. Use when the user wants to apply on a company career site or ATS form, including jobs reached through "Apply on company site" from Naukri or LinkedIn.
 ---
 
 # ATS apply (Greenhouse, Lever, Ashby, Workday)
@@ -15,7 +15,7 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md`. Board notes:
 CLI (add `--json`, read `{"ok", "data", "error"}`):
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group> <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 ```
 
 If `python` is not found, try `python3` or `py -3`.
@@ -41,12 +41,12 @@ Other ATSs: same rules, generic form handling.
 
 ## Step 2 - Job, fit gate, cap
 
-1. `job show <id>`, or add it first with `/jobpilot:job-intake`.
+1. `job show <id>`, or add it first with `/jobwise:job-intake`.
 2. `config get fit_threshold` and `job assess <id>`. Below the threshold: stop unless
    the user gives an explicit override reason (stored as `--override-reason`). High
    `scam_risk`: stop and explain.
 3. `caps check <ats>` (for example `caps check greenhouse`). Exit code 2: stop for today.
-   Then run `browser session start` (makes the guard check every browser server, not only jobpilot-browser, for the next 2 hours).
+   Then run `browser session start` (makes the guard check every browser server, not only jobwise-browser, for the next 2 hours).
 
 ## Step 3 - Prepare answers
 

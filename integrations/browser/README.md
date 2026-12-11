@@ -1,7 +1,7 @@
-# jobpilot-browser
+# jobwise-browser
 
-The `jobpilot-browser` MCP server gives JobPilot's apply skills a real, visible browser
-with a persistent profile. It is optional: the JobPilot core works without it.
+The `jobwise-browser` MCP server gives Jobwise's apply skills a real, visible browser
+with a persistent profile. It is optional: the Jobwise core works without it.
 
 ```
 .mcp.json  ->  node "${CLAUDE_PLUGIN_ROOT}/integrations/browser/launch.mjs"
@@ -16,13 +16,13 @@ Chromium build. Run `npx playwright install chromium` once if the browser is mis
 
 | File | Purpose |
 |---|---|
-| `launch.mjs` | Resolves the state dir (`JOBPILOT_STATE`, else `~/.jobpilot`), writes `playwright.json` from the template if it is missing, spawns Playwright MCP with stdio inherited, forwards signals and exit code. No dependencies. |
+| `launch.mjs` | Resolves the state dir (`JOBWISE_STATE`, else `~/.jobwise`), writes `playwright.json` from the template if it is missing, spawns Playwright MCP with stdio inherited, forwards signals and exit code. No dependencies. |
 | `playwright.config.template.json` | Default Playwright MCP config. |
 | `launch.test.mjs` | `node --test` unit tests (no network, no browser). pytest runs them when Node is installed. |
 
 ## Configuration
 
-`python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" browser config` writes
+`python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" browser config` writes
 `<state>/playwright.json`:
 
 ```json
@@ -43,12 +43,12 @@ Chromium build. Run `npx playwright install chromium` once if the browser is mis
 ```
 
 - `userDataDir` is a persistent profile and `isolated` is never set. The user signs in to
-  job sites by hand, once; JobPilot never types passwords.
+  job sites by hand, once; Jobwise never types passwords.
 - `headless` is false, so the user always sees what the browser does and clicks the
   final submit.
 - The two extension args are present only when an extension is configured.
 
-After any change, restart Claude Code or run `/mcp` and reconnect `jobpilot-browser`.
+After any change, restart Claude Code or run `/mcp` and reconnect `jobwise-browser`.
 `browser status` shows the config, the extension copy and the pinned MCP version.
 
 ## Backends
@@ -64,7 +64,7 @@ the profile, so pick one and keep it.
 
 ## Loading an unpacked extension
 
-`/jobpilot:add-extension` runs `browser config --extension <path>`:
+`/jobwise:add-extension` runs `browser config --extension <path>`:
 
 1. It looks for `manifest.json` (Manifest V3) in `<path>` or `<path>/dist`.
 2. It copies that folder to `<state>/extension/<slug>/` (re-running refreshes the copy).
@@ -88,12 +88,12 @@ If you must use branded Chrome with an extension, the Chrome DevTools MCP server
 tool. That tool category is off by default: start the server with
 `--categoryExtensions`, and add `--filesystemRoot=<state>/extension` so it may read the
 stable copy. See "Debug Chrome extensions with AI agents" on developer.chrome.com.
-It is a separate MCP server that JobPilot's guard does not cover. If you use it, approve every action by hand and keep the final submit to
+It is a separate MCP server that Jobwise's guard does not cover. If you use it, approve every action by hand and keep the final submit to
 yourself, as described in `references/safety.md`.
 
 ## Safety
 
-The plugin's hooks (`hooks/hooks.json`) cover every `jobpilot-browser` tool, and the
+The plugin's hooks (`hooks/hooks.json`) cover every `jobwise-browser` tool, and the
 tools of any other MCP server whose name contains browser, chrome, playwright or
 puppeteer:
 
@@ -108,13 +108,13 @@ puppeteer:
 The generated `playwright.json` keeps `allowUnrestrictedFileAccess` false, so the
 browser cannot open `file://` pages or files outside the workspace roots.
 
-The guard never grants permissions. You may allow the `jobpilot-browser` server in
+The guard never grants permissions. You may allow the `jobwise-browser` server in
 Claude Code's permission settings to avoid prompts for snapshots and typing; the guard
-still asks for the risky actions. `JOBPILOT_GUARD=off` disables the guard and prints a
+still asks for the risky actions. `JOBWISE_GUARD=off` disables the guard and prints a
 warning on every browser call. Use it only for debugging.
 
 The hooks run through `hooks/run-python.mjs` in exec form (`"command": "node"`), so no
-shell is involved on Windows, macOS or Linux. It tries `JOBPILOT_PYTHON`, then `py -3`,
+shell is involved on Windows, macOS or Linux. It tries `JOBWISE_PYTHON`, then `py -3`,
 `python`, `python3` on Windows, or `python3`, `python` elsewhere. Python runs from the
 plugin root (never your project folder) with `NoDefaultCurrentDirectoryInExePath=1`, so
 a `python.exe` planted in a project is not used.

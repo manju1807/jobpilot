@@ -2,7 +2,7 @@
 
 `require("openpyxl")` imports a package. When it is missing and uv is available
 (`uv` on PATH, else `python -m uv`), the CLI re-runs itself as
-`uv run --no-project --no-config --with <pkg> python scripts/jobpilot.py ...` and exits
+`uv run --no-project --no-config --with <pkg> python scripts/jobwise.py ...` and exits
 with that run's exit code. Otherwise it raises MissingDependencyError (exit code 3).
 
 Only the packages in ALLOWED_UV_PACKAGES are ever installed this way. `--no-config`
@@ -13,7 +13,7 @@ Executables are found with `which_outside_cwd`: PATH entries that are relative o
 to the current folder are skipped, so a uv.exe, node.exe or npx.cmd planted in the
 project folder is never run (Windows searches the current folder first).
 
-Loop guard: JOBPILOT_UV_WITH lists the packages the current process was started
+Loop guard: JOBWISE_UV_WITH lists the packages the current process was started
 with. A package already in that list is never re-requested, so the CLI re-executes
 at most once per package. Names in it that are not in ALLOWED_UV_PACKAGES are ignored.
 
@@ -32,10 +32,10 @@ from types import ModuleType
 
 from .output import MissingDependencyError
 
-GUARD_ENV = "JOBPILOT_UV_WITH"
+GUARD_ENV = "JOBWISE_UV_WITH"
 ALLOWED_UV_PACKAGES = frozenset({"openpyxl", "pdfminer.six", "python-docx"})
 DEFAULT_PATHEXT = ".COM;.EXE;.BAT;.CMD"
-ENTRY_SCRIPT = "jobpilot.py"
+ENTRY_SCRIPT = "jobwise.py"
 UV_PROBE_TIMEOUT_SECONDS = 15
 
 
@@ -98,7 +98,7 @@ def _guarded_packages() -> list[str]:
 
 
 def _entry_script() -> Path | None:
-    """The running jobpilot.py, if this process was started through it."""
+    """The running jobwise.py, if this process was started through it."""
     argv0 = Path(sys.argv[0]) if sys.argv and sys.argv[0] else None
     if argv0 is not None and argv0.name == ENTRY_SCRIPT and argv0.exists():
         return argv0.resolve()

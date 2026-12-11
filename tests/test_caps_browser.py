@@ -9,7 +9,7 @@ from datetime import date
 
 import pytest
 
-from jobpilot.commands import caps
+from jobwise.commands import caps
 
 
 def _write_manifest(folder, name="Job Autofill (Fictional)", version=3):
@@ -258,7 +258,7 @@ def test_source_containing_state_dir_is_refused(jp_env, cli):
 
 
 def test_failed_swap_restores_old_copy(jp_env, cli, tmp_path, monkeypatch):
-    from jobpilot.commands import browser
+    from jobwise.commands import browser
 
     source = _write_manifest(tmp_path / "ext")
     cli("browser", "config", "--extension", str(source), "--confirm-permissions")
@@ -280,7 +280,7 @@ def test_failed_swap_restores_old_copy(jp_env, cli, tmp_path, monkeypatch):
 
 def test_link_check_runs_without_symlink_privileges(jp_env, cli, tmp_path, monkeypatch):
     """Windows CI often cannot create symlinks; simulate one to cover the walk."""
-    from jobpilot.commands import browser
+    from jobwise.commands import browser
 
     source = _write_manifest(tmp_path / "ext")
     (source / "node_modules").mkdir()

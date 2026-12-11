@@ -1,6 +1,6 @@
 # LinkedIn Jobs (linkedin.com/jobs)
 
-Board notes for `/jobpilot:linkedin-apply`. Selectors are observations and change often;
+Board notes for `/jobwise:linkedin-apply`. Selectors are observations and change often;
 confirm with a fresh `browser_snapshot`. This file holds no user data.
 
 ## Terms first: User Agreement section 8.2
@@ -11,7 +11,7 @@ activity on the site, and not to use bots or other automated methods to access t
 services. Assisted Easy Apply drives the user's own logged-in account with a browser
 automation tool, which can fall under that clause and can lead to account restrictions.
 
-Therefore JobPilot's **default** for LinkedIn is a **hand-off kit**: JobPilot prepares
+Therefore Jobwise's **default** for LinkedIn is a **hand-off kit**: Jobwise prepares
 everything and the user applies by hand. Assisted Easy Apply is **opt-in**, per job,
 after the user has read this warning. This is a summary, not legal advice; read the
 current agreement at linkedin.com/legal/user-agreement.
@@ -21,7 +21,7 @@ current agreement at linkedin.com/legal/user-agreement.
 | Button | Selector observed | What happens |
 |---|---|---|
 | Easy Apply | `.jobs-apply-button` with text "Easy Apply" | Opens a multi-step modal inside LinkedIn |
-| Apply (external) | `.jobs-apply-button` with text "Apply" and an external-link icon | Opens the employer site or ATS; continue with `/jobpilot:ats-apply` |
+| Apply (external) | `.jobs-apply-button` with text "Apply" and an external-link icon | Opens the employer site or ATS; continue with `/jobwise:ats-apply` |
 
 Easy Apply modal (`.jobs-easy-apply-modal`, role `dialog`):
 

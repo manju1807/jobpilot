@@ -23,7 +23,7 @@ DEFAULT_FEED_LIMIT = 25
 DEFAULT_LIST_LIMIT = 100
 MAX_LIMIT = 1000
 BAND_MAX = 5.0
-ASSESSED_BY = "jobpilot:jobfit-v1"
+ASSESSED_BY = "jobwise:jobfit-v1"
 HOST_SOURCES = {"naukri.com": "naukri", "linkedin.com": "linkedin", "greenhouse.io": "greenhouse",
                 "lever.co": "lever", "ashbyhq.com": "ashby", "myworkdayjobs.com": "workday"}
 MAX_FIELD_CHARS = 200
@@ -356,7 +356,7 @@ def _save_scam(conn: sqlite3.Connection, job_id: int, result: dict) -> tuple[int
         db.update("assessments", latest["id"], values, conn=conn)
         assessment_id, created = latest["id"], False
     else:
-        assessment_id = db.insert("assessments", {"job_id": job_id, **values, "assessed_by": "jobpilot:scam-v1"}, conn=conn)
+        assessment_id = db.insert("assessments", {"job_id": job_id, **values, "assessed_by": "jobwise:scam-v1"}, conn=conn)
         created = True
     audit.log("job.scam", f"jobs/{job_id}", details={"assessment_id": assessment_id, "risk": result["risk"],
               "score": result["score"]}, conn=conn)

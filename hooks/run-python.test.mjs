@@ -40,7 +40,7 @@ test("child env keeps the caller's variables", () => {
 });
 
 test("python candidates", () => {
-  assert.deepEqual(pythonCandidates({ JOBPILOT_PYTHON: " /opt/py " }, "linux"), [["/opt/py"]]);
+  assert.deepEqual(pythonCandidates({ JOBWISE_PYTHON: " /opt/py " }, "linux"), [["/opt/py"]]);
   assert.deepEqual(pythonCandidates({}, "win32"), [["py", "-3"], ["python"], ["python3"]]);
   assert.deepEqual(pythonCandidates({}, "linux"), [["python3"], ["python"]]);
 });

@@ -1,6 +1,6 @@
 # Behavioural interview bank and rubric
 
-Used by `/jobpilot:interview` (prep, mock, debrief) for every role. Questions are
+Used by `/jobwise:interview` (prep, mock, debrief) for every role. Questions are
 generalised; adapt the wording to the job description and the company's stated values.
 STAR stories must be built only from facts the user has confirmed (provenance
 `user_confirmed`, `resume_extracted` or `source_verified`), never invented.

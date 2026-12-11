@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in JobPilot does not work as documented.
+description: Something in Jobwise does not work as documented.
 labels: [bug]
 body:
   - type: markdown
@@ -20,7 +20,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. /jobpilot:job-intake with a pasted JD (fictional)
+        1. /jobwise:job-intake with a pasted JD (fictional)
         2. ...
     validations:
       required: true
@@ -28,11 +28,11 @@ body:
     id: skill
     attributes:
       label: Skill or CLI command
-      placeholder: /jobpilot:track, or `app export --xlsx tracker.xlsx`
+      placeholder: /jobwise:track, or `app export --xlsx tracker.xlsx`
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `python scripts/jobpilot.py doctor --json`
+      label: Output of `python scripts/jobwise.py doctor --json`
       description: Remove paths or values you consider private.
       render: json
   - type: textarea
@@ -51,7 +51,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: "JobPilot 0.1.0, Claude Code x.y.z, Python 3.12, Node 20"
+      placeholder: "Jobwise 0.1.0, Claude Code x.y.z, Python 3.12, Node 20"
     validations:
       required: true
   - type: checkboxes

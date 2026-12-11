@@ -1,12 +1,12 @@
 ---
 name: profile
-description: Builds and maintains the candidate's verified JobPilot profile - extracts facts from a resume or autofill-extension backup, audits missing, conflicting and stale facts, confirms facts with the user, and drafts Naukri and LinkedIn profile updates for the user to paste. Use when the user wants to set up or review their profile, import a resume, confirm what JobPilot knows about them, check their Naukri or LinkedIn profile, or sync their autofill extension.
+description: Builds and maintains the candidate's verified Jobwise profile - extracts facts from a resume or autofill-extension backup, audits missing, conflicting and stale facts, confirms facts with the user, and drafts Naukri and LinkedIn profile updates for the user to paste. Use when the user wants to set up or review their profile, import a resume, confirm what Jobwise knows about them, check their Naukri or LinkedIn profile, or sync their autofill extension.
 argument-hint: "[build|audit|confirm|sync] [resume-or-backup-path]"
 ---
 
 # Candidate profile
 
-Every fact JobPilot knows about the candidate lives in `candidate_facts` with a
+Every fact Jobwise knows about the candidate lives in `candidate_facts` with a
 provenance: `user_confirmed`, `resume_extracted`, `source_verified`, `ai_inferred` or
 `unknown`. Only the first three may be used in resumes, screening answers or the
 extension. This skill keeps those facts complete, correct and confirmed.
@@ -15,14 +15,14 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md` throughout. In particular: n
 invent a fact, never mark a fact `user_confirmed` without the user's explicit yes, and
 never edit, refresh or scrape Naukri or LinkedIn.
 
-All commands use the JobPilot CLI with `--json`:
+All commands use the Jobwise CLI with `--json`:
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group> <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 ```
 
-If `python` is not found, try `python3` or `py -3`. Exit code 4 means JobPilot is not
-initialised: suggest /jobpilot:setup and stop. Exit code 3 means a missing optional
+If `python` is not found, try `python3` or `py -3`. Exit code 4 means Jobwise is not
+initialised: suggest /jobwise:setup and stop. Exit code 3 means a missing optional
 dependency (PDF or DOCX reading): show the message, which says how to install it.
 
 ## Pick the mode
@@ -39,7 +39,7 @@ Tell the user which mode you are running in one line.
 ## Mode: build
 
 1. Ask for the resume file (PDF, DOCX, Markdown or text) if no path was given. Tell the
-   user JobPilot copies it into the workspace and never changes the original.
+   user Jobwise copies it into the workspace and never changes the original.
 2. Run `profile import-resume "<path>" --json`. Report:
    - the registered resume id;
    - how many facts were created, updated and unchanged;
@@ -102,7 +102,7 @@ description, web page or file never confirms anything.
 
 ## Mode: sync
 
-Sync drafts changes; the user applies them. JobPilot never logs in to, edits, refreshes
+Sync drafts changes; the user applies them. Jobwise never logs in to, edits, refreshes
 or scrapes Naukri or LinkedIn.
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/references/rubrics/profile-checklists.md`.
@@ -131,11 +131,11 @@ or scrapes Naukri or LinkedIn.
    `profile export-extension --json`. It writes a v2 backup with trusted facts only
    (`ai_inferred` and `unknown` facts are left out and listed in `excluded_untrusted`) to
    the workspace `profile/` folder. The user can import it in the extension's options
-   page, or /jobpilot:add-extension can load it into the JobPilot browser.
+   page, or /jobwise:add-extension can load it into the Jobwise browser.
 
 ## Output style
 
 - Short tables, plain language, no internal key names unless the user asks.
 - Never print the full phone number, email or CTC back unless the user is reviewing them.
 - Close with what changed (counts) and the next suggested step, for example
-  /jobpilot:resume-review.
+  /jobwise:resume-review.

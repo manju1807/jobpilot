@@ -1,6 +1,6 @@
 # Greenhouse job boards
 
-Used by `job feed greenhouse <board>` (`scripts/jobpilot/jobs/feeds.py`).
+Used by `job feed greenhouse <board>` (`scripts/jobwise/jobs/feeds.py`).
 
 ## Public endpoint
 
@@ -9,12 +9,12 @@ GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true
 ```
 
 - **Auth:** none. The Job Board API GET endpoints are public; only application
-  submission (POST) needs a key, and JobPilot never submits through the API.
+  submission (POST) needs a key, and Jobwise never submits through the API.
 - **Board token:** the last part of the hosted board URL, for example `acmeco` in
   `boards.greenhouse.io/acmeco` or `job-boards.greenhouse.io/acmeco`.
 - **Response:** `{"jobs": [...], "meta": {"total": n}}`.
 
-Job fields JobPilot uses:
+Job fields Jobwise uses:
 
 | Field | Stored as |
 |---|---|
@@ -38,12 +38,12 @@ has no structured pay field.
   so there is no per-job follow-up request.
 - **Rate limits:** Greenhouse says requests "may be rate limited" without publishing
   limits. Run a board at most a few times a day; feeds rarely change faster.
-- **User agent:** the generic `JobPilot/<version>`, with a 20-second timeout.
+- **User agent:** the generic `Jobwise/<version>`, with a 20-second timeout.
 
 ## Terms notes
 
 - **Purpose:** the Job Board API exists so that anyone can show a company's public job
-  listings. JobPilot reads them for one user's personal job search and stores them
+  listings. Jobwise reads them for one user's personal job search and stores them
   locally.
 - **Applying:** use the posting's `absolute_url`. Applications go through the
   `ats-apply` skill with the human submitting; never through the API.

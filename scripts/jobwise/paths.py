@@ -1,7 +1,7 @@
 """Workspace and state-dir resolution (architecture.md section 4).
 
-Workspace order: --workspace flag, JOBPILOT_HOME, `workspace` in the state dir's
-config.json, then ~/JobPilot. State dir order: JOBPILOT_STATE, then ~/.jobpilot.
+Workspace order: --workspace flag, JOBWISE_HOME, `workspace` in the state dir's
+config.json, then ~/Jobwise. State dir order: JOBWISE_STATE, then ~/.jobwise.
 Paths are never hard-coded to a particular user's home folder.
 """
 
@@ -16,11 +16,11 @@ from typing import Any
 from .fsutil import write_json_atomic
 from .output import ValidationError
 
-WORKSPACE_ENV = "JOBPILOT_HOME"
-STATE_ENV = "JOBPILOT_STATE"
-DEFAULT_WORKSPACE_NAME = "JobPilot"
-DEFAULT_STATE_NAME = ".jobpilot"
-DB_FILENAME = "jobpilot.db"
+WORKSPACE_ENV = "JOBWISE_HOME"
+STATE_ENV = "JOBWISE_STATE"
+DEFAULT_WORKSPACE_NAME = "Jobwise"
+DEFAULT_STATE_NAME = ".jobwise"
+DB_FILENAME = "jobwise.db"
 CONFIG_FILENAME = "config.json"
 
 # Workspace folders from section 4, relative to the workspace root.
@@ -51,7 +51,7 @@ WORKSPACE_DATA_ITEMS = (
     "exports",
 )
 
-# State-dir items created by JobPilot (removed by delete-all --include-state).
+# State-dir items created by Jobwise (removed by delete-all --include-state).
 STATE_DATA_ITEMS = (
     CONFIG_FILENAME,
     "browser-profile",
@@ -88,7 +88,7 @@ def set_workspace_override(value: str | os.PathLike | None) -> None:
 
 
 def state_dir() -> Path:
-    """Return the state dir: JOBPILOT_STATE, else ~/.jobpilot."""
+    """Return the state dir: JOBWISE_STATE, else ~/.jobwise."""
     env = os.environ.get(STATE_ENV, "").strip()
     if env:
         return expand(env)

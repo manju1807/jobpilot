@@ -1,6 +1,6 @@
 ---
 name: weekly-review
-description: Runs a weekly job-search review from the local JobPilot tracker - applications sent by channel and status, follow-ups due, interviews, response rate against the previous week and the north-star metric (qualified interviews per week) - then looks for patterns in rejections and proposes one experiment for next week. Use when the user asks how their job search is going, wants a weekly review or retrospective, asks why they are not getting responses, or wants to plan next week's applications.
+description: Runs a weekly job-search review from the local Jobwise tracker - applications sent by channel and status, follow-ups due, interviews, response rate against the previous week and the north-star metric (qualified interviews per week) - then looks for patterns in rejections and proposes one experiment for next week. Use when the user asks how their job search is going, wants a weekly review or retrospective, asks why they are not getting responses, or wants to plan next week's applications.
 ---
 
 # Weekly review
@@ -9,22 +9,22 @@ Turn the tracker into one clear decision for next week. The north-star metric is
 **qualified interviews per week**: applications that reached Interview (or a later
 stage) in the week.
 
-All commands use the JobPilot CLI:
+All commands use the Jobwise CLI:
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <group> <verb> ... --json
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 ```
 
 If `python` is not found, try `python3` (macOS and Linux) or `py -3` (Windows). Exit
-code 4 means JobPilot is not set up: point the user to `/jobpilot:setup`.
+code 4 means Jobwise is not set up: point the user to `/jobwise:setup`.
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md`. This review only reads data and
 writes the report file and one audit event. It never sends messages or applies.
 
 ## Step 1 - Make sure the data is current
 
-Ask once: "Any replies, interviews or rejections since you last updated JobPilot?" If
-yes, update them with `/jobpilot:track` first. Stale statuses make the review wrong.
+Ask once: "Any replies, interviews or rejections since you last updated Jobwise?" If
+yes, update them with `/jobwise:track` first. Stale statuses make the review wrong.
 
 ## Step 2 - Run the report
 
@@ -44,7 +44,7 @@ Key fields in `data.report`:
 |---|---|
 | `sent`, `by_channel`, `by_status` | Applications dated in the week, with their current status |
 | `follow_ups_due` | Applied or Viewed with a follow-up date on or before the week's end (or today) |
-| `interviews_scheduled` | Interviews logged with `/jobpilot:interview` in the week |
+| `interviews_scheduled` | Interviews logged with `/jobwise:interview` in the week |
 | `response_rate` | Share of the week's applications that got a response (Shortlisted, Interview, Offer or Rejected), this week vs previous week, and the change |
 | `north_star` | Qualified interviews this week and the previous week |
 | `rejections_recent` | Rejections in the last 4 weeks with channel, fit band and seniority gap |
@@ -66,9 +66,9 @@ Give the user a short summary (5-8 lines), starting with the north star:
 4. Where the funnel leaks:
    - many sent, few responses -> targeting or resume problem;
    - responses but few interviews -> screening calls or assessments are the problem;
-   - interviews but no offers -> interview performance, suggest `/jobpilot:interview`
+   - interviews but no offers -> interview performance, suggest `/jobwise:interview`
      debriefs.
-5. Follow-ups due, with a pointer to `/jobpilot:track` and `/jobpilot:outreach`.
+5. Follow-ups due, with a pointer to `/jobwise:track` and `/jobwise:outreach`.
 
 Small numbers are noisy. With fewer than 5 applications in a group, say the signal is
 weak instead of drawing conclusions.
@@ -95,7 +95,7 @@ keeps the rest the same, so the result is readable. Examples:
 
 - Channel: "Send 3 of next week's 10 applications through referrals instead of Naukri."
 - Targeting: "Apply only to roles asking for at most your experience + 1 year."
-- Resume: "Use a tailored resume (`/jobpilot:tailor`) for every application this week."
+- Resume: "Use a tailored resume (`/jobwise:tailor`) for every application this week."
 - Volume: "Raise applications from 5 to 10, same channels and role level."
 - Follow-up: "Follow up on every application after 7 days."
 

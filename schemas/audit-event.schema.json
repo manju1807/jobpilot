@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jobpilot.local/schemas/audit-event.schema.json",
+  "$id": "https://jobwise.local/schemas/audit-event.schema.json",
   "title": "Audit event",
   "description": "One line of <workspace>/audit/audit.jsonl and one row of audit_events (architecture.md section 8).",
   "type": "object",

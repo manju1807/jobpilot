@@ -49,8 +49,8 @@ def install_urlopen(monkeypatch, routes: dict) -> list:
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode("utf-8")
         return FakeResponse(data, content_type)
 
-    monkeypatch.setattr("jobpilot.jobs.fetch._open_url", fake_urlopen)
-    monkeypatch.setattr("jobpilot.jobs.fetch.resolve_addresses", lambda host, port: [PUBLIC_TEST_ADDRESS])
+    monkeypatch.setattr("jobwise.jobs.fetch._open_url", fake_urlopen)
+    monkeypatch.setattr("jobwise.jobs.fetch.resolve_addresses", lambda host, port: [PUBLIC_TEST_ADDRESS])
     return calls
 
 

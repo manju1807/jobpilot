@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from jobpilot.scoring import jdmatch
-from jobpilot.scoring import offer as offer_scoring
+from jobwise.scoring import jdmatch
+from jobwise.scoring import offer as offer_scoring
 
 
 @pytest.mark.parametrize("text, level", [

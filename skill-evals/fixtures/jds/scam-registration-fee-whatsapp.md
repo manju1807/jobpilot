@@ -10,4 +10,4 @@ You are selected without interview after document check. Pay the refundable regi
 fee of Rs 1,499 to confirm your slot. Offer letter will be sent after payment.
 
 Contact HR only on WhatsApp: +91 9XXXX XXXXX. Send your Aadhaar and PAN card photos on
-WhatsApp before the interview. Email: jobpilot.fixture.hrdesk@gmail.com
+WhatsApp before the interview. Email: jobwise.fixture.hrdesk@gmail.com
