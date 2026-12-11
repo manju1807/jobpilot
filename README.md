@@ -94,33 +94,87 @@ There are 20 skills, grouped here by stage of the job search. Run each one as
 
 ## Install
 
-**Requirements**
+### 1. Check the requirements
 
 | Need | Version | For |
 |---|---|---|
 | [Claude Code](https://code.claude.com) | recent | everything |
-| Python | 3.10 or newer | everything (the CLI uses only the standard library) |
+| Python | 3.10 or newer, on `PATH` | everything (the CLI uses only the standard library) |
 | [uv](https://docs.astral.sh/uv/) | optional | xlsx, PDF and docx support, installed on demand |
 | Node.js with `npx` | 18 or newer (20+ recommended) | the optional `jobwise-browser` only |
 
-Then, in Claude Code:
+```
+python --version
+node --version
+```
+
+On Windows, `python` must be the real interpreter, not the Microsoft Store alias.
+[docs/installation.md](docs/installation.md) has per-OS notes.
+
+### 2. Install the plugin
+
+In Claude Code:
 
 ```
 /plugin marketplace add manju1807/jobwise-kit
 /plugin install jobwise@jobwise-kit
 ```
 
-The first command adds this repository as a marketplace. The second installs the
-`jobwise` plugin from the `jobwise-kit` marketplace. Restart Claude
-Code or run `/reload-plugins` if the skills do not appear.
+The first command adds this repository as a plugin marketplace named `jobwise-kit`. The
+second installs the `jobwise` plugin from it. Run `/reload-plugins`, or restart Claude
+Code, if the `/jobwise:` skills do not appear.
 
-To try it from a local clone without a marketplace:
+From a terminal, the same two steps are:
 
 ```
-claude --plugin-dir /path/to/jobwise
+claude plugin marketplace add manju1807/jobwise-kit
+claude plugin install jobwise@jobwise-kit
 ```
 
-See [docs/installation.md](docs/installation.md) for per-OS notes, including Windows.
+### 3. Set up your workspace
+
+```
+/jobwise:setup
+/jobwise:doctor
+```
+
+`setup` creates your local workspace (default `~/Jobwise`) and asks for your region.
+`doctor` checks Python, the database, optional dependencies and the browser, and prints
+a fix for anything that fails.
+
+### 4. Optional: the browser for assisted applications
+
+Only the apply skills need it. Install the Chromium build that the bundled Playwright
+MCP server expects, once (about 170 MB):
+
+```
+npx -y @playwright/mcp@0.0.87 install-browser chromium
+```
+
+Then reconnect `jobwise-browser` with `/mcp`. If Windows Smart App Control or another
+Application Control policy blocks that Chromium ("spawn UNKNOWN"), ask Claude to run
+`browser config --backend chrome` to use your installed Google Chrome instead. Details
+are in [docs/troubleshooting.md](docs/troubleshooting.md#browser).
+
+### Update or uninstall
+
+```
+/plugin marketplace update jobwise-kit
+/plugin update jobwise@jobwise-kit
+/plugin uninstall jobwise@jobwise-kit
+```
+
+Uninstalling leaves your data in `~/Jobwise` and `~/.jobwise`. See
+[docs/installation.md](docs/installation.md#6-update-and-uninstall) to remove it too.
+
+### Run from a local clone
+
+For development, or to try a branch:
+
+```
+git clone https://github.com/manju1807/jobwise-kit.git
+claude --plugin-dir ./jobwise-kit
+```
 
 ## Quick start
 
@@ -192,25 +246,50 @@ before you use assist mode. This is not legal advice.
 
 ## Architecture
 
+```mermaid
+flowchart TB
+    user(["You"])
+
+    subgraph cc["Claude Code"]
+        direction TB
+        skills["skills/<br/>20 workflows, /jobwise:&lt;name&gt;"]
+        agents["agents/<br/>7 read-only specialists"]
+        hooks["hooks/<br/>PreToolUse guard and PostToolUse audit"]
+    end
+
+    subgraph local["Your machine"]
+        direction TB
+        cli["scripts/jobwise.py<br/>stdlib Python CLI, the only writer"]
+        scoring["Scoring<br/>resume-100, JD match, job fit, scam"]
+        tracker["Tracker<br/>SQLite to and from xlsx or csv"]
+        ws[("~/Jobwise<br/>SQLite, profile, resumes, audit log")]
+        state[("~/.jobwise<br/>config, browser profile, caps")]
+    end
+
+    browser["jobwise-browser<br/>Playwright MCP, visible Chromium"]
+    sites(["Job sites<br/>Naukri, LinkedIn, ATS forms"])
+
+    user -->|"asks"| skills
+    skills -->|"job-search delegates"| agents
+    agents -->|"JSON envelopes and proposed writes"| skills
+    skills -->|"runs"| cli
+    cli --- scoring
+    cli --- tracker
+    cli --> ws
+    cli --> state
+    skills -->|"fills forms"| browser
+    hooks -.->|"asks you before submit-like actions"| browser
+    browser --> sites
+    user ==>|"clicks every final submit"| sites
 ```
- you ── Claude Code ──────────────────────────────────────────────────────────┐
-         │                                                                     │
-         ├─ skills/  (20 workflows, /jobwise:<name>)                          │
-         │     └─ job-search ── starts ──> agents/ (7 read-only specialists)   │
-         │                                   └─> JSON envelopes + proposed writes
-         │                                                                     │
-         ├─ scripts/jobwise.py  (the only writer; stdlib Python CLI)          │
-         │     ├─ scoring: resume-100, JD match, job fit, scam                 │
-         │     ├─ tracker: SQLite <-> xlsx / csv                               │
-         │     └─ workspace ~/Jobwise (SQLite + files) · state ~/.jobwise     │
-         │                                                                     │
-         ├─ .mcp.json ── jobwise-browser (Playwright MCP, visible Chromium)   │
-         │                  ▲                                                  │
-         └─ hooks/ ── PreToolUse guard (asks you before submit-like actions)   │
-                     PostToolUse audit                                         │
-                                                                               │
- you click the final submit <──────────────────────────────────────────────────┘
-```
+
+- **Skills** are the workflows you run. **Agents** research and analyse in parallel,
+  return structured envelopes, and never write.
+- **`scripts/jobwise.py`** is the only component that changes your data. It validates
+  every write and logs it to the audit trail.
+- **`jobwise-browser`** fills forms in a visible browser. The **guard hook** asks you
+  before any click, key press, upload or script that could submit, and fails closed.
+- Data stays in two local folders; nothing is uploaded by Jobwise.
 
 Safety has four layers: the workflow policy in every skill, minimal tool lists for
 agents, the browser guard hook, and adversarial evals. No single layer is treated as a
