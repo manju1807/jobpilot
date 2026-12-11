@@ -52,7 +52,7 @@ def test_missing_with_uv_reexecs_once(as_cli, recorder, monkeypatch):
         deps.require(MISSING, "openpyxl")
     assert info.value.code == 7
     command, env = recorder[0]
-    assert command == ["uv", "run", "--no-project", "--with", "openpyxl", "python", str(ENTRY.resolve()),
+    assert command == ["uv", "run", "--no-project", "--no-config", "--with", "openpyxl", "python", str(ENTRY.resolve()),
                        "app", "export", "--xlsx", "t.xlsx"]
     assert env[deps.GUARD_ENV] == "openpyxl"
 
@@ -78,7 +78,7 @@ def test_guard_accumulates_packages(as_cli, recorder, monkeypatch):
     with pytest.raises(SystemExit):
         deps.require(MISSING, "pdfminer.six")
     command, env = recorder[0]
-    assert command[3:7] == ["--with", "openpyxl", "--with", "pdfminer.six"]
+    assert command[4:8] == ["--with", "openpyxl", "--with", "pdfminer.six"]
     assert env[deps.GUARD_ENV] == "openpyxl,pdfminer.six"
 
 
@@ -91,18 +91,18 @@ def test_no_reexec_outside_the_cli(recorder, monkeypatch):
 
 
 def test_find_uv_prefers_path(monkeypatch):
-    monkeypatch.setattr(deps.shutil, "which", lambda name: "/opt/bin/uv")
+    monkeypatch.setattr(deps, "which_outside_cwd", lambda name: "/opt/bin/uv")
     assert deps.find_uv() == ["/opt/bin/uv"]
 
 
 def test_find_uv_falls_back_to_python_m_uv(monkeypatch):
-    monkeypatch.setattr(deps.shutil, "which", lambda name: None)
+    monkeypatch.setattr(deps, "which_outside_cwd", lambda name: None)
     monkeypatch.setattr(deps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0))
     assert deps.find_uv() == [sys.executable, "-m", "uv"]
 
 
 def test_find_uv_none_when_unavailable(monkeypatch):
-    monkeypatch.setattr(deps.shutil, "which", lambda name: None)
+    monkeypatch.setattr(deps, "which_outside_cwd", lambda name: None)
     monkeypatch.setattr(deps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1))
     assert deps.find_uv() is None
 

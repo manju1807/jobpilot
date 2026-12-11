@@ -118,7 +118,9 @@ def test_audit_log_and_list(initialised, cli):
     event_id = result.json["data"]["id"]
     events = cli("audit", "list", "--json").json["data"]
     assert events[0]["id"] == event_id
-    assert events[0]["actor"] == "skill:naukri-apply" and events[0]["details"] == {"board": "naukri"}
+    assert events[0]["actor"] == "skill:naukri-apply"
+    assert events[0]["details"] == {"board": "naukri", "claimed": True}
+    assert events[0]["approval"] == "none", "a skill cannot record a user approval"
     assert "app.submit" in cli("audit", "list").out
 
 

@@ -60,10 +60,13 @@ summary before it and nothing after it.
 - `evidence`: every change needs a `source` of `db:candidate_facts/<id>` or the resume file
   path, with a short `quote`.
 - `confidence` is between 0 and 1.
-- `proposed_writes`: usually empty. To ask the user to confirm an `ai_inferred` fact, you
-  may propose `profile confirm <key>` with the question as the reason. Use only verbs
-  listed in `${CLAUDE_PLUGIN_ROOT}/docs/architecture.md` section 11. Never use `;`, `&`,
-  `|`, a backtick, `$`, `<`, `>` or a newline.
+- `proposed_writes`: usually empty. Never propose `profile confirm`: only the user confirms
+  facts, through `/jobpilot:profile`. Put questions about `ai_inferred` facts in
+  `next_action` instead. Use only verbs
+  listed in `${CLAUDE_PLUGIN_ROOT}/docs/architecture.md` section 11. `envelope validate` rejects anything else: use only the
+  writes listed in `${CLAUDE_PLUGIN_ROOT}/references/safety.md` ("Proposed writes"),
+  and never use `;` `&` `|` a backtick `$` `<` `>` `(` `)` `{` `}` `@` `%` `^` `!` `*`
+  `?` `~` `#` `\`, a newline, `--approval user` or `--workspace`.
 
 ```json
 {
@@ -82,9 +85,7 @@ summary before it and nothing after it.
   "confidence": 0.8,
   "risks": ["Kubernetes experience is ai_inferred and was left out"],
   "recommendation": "Apply changes 1 and 2 with /jobpilot:tailor; mention the GraphQL gap honestly",
-  "next_action": "Ask the user to approve the change set, then run /jobpilot:tailor for job 12",
-  "proposed_writes": [
-    {"command": "profile confirm skills.kubernetes", "reason": "Only if the user confirms they used Kubernetes in production"}
-  ]
+  "next_action": "Ask the user to approve the change set and whether they used Kubernetes in production (confirm with /jobpilot:profile), then run /jobpilot:tailor for job 12",
+  "proposed_writes": []
 }
 ```

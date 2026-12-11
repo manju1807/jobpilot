@@ -15,7 +15,7 @@ from jobpilot import cli
 from jobpilot.commands import envelope
 
 AGENT_TOOLS = {
-    "job-market-researcher": {"Read", "Grep", "Glob", "WebSearch", "WebFetch", "Bash"},
+    "job-market-researcher": {"Read", "WebSearch", "WebFetch"},
     "job-fit-analyst": {"Read", "Grep", "Glob", "Bash"},
     "company-intelligence-analyst": {"Read", "WebSearch", "WebFetch"},
     "resume-specialist": {"Read", "Grep", "Glob", "Bash"},
@@ -94,6 +94,30 @@ def test_agent_frontmatter(path):
     assert tools == AGENT_TOOLS[path.stem]
     assert not tools & WRITE_TOOLS
     assert not set(fields) & PLUGIN_IGNORED_AGENT_FIELDS
+
+
+WEB_TOOLS = {"WebSearch", "WebFetch"}
+
+
+@pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.stem)
+def test_no_agent_has_both_shell_and_web(path):
+    tools = set(as_list(parse_file(path).fields.get("tools")))
+    assert not ("Bash" in tools and tools & WEB_TOOLS), "Bash plus web access can exfiltrate local data"
+
+
+@pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.stem)
+def test_web_agents_read_only_inside_jobpilot(path):
+    tools = set(as_list(parse_file(path).fields.get("tools")))
+    if not tools & WEB_TOOLS:
+        return
+    body = " ".join(parse_file(path).body.lower().split())
+    assert "read only inside jobpilot" in body and "never read anything else" in body
+    assert "never put file contents into a url" in body
+
+
+@pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.stem)
+def test_agents_never_propose_profile_confirm(path):
+    assert "profile confirm" not in parse_file(path).body.split("Never propose `profile confirm`")[-1]
 
 
 @pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.stem)

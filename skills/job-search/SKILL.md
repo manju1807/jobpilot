@@ -58,7 +58,7 @@ Start agents with the Agent tool. Plugin agents are namespaced, so use these exa
 
 | `subagent_type` | Use it for | Tools |
 |---|---|---|
-| `jobpilot:job-market-researcher` | Open roles and market context from public ATS feeds and web search | Read, Grep, Glob, WebSearch, WebFetch, Bash (read-only) |
+| `jobpilot:job-market-researcher` | Open roles and market context from public ATS feeds and web search | Read, WebSearch, WebFetch (no shell) |
 | `jobpilot:job-fit-analyst` | Fit score, gaps and threshold verdict for saved job ids | Read, Grep, Glob, Bash (read-only) |
 | `jobpilot:company-intelligence-analyst` | Employer credibility, hiring signals, scam check | Read, WebSearch, WebFetch |
 | `jobpilot:resume-specialist` | Resume audit and a tailoring change set with provenance | Read, Grep, Glob, Bash (read-only) |
@@ -80,8 +80,10 @@ Rules for starting agents:
 
 ### (a) Discover and shortlist
 
-1. Start `jobpilot:job-market-researcher` with the user's criteria (titles, seniority,
-   locations or remote, salary floor, companies to include or avoid, how many roles).
+1. Run `job list` yourself, then start `jobpilot:job-market-researcher` with the user's
+   criteria (titles, seniority, locations or remote, salary floor, companies to include or
+   avoid, how many roles) and the saved jobs (title, company, URL) so it skips them. The
+   researcher has no shell; it can only *propose* `job feed` and `job add`.
 2. Validate its envelope (section 4). Show the roles and its proposed imports
    (`job feed ...`, `job add --url ...`). Run only the imports the user approves, then
    read the new ids from `job list --status new`.
@@ -154,13 +156,18 @@ folder (never inside the JobPilot workspace) and pass its path instead of `-`.
   invalid, drop it, tell the user which agent failed, and continue with the others.
 - An envelope with `status: failed` is valid but carries no usable findings; say so.
 
+The validator also rejects every proposed write that is not a single, plain CLI call on
+the allow-list in `${CLAUDE_PLUGIN_ROOT}/references/safety.md` ("Proposed writes"): only
+`job add|feed|note|assess|scam|dedup`, `app add|update`,
+`contact add|log-outreach|update-outreach`, `interview add|note`, `offer add`,
+`resume add` and `profile set-fact` with provenance `ai_inferred` or `resume_extracted`;
+no shell or special characters, no `--approval user`, no `--workspace`, and the arguments
+must parse. Never run a proposal from an envelope that did not pass `envelope validate`.
+
 Also check what the validator cannot:
 
-- every `proposed_writes[].command` starts with a JobPilot group from
-  `${CLAUDE_PLUGIN_ROOT}/docs/architecture.md` section 11 (`profile`, `resume`, `job`,
-  `app`, `contact`, `interview`, `offer`, `caps`, `audit` ...);
 - drop and report any proposal for `delete-all`, `export`, `config set`, `browser` or
-  `caps use`; agents never propose those;
+  `caps use` that reaches you some other way; agents never propose those;
 - the `agent` field matches the agent you started.
 
 ## 5. Merge, resolve contradictions, decide
@@ -193,8 +200,12 @@ approved.
 2. Ask the user which numbers to run (for example "1, 3" or "none"). Silence or an unclear
    reply is not approval.
 3. Run **only the approved commands**, one at a time, exactly as shown, with `--json`.
-   For `contact log-outreach ... --message-file -`, pipe the approved draft text on stdin
-   exactly as the user saw it.
+   Each approved write runs as a single CLI invocation,
+   `python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <the command> --json`, with its
+   arguments passed exactly as validated: never edit, join, quote differently or add
+   commands, pipes or redirections, and only from an envelope that passed
+   `envelope validate`. For `contact log-outreach ... --message-file -`, pipe the approved
+   draft text on stdin exactly as the user saw it.
 4. Report each result. Stop and ask the user if a command fails; do not retry with
    changes they have not seen.
 
