@@ -247,7 +247,7 @@ before you use assist mode. This is not legal advice.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     you(["You"])
 
     subgraph cc["Claude Code"]
