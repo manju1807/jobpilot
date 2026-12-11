@@ -151,7 +151,14 @@ MCP server expects, once (about 170 MB):
 npx -y @playwright/mcp@0.0.87 install-browser chromium
 ```
 
-Then reconnect `jobwise-browser` with `/mcp`. If Windows Smart App Control or another
+Then load the built-in autofill extension (Job Autofill India) and reconnect
+`jobwise-browser` with `/mcp`:
+
+```
+/jobwise:add-extension
+```
+
+If Windows Smart App Control or another
 Application Control policy blocks that Chromium ("spawn UNKNOWN"), ask Claude to run
 `browser config --backend chrome` to use your installed Google Chrome instead. Details
 are in [docs/troubleshooting.md](docs/troubleshooting.md#browser).

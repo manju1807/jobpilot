@@ -131,7 +131,8 @@ or scrapes Naukri or LinkedIn.
    `profile export-extension --json`. It writes a v2 backup with trusted facts only
    (`ai_inferred` and `unknown` facts are left out and listed in `excluded_untrusted`) to
    the workspace `profile/` folder. The user can import it in the extension's options
-   page, or /jobwise:add-extension can load it into the Jobwise browser.
+   page, or /jobwise:add-extension loads the built-in Job Autofill India into the Jobwise
+   browser and syncs it there.
 
 ## Output style
 

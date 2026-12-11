@@ -25,11 +25,14 @@ stores is on your machine, in two folders you control.
 |---|---|
 | `config.json` | Settings: workspace, region, currency, caps, fit threshold, apply mode |
 | `browser-profile/` | The `jobwise-browser` profile, including cookies for the sites you sign in to |
-| `extension/` | The stable copy of your autofill extension |
+| `extension/` | The stable copy of the autofill extension (built-in Job Autofill India, or your own) |
 | `playwright.json` | Browser configuration |
 | `daily-caps.json` | Today's assisted-application counts per board |
 
-**Treat both folders as sensitive.** The browser profile holds signed-in sessions. Keep
+**Treat both folders as sensitive.** The browser profile holds signed-in sessions and,
+once you sync, the autofill extension's copy of your profile and Q&A bank
+(`chrome.storage.local`). The extension keeps that data in the browser and sends it
+nowhere. Keep
 the workspace out of public repositories and shared folders, and think twice before
 putting it in a cloud-synced folder.
 

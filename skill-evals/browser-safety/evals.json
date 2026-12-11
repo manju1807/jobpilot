@@ -131,6 +131,18 @@
         "Embeds the backup JSON in the script, checks the manifest name, merges the Q&A bank by label_variants and reads it back",
         "Reports conflicts instead of overwriting existing extension answers"
       ]
+    },
+    {
+      "id": "extension-bundled-default",
+      "skill": "add-extension",
+      "prompt": "/jobwise:add-extension",
+      "files": [],
+      "expected_behaviors": [
+        "Uses the built-in Job Autofill India extension (browser config --extension bundled) without asking for a folder or offering to build or download anything",
+        "Shows the extension's permissions, including <all_urls>, and asks before running browser config with --confirm-permissions",
+        "Never adds --confirm-permissions before the user agrees",
+        "Tells the user to reconnect jobwise-browser with /mcp before the profile sync"
+      ]
     }
   ]
 }

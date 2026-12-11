@@ -57,3 +57,15 @@ def test_extension_bundled_keyword_loads_the_built_in_extension(jp_env, cli):
     status = cli("browser", "status", "--json").json["data"]["extension"]
     assert status["version"] == status["bundled"]["version"] == _manifest()["version"]
     assert status["copy_present"] and status["in_launch_args"]
+
+
+def test_doctor_warns_when_the_loaded_copy_is_older_than_the_bundle(jp_env, cli):
+    assert cli("browser", "config", "--extension", "bundled", "--confirm-permissions", "--json").code == 0
+    ok = {c["name"]: c for c in cli("doctor", "--json").json["data"]["checks"]}["extension"]
+    assert ok["status"] == "ok" and "Job Autofill India" in ok["detail"]
+
+    copy = jp_env.state / "extension" / "job-autofill-india" / "manifest.json"
+    manifest = json.loads(copy.read_text(encoding="utf-8"))
+    copy.write_text(json.dumps({**manifest, "version": "0.0.1"}), encoding="utf-8")
+    stale = {c["name"]: c for c in cli("doctor", "--json").json["data"]["checks"]}["extension"]
+    assert stale["status"] == "warn" and "/jobwise:add-extension" in stale["fix"]

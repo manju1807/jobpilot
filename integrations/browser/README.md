@@ -10,7 +10,7 @@ launch.mjs ->  npx -y @playwright/mcp@0.0.87 --config <state>/playwright.json
 
 Requirements: Node.js 18 or newer with `npx` (Playwright MCP itself recommends Node 20+).
 The first start downloads the pinned Playwright MCP package and, if needed, its
-Chromium build. Run `npx playwright install chromium` once if the browser is missing.
+Chromium build. Run `npx -y @playwright/mcp@0.0.87 install-browser chromium` once if the browser is missing.
 
 ## Files
 
@@ -55,7 +55,7 @@ After any change, restart Claude Code or run `/mcp` and reconnect `jobwise-brows
 
 | Backend | `launchOptions.channel` | Extension loading | Use when |
 |---|---|---|---|
-| `playwright` (default) | `chromium` | Yes, via `--load-extension` | Normal use, and always when you need your autofill extension |
+| `playwright` (default) | `chromium` | Yes, via `--load-extension` | Normal use, and always with the autofill extension (built-in Job Autofill India or your own) |
 | `chrome` | `chrome` (installed Google Chrome) | No | A site works only in branded Chrome and you do not need the extension |
 
 Switch with `browser config --backend playwright|chrome`. Both backends use the same

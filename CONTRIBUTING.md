@@ -96,6 +96,14 @@ Regions and boards are **files only**. No change to `cli.py` or the database is 
   using the public, unauthenticated job-board API, with tests that use recorded
   fictional responses (no network in tests).
 
+## Updating the bundled extension
+
+`integrations/extension/job-autofill-india/` is a build of
+[Job Autofill India](https://github.com/manju1807/job-autofill-india). Never edit it by
+hand: change the upstream project, then follow "Updating the bundle" in
+[integrations/extension/README.md](integrations/extension/README.md) and bump the
+plugin version so installs pick it up.
+
 ## Writing skills
 
 Skills live in `skills/<name>/SKILL.md` and run as `/jobwise:<name>`.

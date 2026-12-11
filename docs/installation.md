@@ -86,13 +86,15 @@ Then run `/jobwise:setup` and `/jobwise:doctor`.
 
 The plugin's `.mcp.json` starts `jobwise-browser` through
 `node integrations/browser/launch.mjs`, which runs a pinned `@playwright/mcp` with `npx`.
-The first start downloads that package. If Chromium is missing, run:
+The first start downloads that package. Install the Chromium build it expects, once:
 
 ```
-npx playwright install chromium
+npx -y @playwright/mcp@0.0.87 install-browser chromium
 ```
 
-Then sign in to the job sites you use, by hand, in the window that opens. See
+Then run `/jobwise:add-extension` to load the built-in Job Autofill India autofill
+extension, reconnect `jobwise-browser` with `/mcp`, and sign in to the job sites you
+use, by hand, in the window that opens. See
 [integrations.md](integrations.md).
 
 ## 5. Check the installation
