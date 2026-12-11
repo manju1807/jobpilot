@@ -60,6 +60,11 @@ browser, chrome, playwright or puppeteer (Playwright MCP, Chrome DevTools MCP, C
 Chrome, Puppeteer), and before Gmail / Google Workspace send, reply and forward tools.
 The same rules apply whatever the server prefix is.
 
+Scope: `jobpilot-browser` calls and email sends are always checked. Other browser servers are
+checked only during an apply session (`browser session start`, which the apply skills run;
+default 120 minutes) or when `JOBPILOT_GUARD_SCOPE=all` is set, so your unrelated browser work
+is not interrupted. Set `JOBPILOT_GUARD_SCOPE=all` if you want every browser call checked.
+
 - Element labels are **normalised** first: NFKC (so fullwidth "Ａｐｐｌｙ" is "apply"),
   format, control and zero-width characters removed, whitespace collapsed, casefolded,
   accents removed.
