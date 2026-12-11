@@ -1,0 +1,479 @@
+{
+  "javascript": [
+    "js",
+    "ecmascript",
+    "es6",
+    "es2015"
+  ],
+  "typescript": [
+    "ts"
+  ],
+  "python": [
+    "python3",
+    "py"
+  ],
+  "java": [
+    "java se",
+    "java ee",
+    "jdk"
+  ],
+  "kotlin": [],
+  "go": [
+    "golang"
+  ],
+  "rust": [],
+  "c": [],
+  "c++": [
+    "cpp",
+    "cplusplus"
+  ],
+  "c#": [
+    "csharp",
+    "c sharp"
+  ],
+  "ruby": [],
+  "php": [],
+  "swift": [],
+  "objective-c": [
+    "objc",
+    "objective c"
+  ],
+  "scala": [],
+  "r": [],
+  "dart": [],
+  "bash": [
+    "shell scripting",
+    "shell script"
+  ],
+  "powershell": [],
+  "sql": [
+    "structured query language"
+  ],
+  "html": [
+    "html5"
+  ],
+  "css": [
+    "css3"
+  ],
+  "sass": [
+    "scss"
+  ],
+  "less": [],
+  "react": [
+    "react.js",
+    "reactjs"
+  ],
+  "react native": [
+    "react-native"
+  ],
+  "redux": [
+    "redux toolkit",
+    "rtk"
+  ],
+  "next.js": [
+    "nextjs",
+    "next js"
+  ],
+  "vue": [
+    "vue.js",
+    "vuejs",
+    "vue 3"
+  ],
+  "nuxt": [
+    "nuxt.js",
+    "nuxtjs"
+  ],
+  "angular": [
+    "angularjs",
+    "angular.js",
+    "angular 2+"
+  ],
+  "svelte": [
+    "sveltekit"
+  ],
+  "jquery": [],
+  "tailwind css": [
+    "tailwind",
+    "tailwindcss"
+  ],
+  "bootstrap": [],
+  "material ui": [
+    "mui",
+    "material-ui"
+  ],
+  "webpack": [],
+  "vite": [],
+  "babel": [],
+  "storybook": [],
+  "graphql": [
+    "gql"
+  ],
+  "apollo": [
+    "apollo client",
+    "apollo graphql"
+  ],
+  "web accessibility": [
+    "accessibility",
+    "a11y",
+    "wcag"
+  ],
+  "responsive design": [
+    "responsive web design"
+  ],
+  "flutter": [],
+  "android": [
+    "android sdk"
+  ],
+  "ios": [
+    "ios development"
+  ],
+  "swiftui": [],
+  "node.js": [
+    "nodejs",
+    "node"
+  ],
+  "express": [
+    "express.js",
+    "expressjs"
+  ],
+  "nestjs": [
+    "nest.js"
+  ],
+  "django": [],
+  "django rest framework": [
+    "drf"
+  ],
+  "flask": [],
+  "fastapi": [],
+  "spring": [
+    "spring framework"
+  ],
+  "spring boot": [
+    "springboot"
+  ],
+  "hibernate": [],
+  ".net": [
+    "dotnet",
+    ".net core",
+    "asp.net",
+    "asp.net core"
+  ],
+  "ruby on rails": [
+    "rails",
+    "ror"
+  ],
+  "laravel": [],
+  "rest": [
+    "rest api",
+    "rest apis",
+    "restful",
+    "restful api",
+    "restful apis"
+  ],
+  "grpc": [],
+  "microservices": [
+    "microservice",
+    "micro-services",
+    "microservice architecture"
+  ],
+  "websockets": [
+    "websocket",
+    "socket.io"
+  ],
+  "oauth": [
+    "oauth2",
+    "oauth 2.0"
+  ],
+  "system design": [
+    "distributed systems"
+  ],
+  "postgresql": [
+    "postgres",
+    "psql"
+  ],
+  "mysql": [],
+  "sqlite": [],
+  "oracle database": [
+    "oracle db",
+    "pl/sql",
+    "plsql"
+  ],
+  "sql server": [
+    "mssql",
+    "microsoft sql server",
+    "t-sql",
+    "tsql"
+  ],
+  "mongodb": [
+    "mongo"
+  ],
+  "redis": [],
+  "cassandra": [],
+  "dynamodb": [],
+  "elasticsearch": [
+    "elastic search",
+    "opensearch"
+  ],
+  "firebase": [
+    "firestore"
+  ],
+  "neo4j": [],
+  "pandas": [],
+  "numpy": [],
+  "scikit-learn": [
+    "sklearn",
+    "scikit learn"
+  ],
+  "tensorflow": [],
+  "pytorch": [
+    "torch"
+  ],
+  "keras": [],
+  "machine learning": [
+    "ml"
+  ],
+  "deep learning": [
+    "dl"
+  ],
+  "natural language processing": [
+    "nlp"
+  ],
+  "computer vision": [],
+  "large language models": [
+    "llm",
+    "llms",
+    "generative ai",
+    "genai"
+  ],
+  "data analysis": [
+    "data analytics"
+  ],
+  "data visualization": [
+    "data visualisation"
+  ],
+  "statistics": [
+    "statistical analysis"
+  ],
+  "apache spark": [
+    "spark",
+    "pyspark"
+  ],
+  "hadoop": [],
+  "apache kafka": [
+    "kafka"
+  ],
+  "apache airflow": [
+    "airflow"
+  ],
+  "dbt": [],
+  "etl": [
+    "elt",
+    "data pipelines",
+    "data pipeline"
+  ],
+  "data warehousing": [
+    "data warehouse"
+  ],
+  "snowflake": [],
+  "bigquery": [
+    "google bigquery"
+  ],
+  "redshift": [
+    "amazon redshift"
+  ],
+  "databricks": [],
+  "power bi": [
+    "powerbi"
+  ],
+  "tableau": [],
+  "looker": [],
+  "excel": [
+    "microsoft excel",
+    "ms excel"
+  ],
+  "jupyter": [
+    "jupyter notebook",
+    "jupyter notebooks"
+  ],
+  "aws": [
+    "amazon web services"
+  ],
+  "gcp": [
+    "google cloud",
+    "google cloud platform"
+  ],
+  "azure": [
+    "microsoft azure"
+  ],
+  "aws lambda": [],
+  "amazon ec2": [
+    "ec2"
+  ],
+  "amazon s3": [
+    "s3"
+  ],
+  "serverless": [
+    "serverless framework"
+  ],
+  "cloudformation": [
+    "aws cloudformation"
+  ],
+  "heroku": [],
+  "vercel": [],
+  "docker": [
+    "containerization",
+    "containers"
+  ],
+  "kubernetes": [
+    "k8s"
+  ],
+  "helm": [],
+  "terraform": [],
+  "ansible": [],
+  "chef": [],
+  "puppet": [],
+  "jenkins": [],
+  "github actions": [],
+  "gitlab ci": [
+    "gitlab ci/cd",
+    "gitlab-ci"
+  ],
+  "circleci": [],
+  "ci/cd": [
+    "cicd",
+    "ci cd",
+    "continuous integration",
+    "continuous delivery",
+    "continuous deployment"
+  ],
+  "git": [
+    "github",
+    "gitlab",
+    "bitbucket",
+    "version control"
+  ],
+  "linux": [
+    "unix"
+  ],
+  "nginx": [],
+  "prometheus": [],
+  "grafana": [],
+  "datadog": [],
+  "elk stack": [
+    "elk",
+    "kibana",
+    "logstash"
+  ],
+  "infrastructure as code": [
+    "iac"
+  ],
+  "site reliability engineering": [
+    "sre"
+  ],
+  "observability": [
+    "monitoring"
+  ],
+  "unit testing": [
+    "unit tests"
+  ],
+  "integration testing": [
+    "integration tests"
+  ],
+  "end-to-end testing": [
+    "e2e testing",
+    "e2e tests",
+    "end to end testing"
+  ],
+  "test automation": [
+    "automation testing",
+    "automated testing"
+  ],
+  "manual testing": [],
+  "selenium": [
+    "selenium webdriver",
+    "webdriver"
+  ],
+  "cypress": [],
+  "playwright": [],
+  "puppeteer": [],
+  "jest": [],
+  "mocha": [],
+  "jasmine": [],
+  "vitest": [],
+  "testing library": [
+    "react testing library"
+  ],
+  "pytest": [],
+  "junit": [],
+  "testng": [],
+  "appium": [],
+  "postman": [],
+  "jmeter": [
+    "apache jmeter"
+  ],
+  "performance testing": [
+    "load testing"
+  ],
+  "api testing": [],
+  "cucumber": [
+    "bdd",
+    "gherkin"
+  ],
+  "tdd": [
+    "test-driven development",
+    "test driven development"
+  ],
+  "qa": [
+    "quality assurance"
+  ],
+  "agile": [
+    "agile methodology"
+  ],
+  "scrum": [],
+  "kanban": [],
+  "jira": [],
+  "confluence": [],
+  "figma": [],
+  "object-oriented programming": [
+    "oop",
+    "oops",
+    "object oriented programming"
+  ],
+  "data structures": [
+    "data structures and algorithms",
+    "dsa"
+  ],
+  "algorithms": [],
+  "design patterns": [],
+  "security": [
+    "application security",
+    "appsec"
+  ],
+  "owasp": [],
+  "communication": [
+    "communication skills",
+    "verbal communication",
+    "written communication"
+  ],
+  "teamwork": [
+    "team player"
+  ],
+  "collaboration": [
+    "cross-functional collaboration"
+  ],
+  "leadership": [
+    "team leadership"
+  ],
+  "problem solving": [
+    "problem-solving"
+  ],
+  "mentoring": [
+    "mentorship"
+  ],
+  "ownership": [],
+  "stakeholder management": [],
+  "time management": [],
+  "adaptability": [],
+  "attention to detail": [],
+  "critical thinking": []
+}

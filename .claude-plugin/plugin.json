@@ -1,0 +1,29 @@
+{
+  "name": "jobpilot",
+  "version": "0.1.0",
+  "description": "Local-first, human-approved job-search copilot: profile and resume review, job intake and fit scoring, scam checks, assisted applications you submit yourself, tracking and outreach drafts.",
+  "author": {
+    "name": "JobPilot contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "job-search",
+    "resume",
+    "ats",
+    "career",
+    "job-tracker",
+    "interview",
+    "naukri",
+    "linkedin",
+    "local-first",
+    "human-in-the-loop"
+  ],
+  "userConfig": {
+    "workspace_dir": {
+      "type": "directory",
+      "title": "JobPilot workspace folder",
+      "description": "Folder where JobPilot keeps your job-search data on this machine (database, profile, resumes, tracker). Leave empty to use ~/JobPilot. /jobpilot:setup copies it into JobPilot's own config.",
+      "required": false
+    }
+  }
+}

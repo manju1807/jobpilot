@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jobpilot.local/schemas/contact.schema.json",
+  "title": "Contact",
+  "description": "A professional contact for referrals and outreach (architecture.md section 8). Only public, professional details; never other people's private data.",
+  "type": "object",
+  "required": ["name"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "integer", "minimum": 1},
+    "name": {"type": "string"},
+    "company": {"type": ["string", "null"]},
+    "role": {"type": ["string", "null"]},
+    "channel": {"type": ["string", "null"]},
+    "profile_url": {"type": ["string", "null"]},
+    "notes": {"type": ["string", "null"]},
+    "created_at": {"type": "string"}
+  }
+}

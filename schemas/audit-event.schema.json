@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jobpilot.local/schemas/audit-event.schema.json",
+  "title": "Audit event",
+  "description": "One line of <workspace>/audit/audit.jsonl and one row of audit_events (architecture.md section 8).",
+  "type": "object",
+  "required": ["ts", "actor", "action", "approval"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "integer", "minimum": 1},
+    "ts": {"type": "string", "format": "date-time"},
+    "actor": {"type": "string", "description": "user, hook, skill:<name> or agent:<name>."},
+    "action": {"type": "string"},
+    "target": {"type": ["string", "null"]},
+    "approval": {"type": "string", "enum": ["user", "none", "n/a"]},
+    "result": {"type": ["string", "null"]},
+    "details": {"type": ["object", "null"]}
+  }
+}

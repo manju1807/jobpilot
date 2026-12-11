@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jobpilot.local/schemas/job.schema.json",
+  "title": "Job",
+  "description": "A normalised job posting, mirroring the jobs table (architecture.md section 8).",
+  "type": "object",
+  "required": ["source", "title"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "integer", "minimum": 1},
+    "source": {"type": "string", "description": "naukri, linkedin, greenhouse, lever, ashby, manual, ..."},
+    "source_job_id": {"type": ["string", "null"]},
+    "url": {"type": ["string", "null"]},
+    "company": {"type": ["string", "null"]},
+    "title": {"type": "string"},
+    "location": {"type": ["string", "null"]},
+    "remote": {"type": ["integer", "null"], "minimum": 0, "maximum": 1},
+    "exp_min": {"type": ["number", "null"], "minimum": 0},
+    "exp_max": {"type": ["number", "null"], "minimum": 0},
+    "salary_text": {"type": ["string", "null"]},
+    "salary_min": {"type": ["number", "null"], "minimum": 0},
+    "salary_max": {"type": ["number", "null"], "minimum": 0},
+    "currency": {"type": ["string", "null"]},
+    "posted_text": {"type": ["string", "null"]},
+    "posted_at": {"type": ["string", "null"]},
+    "jd_text": {"type": ["string", "null"]},
+    "jd_hash": {"type": ["string", "null"]},
+    "dedup_key": {"type": ["string", "null"]},
+    "status": {"type": "string", "enum": ["new", "shortlisted", "skipped", "applied", "closed"]},
+    "first_seen": {"type": "string"},
+    "last_seen": {"type": "string"}
+  }
+}

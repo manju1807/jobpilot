@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jobpilot.local/schemas/candidate-profile.schema.json",
+  "title": "Candidate profile",
+  "description": "The candidate's facts as dotted keys (e.g. contact.email, skills.react, experience.total_months), each with provenance (architecture.md sections 1 and 8). Only user_confirmed, resume_extracted and source_verified facts may be used for tailoring and screening answers.",
+  "type": "object",
+  "required": ["version", "facts"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "integer", "minimum": 1},
+    "exported_at": {"type": "string", "format": "date-time"},
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "value", "provenance"],
+        "additionalProperties": false,
+        "properties": {
+          "key": {"type": "string", "description": "Dotted key, e.g. skills.react."},
+          "value": {"description": "Any JSON value."},
+          "provenance": {"type": "string", "enum": ["user_confirmed", "resume_extracted", "source_verified", "ai_inferred", "unknown"]},
+          "source": {"type": ["string", "null"], "description": "File, url or note the fact came from."},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      }
+    }
+  }
+}

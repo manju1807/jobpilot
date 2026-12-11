@@ -1,0 +1,64 @@
+# JobPilot never commits user data. Workspaces and state dirs live outside the repo
+# (~/JobPilot and ~/.jobpilot by default); these patterns guard against accidents.
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.venv/
+venv/
+env/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# SQLite databases and journals
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Workspace and state dumps (user data)
+# (anchored to the repo root: on case-insensitive file systems "JobPilot/" would
+# otherwise also match scripts/jobpilot/)
+/JobPilot/
+/.jobpilot/
+jobpilot-export-*/
+/exports/
+/workspace/
+audit.jsonl
+playwright.json
+daily-caps.json
+browser-profile/
+
+# Playwright MCP artefacts
+.playwright-mcp/
+
+# Spreadsheets and documents produced from real data
+*.xlsx
+*.xls
+!evals/fixtures/**/*.xlsx
+!tests/fixtures/**/*.xlsx
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

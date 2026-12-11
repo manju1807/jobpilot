@@ -1,0 +1,118 @@
+"""`config get [key]` and `config set key value` for <state dir>/config.json."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from .. import audit, paths
+from ..cli import group_parser
+from ..output import Result, ValidationError
+
+READ_ONLY_KEYS = ("schema_version",)
+PATH_KEYS = ("workspace", "extension_path")
+CHOICES = {
+    "browser_backend": ("playwright", "chrome"),
+    "apply_mode": ("plan", "assist"),
+}
+_REGION_RE = re.compile(r"^[a-z][a-z0-9\-]*$")
+_CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
+MIN_THRESHOLD, MAX_THRESHOLD = 1.0, 5.0
+
+
+def register(subparsers) -> None:
+    _, verbs = group_parser(subparsers, "config", "read or change JobPilot settings")
+    get = verbs.add_parser("get", help="show the whole config or one key (dotted keys allowed)")
+    get.add_argument("key", nargs="?")
+    get.set_defaults(func=cmd_get)
+    set_ = verbs.add_parser("set", help="set a key; the value is parsed as JSON when possible")
+    set_.add_argument("key")
+    set_.add_argument("value")
+    set_.set_defaults(func=cmd_set)
+
+
+def parse_value(raw: str) -> Any:
+    """Parse JSON literals (numbers, true/false/null, objects); otherwise keep the string."""
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        return raw
+
+
+def _check_caps(value: Any) -> str | None:
+    if not isinstance(value, dict) or not value:
+        return "daily_caps must be an object such as {\"naukri\": 10}"
+    for board, cap in value.items():
+        if not isinstance(board, str) or not isinstance(cap, int) or isinstance(cap, bool) or cap < 0:
+            return f"daily_caps.{board} must be a whole number of 0 or more"
+    return None
+
+
+def value_problem(key: str, value: Any) -> str | None:
+    """Return why ``value`` is invalid for ``key``, or None when it is fine."""
+    if key in CHOICES:
+        return None if value in CHOICES[key] else f"{key} must be one of {', '.join(CHOICES[key])}"
+    if key == "region":
+        ok = isinstance(value, str) and _REGION_RE.match(value)
+        return None if ok else "region must be a lowercase slug such as global or india"
+    if key == "currency":
+        ok = isinstance(value, str) and _CURRENCY_RE.match(value)
+        return None if ok else "currency must be a 3-letter ISO code such as USD or INR"
+    if key == "fit_threshold":
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+        ok = ok and MIN_THRESHOLD <= value <= MAX_THRESHOLD
+        return None if ok else f"fit_threshold must be a number from {MIN_THRESHOLD} to {MAX_THRESHOLD}"
+    if key == "daily_caps":
+        return _check_caps(value)
+    if key in PATH_KEYS:
+        ok = value is None or (isinstance(value, str) and value.strip())
+        return None if ok else f"{key} must be a folder path or null"
+    if key == "schema_version":
+        return None
+    return f"unknown config key: {key}"
+
+
+def config_problems(config: dict) -> list[str]:
+    """Every invalid value in a loaded config (unknown keys included)."""
+    return [p for key, value in config.items() if (p := value_problem(key, value))]
+
+
+def cmd_get(args) -> Any:
+    config = paths.load_config()
+    if not args.key:
+        return config
+    head, _, rest = args.key.partition(".")
+    if head not in config:
+        raise ValidationError(f"unknown config key: {args.key}")
+    value = config[head]
+    if rest:
+        if not isinstance(value, dict) or rest not in value:
+            raise ValidationError(f"unknown config key: {args.key}")
+        value = value[rest]
+    return Result(data={args.key: value}, text=json.dumps(value) if not isinstance(value, str) else value)
+
+
+def cmd_set(args) -> Result:
+    head, _, rest = args.key.partition(".")
+    if head in READ_ONLY_KEYS:
+        raise ValidationError(f"{head} is managed by JobPilot and cannot be set")
+    config = paths.load_config()
+    value = parse_value(args.value)
+    if rest:
+        if head != "daily_caps":
+            raise ValidationError(f"unknown config key: {args.key}")
+        new_value = {**config[head], rest: value}
+    elif head in PATH_KEYS and isinstance(value, str) and value.strip():
+        new_value = str(paths.expand(value))
+    else:
+        new_value = value
+    problem = value_problem(head, new_value)
+    if problem:
+        raise ValidationError(problem)
+    old_value = config.get(head)
+    updated = {**paths.read_config_file(), head: new_value}
+    paths.save_config(updated)
+    if paths.db_path().exists():
+        audit.log("config.set", head, details={"old": old_value, "new": new_value})
+    return Result(data={head: new_value}, text=f"{args.key} = {json.dumps(new_value)}")

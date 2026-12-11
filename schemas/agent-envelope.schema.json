@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jobpilot.local/schemas/agent-envelope.schema.json",
+  "title": "Agent result envelope",
+  "description": "The single fenced json block every JobPilot agent returns as its final output (architecture.md section 7). Agents never write; they propose CLI writes that the main conversation runs after the user approves.",
+  "type": "object",
+  "required": ["agent", "status", "findings", "evidence", "confidence", "risks", "recommendation", "next_action", "proposed_writes"],
+  "additionalProperties": false,
+  "properties": {
+    "agent": {"type": "string", "description": "Agent name, e.g. job-fit-analyst."},
+    "status": {"type": "string", "enum": ["ok", "partial", "failed"]},
+    "findings": {"type": "array", "items": {"type": "string"}},
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "claim": {"type": "string"},
+          "source": {"type": "string", "description": "A url, a file path, or db:<table>/<id>."},
+          "quote": {"type": "string"}
+        }
+      }
+    },
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "risks": {"type": "array", "items": {"type": "string"}},
+    "recommendation": {"type": "string"},
+    "next_action": {"type": "string"},
+    "proposed_writes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "command": {"type": "string", "description": "A jobpilot CLI command without the python prefix, e.g. app add --job 12 --channel naukri."},
+          "reason": {"type": "string"}
+        }
+      }
+    }
+  }
+}

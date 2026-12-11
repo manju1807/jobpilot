@@ -1,0 +1,14 @@
+{
+  "name": "jobpilot",
+  "owner": {
+    "name": "JobPilot contributors"
+  },
+  "description": "Single-plugin marketplace for JobPilot, a local-first, human-approved job-search copilot for Claude Code.",
+  "plugins": [
+    {
+      "name": "jobpilot",
+      "source": ".",
+      "description": "Local-first, human-approved job-search copilot for Claude Code."
+    }
+  ]
+}

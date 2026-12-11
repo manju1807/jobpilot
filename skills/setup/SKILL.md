@@ -1,0 +1,96 @@
+---
+name: setup
+description: Guides a first-time JobPilot user through setup - choosing the local workspace folder and region, creating the database and config, and pointing to the optional profile, extension and browser steps. Use when the user runs /jobpilot:setup, installs JobPilot for the first time, or wants to move the workspace or change region.
+disable-model-invocation: true
+---
+
+# JobPilot setup
+
+Walk the user through a first run, one step at a time. Ask before each step that
+writes anything, and keep messages short.
+
+All commands use the JobPilot CLI:
+
+```
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" <command> --json
+```
+
+If `python` is not found, try `python3` (macOS and Linux) or `py -3` (Windows).
+JobPilot needs Python 3.10 or newer. If neither works, stop and tell the user to install
+Python 3.10+ from python.org, then run /jobpilot:setup again.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md` throughout.
+
+## Step 1 - Check what already exists
+
+Run `status --json`.
+
+- Exit code 4 (`not initialised`): this is a first run. Continue with step 2.
+- Exit code 0: JobPilot is already set up. Show the workspace path and counts, and ask
+  whether the user wants to change the workspace or region, or just run
+  /jobpilot:doctor. Do not re-run `init` unless they want a change.
+
+## Step 2 - Choose the workspace folder
+
+The workspace holds the user's own data: the SQLite database, profile, resumes,
+tracker exports and the audit log. It is never committed anywhere.
+
+The folder chosen at install time is: `${user_config.workspace_dir}`
+
+- If that value is a real folder path, offer it as the default.
+- If it is empty or still shows the literal placeholder, offer `~/JobPilot`.
+
+Ask the user to confirm the folder or give another one. Suggest a folder outside any git
+repository and outside cloud-synced folders unless they want sync.
+
+## Step 3 - Initialise
+
+Run, with the confirmed folder:
+
+```
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobpilot.py" init --workspace "<folder>" --json
+```
+
+`init` is safe to run again. It creates the workspace folders, the state dir
+(`~/.jobpilot`, or `JOBPILOT_STATE`) with `config.json` defaults, and the database, and it
+records the workspace in `config.json` so later commands find it without flags.
+
+Report the `workspace`, `state_dir` and `schema_version` from the result.
+
+## Step 4 - Region and currency
+
+Ask where the user is job-hunting:
+
+- **India**: run `config set region india` and `config set currency INR`. JobPilot then
+  uses CTC in LPA, notice periods and Indian boards such as Naukri.
+- **Elsewhere**: keep `region` as `global` and set the currency the user is paid in,
+  e.g. `config set currency EUR` (a 3-letter ISO code).
+
+Optionally show the other defaults with `config get` and explain them briefly:
+
+- `fit_threshold` (4.0): applications below this fit band need a stated override reason.
+- `apply_mode` (`plan`): JobPilot plans and drafts; `assist` lets it fill forms in the
+  browser. In both modes the user always clicks the final submit.
+- `daily_caps`: per-board limits on assisted applications per day.
+
+Change one only if the user asks, with `config set <key> <value>`.
+
+## Step 5 - Optional next steps
+
+Each of these is optional and has its own skill. Mention them; do not run them from here.
+
+1. **Profile and resume** - run /jobpilot:profile to import a resume and build a
+   verified profile. Most other skills work better after this.
+2. **Autofill extension** - if the user has an unpacked autofill browser extension, run
+   /jobpilot:add-extension to load it into the JobPilot browser.
+3. **Browser** - the `jobpilot-browser` (Playwright) needs Node.js 18+. It opens a
+   persistent browser profile; the user signs in to job sites by hand, once. JobPilot
+   never types passwords.
+
+## Step 6 - Check the installation
+
+Run `doctor --json` and summarise: list any `fail` or `warn` checks with their `fix`
+text. `skip` checks are optional features that are not configured yet.
+
+Finish by telling the user where their data lives, that `export` and `delete-all` are
+always available, and suggest /jobpilot:profile as the next step.

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jobpilot.local/schemas/application.schema.json",
+  "title": "Application",
+  "description": "A tracked job application (architecture.md section 8). Spreadsheet labels map 1:1 to status: To apply, Applied, Viewed, Shortlisted, Interview, Offer, Rejected, Withdrawn.",
+  "type": "object",
+  "required": ["job_id", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "integer", "minimum": 1},
+    "job_id": {"type": ["integer", "null"], "minimum": 1},
+    "date_applied": {"type": ["string", "null"]},
+    "channel": {"type": ["string", "null"], "enum": ["naukri", "linkedin", "company_site", "ats", "referral", "email", null]},
+    "status": {"type": "string", "enum": ["to_apply", "applied", "viewed", "shortlisted", "interview", "offer", "rejected", "withdrawn"]},
+    "resume_id": {"type": ["integer", "null"], "minimum": 1},
+    "follow_up_date": {"type": ["string", "null"]},
+    "notes": {"type": ["string", "null"]},
+    "override_reason": {"type": ["string", "null"], "description": "Required when fit_band is below fit_threshold."},
+    "created_at": {"type": "string"},
+    "updated_at": {"type": "string"}
+  }
+}
