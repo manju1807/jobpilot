@@ -65,3 +65,6 @@ Thumbs.db
 
 # local tool config
 /.impeccable/
+
+# claude plugin eval run output
+/evals/results/
