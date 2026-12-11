@@ -315,7 +315,7 @@ All commands:
 | `resume` | `add <path> [--label] [--kind original\|tailored] [--parent] [--job]`, `list`, `score <id\|path> [--jd job_id] [--judgments json]`, `ats-preview <path>`, `tailor-check <orig> <tailored>` | A |
 | `job` | `add (--text file\|- \| --url u) [--source s] [--company --title …]`, `feed <greenhouse\|lever\|ashby> <board>`, `list [--status]`, `show <id>`, `assess <id> [--dry-run]`, `scam <id>`, `dedup`, `note <id> --text` | B |
 | `caps` | `check <board>`, `use <board>` | C |
-| `browser` | `config [--extension path] [--backend]`, `status` | C |
+| `browser` | `config [--extension path] [--backend] [--confirm-permissions]`, `status`, `session start\|end\|status [--minutes]` | C |
 | `app` | `add --job id --channel c [--status] [--date] [--resume id] [--override-reason]`, `update <id> [--status] [--notes] [--follow-up]`, `list [--due]`, `stats [--since]`, `export --xlsx path \| --csv path`, `import --xlsx path \| --csv path` | D |
 | `report` | `weekly [--week YYYY-Www]` | D |
 | `contact` | `add`, `list`, `log-outreach`, `update-outreach` | E |
