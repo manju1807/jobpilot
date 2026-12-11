@@ -16,21 +16,25 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ..jobs import dedup
+from .. import domains
 
 HIGH_AT, MEDIUM_AT = 60, 30
 MAX_SCORE = 100
 QUOTE_CHARS = 120
+MIN_SLUG_CHARS = 3  # shorter names (HP, GE) are too short to compare with a domain
 
-PERSONAL_DOMAINS = (
-    "gmail.com", "yahoo.com", "yahoo.co.in", "ymail.com", "outlook.com", "hotmail.com", "live.com",
-    "rediffmail.com", "aol.com", "icloud.com", "proton.me", "protonmail.com", "gmx.com", "zoho.com",
-)
+# Hosts a genuine posting links to without them being the company's own domain:
+# job boards, ATS platforms and social profiles (twitter.com/acme is fine).
 ATS_DOMAINS = (
     "greenhouse.io", "lever.co", "ashbyhq.com", "workday.com", "myworkdayjobs.com", "smartrecruiters.com",
     "naukri.com", "linkedin.com", "indeed.com", "icims.com", "taleo.net", "successfactors.com",
     "bamboohr.com", "workable.com", "instahyre.com", "iimjobs.com", "hirist.com", "foundit.in",
 )
+SOCIAL_DOMAINS = (
+    "twitter.com", "x.com", "facebook.com", "fb.com", "instagram.com", "youtube.com", "youtu.be",
+    "github.com", "linkedin.com", "lnkd.in",
+)
+ALLOWED_LINK_DOMAINS = ATS_DOMAINS + SOCIAL_DOMAINS
 # Annual pay that is far above the usual band for a role asking 0-2 years of experience.
 ENTRY_LEVEL_CEILING = {"INR": 2_500_000, "USD": 200_000, "EUR": 150_000, "GBP": 130_000, "CAD": 200_000,
                        "AUD": 200_000, "SGD": 220_000, "AED": 600_000}
@@ -54,12 +58,24 @@ def _rx(text: str) -> re.Pattern:
     return re.compile(text, re.I)
 
 
+# A money amount: Rs 1,499 / INR 500 / ₹5000 / $50 / 2000 rupees / 1500/-. The currency
+# symbols are not word characters, so they are matched without a \b in front.
+_AMOUNT = (r"(?:(?:\brs\.?|\binr|\busd|₹|\$)\s?\d[\d,]*(?:\.\d+)?"
+           r"|\b\d[\d,]*(?:\.\d+)?\s?(?:/-|rupees\b|rs\b|inr\b|usd\b|dollars\b))")
+_FEE_NAMES = (r"(?:registration|training|joining|processing|verification|security|refundable|onboarding|"
+              r"kit|laptop|interview|application|certification|document|deposit)")
+# The candidate is told to pay: "you pay/must pay", "please pay", or a sentence that
+# starts with pay/deposit/transfer. "We pay the visa fee" is the employer paying.
+_PAY_TO_CANDIDATE = (r"(?:\byou\b[^.\n]{0,30}?\b(?:pay|deposit|transfer|remit)|"
+                     r"(?:^|[.!?:;\n]\s*|\b(?:please|kindly|then|and|just)\s+|,\s*)(?:pay|deposit|transfer|remit))\b")
+_FEE_RX = re.compile(
+    _PAY_TO_CANDIDATE + r"[^.]{0,60}?" + _AMOUNT
+    + r"|\b" + _FEE_NAMES + r"\s+(?:fee|fees|charges?|deposit|amount)\b[^.]{0,40}?" + _AMOUNT
+    + r"|" + _AMOUNT + r"[^.\n]{0,30}?\b" + _FEE_NAMES + r"\s+(?:fee|fees|charges?|deposit)\b",
+    re.I | re.M)
+
 TEXT_SIGNALS = (
-    Signal("fee_request", "asks the candidate to pay a registration, training or deposit fee", 40, True, _rx(
-        r"(registration|training|joining|processing|verification|security|refundable|onboarding|kit|"
-        r"laptop|interview|application|certification)\s+(fee|fees|charges?|deposit|amount)|"
-        r"\b(pay|deposit|transfer)\b[^.\n]{0,40}\b(fee|deposit|rs\.?\s?\d|inr\s?\d|₹\s?\d|\$\s?\d)|"
-        r"\bfee\b[^.\n]{0,30}\b(refundable|before joining|to confirm)")),
+    Signal("fee_request", "asks the candidate to pay a registration, training or deposit fee", 40, True, _FEE_RX),
     Signal("messaging_only", "contact only through WhatsApp or Telegram", 20, False, _rx(
         r"\b(whatsapp|whats app|telegram)\b[^.\n]{0,60}\b(only|hr|recruiter|contact|message|ping|interview|apply|send)|"
         r"\b(contact|message|ping|apply|send|reach|reply|chat|text)\b[^.\n]{0,40}\b(on|via|through)\s+(whatsapp|telegram)")),
@@ -115,26 +131,32 @@ def _domains(text: str) -> tuple[list[str], list[str]]:
     return emails, links
 
 
-def _is_ats(domain: str) -> bool:
-    return any(domain == ats or domain.endswith("." + ats) for ats in ATS_DOMAINS)
+def _is_allowed_host(domain: str) -> bool:
+    """A job board, ATS or social host (any subdomain of one)."""
+    return any(domain == host or domain.endswith("." + host) for host in ALLOWED_LINK_DOMAINS)
 
 
 def _company_slug(company: str | None) -> str:
-    return re.sub(r"[^a-z0-9]", "", dedup.normalise_company(company))
+    return domains.company_slug(company)
 
 
-MIN_LABEL_CHARS = 4  # shorter labels (com, org, www, in) say nothing about the company
+def _domain_fits(domain: str, company: str | None) -> bool:
+    """The company's own domain (label = slug, acronym or slug+careers/jobs/hr) or an allowed host."""
+    if _is_allowed_host(domain):
+        return True
+    return domains.label_matches_company(domains.registrable_label(domain), company, career_suffixes=True)
 
 
-def _domain_fits(domain: str, slug: str) -> bool:
-    labels = [re.sub(r"[^a-z0-9]", "", label) for label in domain.split(".")]
-    labels = [label for label in labels if len(label) >= MIN_LABEL_CHARS]
-    return _is_ats(domain) or any(label in slug or slug in label for label in labels)
+def _personal(domain: str, company: str | None) -> bool:
+    """A free-mail domain that is not the company's own (an @zoho.com address at Zoho is fine)."""
+    if not domains.is_free_mail(domain):
+        return False
+    return not (company and domains.label_matches_company(domains.registrable_label(domain), company))
 
 
 def personal_email_hit(text: str, company: str | None) -> dict | None:
     emails, _ = _domains(text)
-    personal = [domain for domain in emails if domain in PERSONAL_DOMAINS]
+    personal = [domain for domain in emails if _personal(domain, company)]
     if personal and company:
         return _hit(PERSONAL_EMAIL, f"contact email on {personal[0]} for {company}")
     if personal:
@@ -162,15 +184,15 @@ def company_site_hit(job: dict, text: str) -> dict | None:
 
 
 def domain_mismatch_hit(job: dict, text: str) -> dict | None:
-    slug = _company_slug(job.get("company"))
-    if len(slug) < 3:
+    company = job.get("company")
+    if len(_company_slug(company)) < MIN_SLUG_CHARS:
         return None
     emails, links = _domains(text)
     url_domain = _URL_RE.search(job.get("url") or "")
-    candidates = [d for d in emails if d not in PERSONAL_DOMAINS] + links
+    candidates = [d for d in emails if not domains.is_free_mail(d)] + links
     candidates += [url_domain.group(1).lower()] if url_domain else []
-    wrong = [domain for domain in candidates if not _domain_fits(domain, slug)]
-    return _hit(DOMAIN_MISMATCH, f"{wrong[0]} does not match {job['company']}") if wrong else None
+    wrong = [domain for domain in candidates if not _domain_fits(domain, company)]
+    return _hit(DOMAIN_MISMATCH, f"{wrong[0]} does not match {company}") if wrong else None
 
 
 def risk_level(score: int, critical: bool) -> str:
