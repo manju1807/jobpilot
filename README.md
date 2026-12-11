@@ -247,49 +247,47 @@ before you use assist mode. This is not legal advice.
 ## Architecture
 
 ```mermaid
-flowchart TB
-    user(["You"])
+flowchart LR
+    you(["You"])
 
     subgraph cc["Claude Code"]
-        direction TB
-        skills["skills/<br/>20 workflows, /jobwise:&lt;name&gt;"]
-        agents["agents/<br/>7 read-only specialists"]
-        hooks["hooks/<br/>PreToolUse guard and PostToolUse audit"]
+        skills["Skills"]
+        agents["Agents"]
+        guard["Guard hook"]
     end
 
     subgraph local["Your machine"]
-        direction TB
-        cli["scripts/jobwise.py<br/>stdlib Python CLI, the only writer"]
-        scoring["Scoring<br/>resume-100, JD match, job fit, scam"]
-        tracker["Tracker<br/>SQLite to and from xlsx or csv"]
-        ws[("~/Jobwise<br/>SQLite, profile, resumes, audit log")]
-        state[("~/.jobwise<br/>config, browser profile, caps")]
+        cli["jobwise CLI"]
+        data[("Workspace")]
     end
 
-    browser["jobwise-browser<br/>Playwright MCP, visible Chromium"]
-    sites(["Job sites<br/>Naukri, LinkedIn, ATS forms"])
+    browser["jobwise-browser"]
+    sites(["Job sites"])
 
-    user -->|"asks"| skills
-    skills -->|"job-search delegates"| agents
-    agents -->|"JSON envelopes and proposed writes"| skills
-    skills -->|"runs"| cli
-    cli --- scoring
-    cli --- tracker
-    cli --> ws
-    cli --> state
-    skills -->|"fills forms"| browser
-    hooks -.->|"asks you before submit-like actions"| browser
+    you -->|asks| skills
+    skills -->|delegates| agents
+    agents -->|proposals| skills
+    skills -->|runs| cli
+    cli -->|reads, writes| data
+    skills -->|fills forms| browser
+    guard -.->|asks you first| browser
     browser --> sites
-    user ==>|"clicks every final submit"| sites
+    you ==>|final submit| sites
 ```
 
-- **Skills** are the workflows you run. **Agents** research and analyse in parallel,
-  return structured envelopes, and never write.
-- **`scripts/jobwise.py`** is the only component that changes your data. It validates
-  every write and logs it to the audit trail.
-- **`jobwise-browser`** fills forms in a visible browser. The **guard hook** asks you
-  before any click, key press, upload or script that could submit, and fails closed.
-- Data stays in two local folders; nothing is uploaded by Jobwise.
+- **Skills** (20, run as `/jobwise:<name>`) are the workflows. **Agents** (7) research
+  and analyse in parallel, return structured JSON envelopes with proposed writes, and
+  never write anything themselves.
+- **The jobwise CLI** (`scripts/jobwise.py`, standard-library Python) is the only
+  component that changes your data. It scores resumes, job fit and scam risk, keeps the
+  tracker in SQLite with xlsx and csv import and export, and logs every write to the
+  audit trail.
+- **The workspace** is two local folders: `~/Jobwise` (database, profile, resumes,
+  reports, audit log) and `~/.jobwise` (config, browser profile, daily caps). Nothing is
+  uploaded by Jobwise.
+- **`jobwise-browser`** (Playwright MCP, visible Chromium) fills application forms. The
+  **guard hook** asks you before any click, key press, upload or script that could
+  submit, and fails closed. You click every final submit yourself.
 
 Safety has four layers: the workflow policy in every skill, minimal tool lists for
 agents, the browser guard hook, and adversarial evals. No single layer is treated as a
