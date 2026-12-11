@@ -8,7 +8,9 @@ Guards, because the URL comes from a job post or a chat message:
   or reserved, so a job link cannot reach the user's router or local services;
 * proxy environment variables are ignored (a direct connection, never a proxy);
 * a per-read timeout plus a total wall-clock deadline of `FETCH_DEADLINE_SECONDS`;
-* a size cap of `MAX_FETCH_BYTES`; an unknown charset falls back to UTF-8.
+* a size cap of `MAX_FETCH_BYTES`; an unknown charset falls back to UTF-8;
+* optional ``deny_hosts``: domains (and their subdomains) refused for the URL and for
+  every redirect hop, e.g. LinkedIn and Naukri for bulk import.
 """
 
 from __future__ import annotations
@@ -73,9 +75,23 @@ def check_public_host(url: str) -> None:
             f"refusing to fetch {url}: {parts.hostname} is a local, private or reserved address")
 
 
+def host_matches(url: str, domains) -> bool:
+    """True when the URL's host is one of ``domains`` or a subdomain (trailing dot ignored)."""
+    host = (urllib.parse.urlsplit(url).hostname or "").lower().rstrip(".")
+    return any(host == name or host.endswith("." + name) for name in domains)
+
+
+def check_allowed_host(url: str, deny_hosts) -> None:
+    if deny_hosts and host_matches(url, deny_hosts):
+        raise ValidationError(f"refusing to fetch {url}: this site is never fetched automatically")
+
+
 class _Deadline:
-    def __init__(self, seconds: float):
+    """The total deadline of one fetch, plus its per-fetch host deny list."""
+
+    def __init__(self, seconds: float, deny_hosts: tuple[str, ...] = ()):
         self.ends = time.monotonic() + seconds
+        self.deny_hosts = tuple(deny_hosts)
 
     def remaining(self, url: str) -> float:
         left = self.ends - time.monotonic()
@@ -95,6 +111,7 @@ class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401 - urllib hook
         self.deadline.remaining(newurl)
+        check_allowed_host(newurl, self.deadline.deny_hosts)
         check_public_host(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -126,11 +143,13 @@ def decode(raw: bytes, charset: str | None) -> str:
         return raw.decode("utf-8", errors="replace")
 
 
-def fetch(url: str, accept: str = "text/html,text/plain;q=0.9,*/*;q=0.5") -> tuple[str, str]:
+def fetch(url: str, accept: str = "text/html,text/plain;q=0.9,*/*;q=0.5",
+          *, deny_hosts: tuple[str, ...] = ()) -> tuple[str, str]:
     """GET one URL and return (decoded body, content type)."""
     check_url(url)
+    check_allowed_host(url, deny_hosts)
     check_public_host(url)
-    deadline = _Deadline(FETCH_DEADLINE_SECONDS)
+    deadline = _Deadline(FETCH_DEADLINE_SECONDS, deny_hosts)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
     try:
         timeout = min(FETCH_TIMEOUT_SECONDS, deadline.remaining(url))

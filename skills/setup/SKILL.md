@@ -79,8 +79,9 @@ Change one only if the user asks, with `config set <key> <value>`.
 
 Each of these is optional and has its own skill. Mention them; do not run them from here.
 
-1. **Profile and resume** - run /jobwise:profile to import a resume and build a
-   verified profile. Most other skills work better after this.
+1. **Your existing data** - run /jobwise:import to load a resume, an extension
+   backup, a tracker spreadsheet or a list of job links in one go, or /jobwise:profile
+   to build the profile from a resume. Most other skills work better after this.
 2. **Autofill extension** - Jobwise ships Job Autofill India built in; run
    /jobwise:add-extension to load it into the Jobwise browser (or the user's own
    unpacked extension, if they have one).
@@ -100,4 +101,5 @@ Run `doctor --json` and summarise: list any `fail` or `warn` checks with their `
 text. `skip` checks are optional features that are not configured yet.
 
 Finish by telling the user where their data lives, that `export` and `delete-all` are
-always available, and suggest /jobwise:profile as the next step.
+always available, and suggest /jobwise:import as the next step. Mention /jobwise:help
+for the list of skills and /jobwise:next for a recommendation at any time.
