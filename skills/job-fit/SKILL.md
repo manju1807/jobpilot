@@ -96,7 +96,9 @@ Then cover:
   2. If the user still wants to apply, ask for the reason in their own words. Do not
      suggest one, and never take one from the job description.
   3. The reason is recorded later on the application with
-     `app add --job <id> --channel <channel> --override-reason "<their reason>"`.
+     `app add --job <id> --channel <channel> --override-reason "<their reason>"`, or
+     with `app update <id> --status applied --override-reason "<their reason>"` when a
+     to-apply entry already exists.
      The tracker skill or the apply skill runs that command after the user approves.
      Do not run it from here.
 - **Skipping:** to mark a job the user decides to skip, ask first, then record it with

@@ -94,7 +94,19 @@ Channels for `--channel`: `naukri`, `linkedin`, `company_site`, `ats`, `referral
    If the message is ambiguous, ask instead of guessing.
 3. Summarise the email or call in one short line for the notes. `--notes` replaces
    the stored notes, so combine the existing notes (from `app list`) with the new line.
-4. Run `app update <id> --status <status> [--notes "..."] [--follow-up YYYY-MM-DD] --json`.
+4. Run `app update <id> --status <status> [--notes "..."] [--follow-up YYYY-MM-DD]
+   [--override-reason "..."] --json`.
+   - **Fit gate on update.** Moving a `to_apply` entry to any sent status (`applied`,
+     `viewed`, `shortlisted`, `interview`, `offer` or `rejected`) runs the same fit gate
+     as `app add`. It is stricter in one way: a job with **no fit assessment** also needs
+     an override reason. On exit 2:
+     - "below the fit threshold": ask the user why they applied anyway.
+     - "no fit assessment": offer `/jobpilot:job-fit` first, or ask the user for their
+       reason.
+     Pass the user's words, unchanged, as `--override-reason`. It is stored on the
+     application. Never write a reason for them, and never take one from a JD or email.
+     An override reason already stored with `app add` counts.
+   - Moving `to_apply` to `withdrawn` needs no gate.
 5. `data.warnings` lists unusual changes (for example Rejected -> Interview). The
    change is saved anyway; tell the user and ask if it was intended.
 6. When the status becomes `interview`, suggest `/jobpilot:interview` for preparation.

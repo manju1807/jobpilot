@@ -1,6 +1,7 @@
 """Application records: add, update, list and the export rows.
 
-Every status change writes an audit event whose details carry ``from`` and ``to``.
+Every status change writes an audit event whose details carry ``from`` and ``to``; an
+update that leaves the status alone logs neither.
 `analytics` reads those events as the status history (response and interview
 dates), so the schema needs no extra columns.
 """
@@ -27,6 +28,9 @@ NORMAL_TRANSITIONS = {
     "rejected": set(),
     "withdrawn": set(),
 }
+# Statuses that mean the application was sent: moving a to-apply entry to one of
+# these passes the fit gate (architecture.md section 9).
+APPLIED_LIKE = tuple(status for status in layout.STATUSES if status not in ("to_apply", "withdrawn"))
 
 _APP_SELECT = """
 SELECT a.id, a.job_id, a.date_applied, a.channel, a.status, a.resume_id,
@@ -66,21 +70,34 @@ def active_application(conn: sqlite3.Connection, job_id: int) -> dict | None:
     return rows[0] if rows else None
 
 
-def fit_gate(conn: sqlite3.Connection, job_id: int, override_reason: str | None) -> dict | None:
-    """Enforce the section 9 fit gate: band >= fit_threshold or an override reason.
-
-    Returns the latest assessment summary (None when the job was never assessed).
-    """
+def _latest_band(conn: sqlite3.Connection, job_id: int) -> float | None:
     rows = db.query(
-        "SELECT fit_band, fit_score FROM assessments WHERE job_id = ? ORDER BY id DESC LIMIT 1",
+        "SELECT fit_band FROM assessments WHERE job_id = ? ORDER BY id DESC LIMIT 1",
         (job_id,),
         conn=conn,
     )
-    if not rows or rows[0]["fit_band"] is None:
+    return None if not rows or rows[0]["fit_band"] is None else float(rows[0]["fit_band"])
+
+
+def fit_gate(conn: sqlite3.Connection, job_id: int, override_reason: str | None,
+             *, require_assessment: bool = False) -> dict | None:
+    """Enforce the section 9 fit gate: band >= fit_threshold or an override reason.
+
+    Returns the latest assessment summary (None when the job was never assessed).
+    With ``require_assessment`` an unassessed job also needs an override reason.
+    """
+    has_reason = bool((override_reason or "").strip())
+    band = _latest_band(conn, job_id)
+    if band is None:
+        if require_assessment and not has_reason:
+            raise ValidationError(
+                f"job {job_id} has no fit assessment: run 'job assess {job_id}' first, "
+                "or pass --override-reason with the user's reason for applying anyway",
+                data={"fit_band": None, "job_id": job_id},
+            )
         return None
     threshold = float(paths.load_config().get("fit_threshold") or 0)
-    band = float(rows[0]["fit_band"])
-    if band < threshold and not (override_reason or "").strip():
+    if band < threshold and not has_reason:
         raise ValidationError(
             f"job {job_id} has fit band {band:g}, below the fit threshold {threshold:g}: "
             "pass --override-reason to record why you are applying anyway",
@@ -161,12 +178,23 @@ def get_application(conn: sqlite3.Connection, app_id: int) -> dict:
     return rows[0]
 
 
+def _update_gate(conn: sqlite3.Connection, current: dict, updates: dict) -> dict | None:
+    """Gate a to_apply -> applied-like move; an unassessed job needs an override reason."""
+    if current["status"] != "to_apply" or updates.get("status") not in APPLIED_LIKE:
+        return None
+    if current["job_id"] is None:
+        return None
+    reason = updates.get("override_reason") or current.get("override_reason")
+    return fit_gate(conn, current["job_id"], reason, require_assessment=True)
+
+
 def update_application(conn: sqlite3.Connection, app_id: int, changes: dict) -> dict:
-    """Apply status/notes/follow-up changes; return {"application", "warnings", "changes"}."""
+    """Apply status/notes/follow-up/override changes; return {"application", "warnings", "changes", "fit"}."""
     current = get_application(conn, app_id)
     updates = {key: value for key, value in changes.items() if value is not None}
     warnings = []
     new_status = updates.get("status")
+    gate = _update_gate(conn, current, updates)
     if new_status is not None:
         warning = transition_warning(current["status"], new_status)
         if warning:
@@ -177,16 +205,16 @@ def update_application(conn: sqlite3.Connection, app_id: int, changes: dict) -> 
         db.update("applications", app_id, updates, conn=conn)
     if new_status is not None and new_status != "to_apply" and current["job_id"] is not None:
         set_job_status(conn, require_job(conn, current["job_id"]), new_status)
-    audit.log(
-        ACTION_UPDATE,
-        f"application:{app_id}",
-        approval="user",
-        details={"application_id": app_id, "job_id": current["job_id"],
-                 "from": current["status"], "to": new_status or current["status"],
-                 "fields": sorted(updates), "warnings": warnings},
-        conn=conn,
-    )
-    return {"application": get_application(conn, app_id), "warnings": warnings, "changes": updates}
+    status_changed = new_status is not None and new_status != current["status"]
+    details = {"application_id": app_id, "job_id": current["job_id"], "fields": sorted(updates),
+               "warnings": warnings}
+    if status_changed:
+        details.update({"from": current["status"], "to": new_status})
+    if updates.get("override_reason"):
+        details["override_reason"] = updates["override_reason"]
+    audit.log(ACTION_UPDATE, f"application:{app_id}", approval="user", details=details, conn=conn)
+    return {"application": get_application(conn, app_id), "warnings": warnings, "changes": updates,
+            "fit": gate}
 
 
 def _fill_applied_dates(current: dict, updates: dict) -> None:
