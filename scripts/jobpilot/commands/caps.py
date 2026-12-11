@@ -16,7 +16,6 @@ import json
 import os
 import time
 from contextlib import contextmanager
-from datetime import date
 from pathlib import Path
 from typing import Iterator
 
@@ -24,6 +23,7 @@ from .. import audit, paths
 from ..cli import group_parser
 from ..fsutil import write_json_atomic
 from ..output import EXIT_VALIDATION, LockedFileError, Result, ValidationError
+from ..tracker import dates
 
 CAPS_FILENAME = "daily-caps.json"
 KEEP_DAYS = 14
@@ -56,7 +56,7 @@ def caps_path() -> Path:
 
 def today() -> str:
     """The local date as YYYY-MM-DD (caps reset at local midnight)."""
-    return date.today().isoformat()
+    return dates.today().isoformat()
 
 
 def resolve_board(name: str, caps: dict) -> str:
