@@ -39,6 +39,7 @@ test("default config: persistent headed Chromium, no isolated, no extension", ()
   assert.deepEqual(config.browser.launchOptions.args, []);
   assert.ok(!("isolated" in config.browser));
   assert.equal(config.allowUnrestrictedFileAccess, false);
+  assert.equal(config.outputDir, join("/state", "playwright-output"));
 });
 
 test("template and default config never allow unrestricted file access", () => {

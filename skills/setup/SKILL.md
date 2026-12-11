@@ -85,7 +85,13 @@ Each of these is optional and has its own skill. Mention them; do not run them f
    /jobpilot:add-extension to load it into the JobPilot browser.
 3. **Browser** - the `jobpilot-browser` (Playwright) needs Node.js 18+. It opens a
    persistent browser profile; the user signs in to job sites by hand, once. JobPilot
-   never types passwords.
+   never types passwords. Install its browser once with
+   `npx -y @playwright/mcp@0.0.87 install-browser chromium` (about 170 MB; ask first).
+   On Windows with Smart App Control or another Application Control policy, that
+   unsigned Chromium is blocked ("spawn UNKNOWN" or "An Application Control policy has
+   blocked this file"). Then use the signed, installed Google Chrome instead:
+   `browser config --backend chrome` and reconnect with `/mcp`. Chrome cannot load an
+   unpacked extension, so /jobpilot:add-extension needs the default backend.
 
 ## Step 6 - Check the installation
 

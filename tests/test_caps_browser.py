@@ -94,6 +94,7 @@ def test_browser_config_default(jp_env, cli):
     assert browser["userDataDir"] == str(jp_env.state / "browser-profile")
     assert browser["launchOptions"] == {"channel": "chromium", "headless": False, "args": []}
     assert _playwright(jp_env)["allowUnrestrictedFileAccess"] is False
+    assert _playwright(jp_env)["outputDir"] == str(jp_env.state / "playwright-output")
     assert "isolated" not in browser
     assert result.json["data"]["extension_path"] is None
 

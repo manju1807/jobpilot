@@ -40,6 +40,7 @@ BACKENDS = ("playwright", "chrome")
 CHANNELS = {"playwright": "chromium", "chrome": "chrome"}
 CONFIG_FILENAME = "playwright.json"
 PROFILE_DIRNAME = "browser-profile"
+OUTPUT_DIRNAME = "playwright-output"
 EXTENSION_DIRNAME = "extension"
 TEMPLATE = Path("integrations") / "browser" / "playwright.config.template.json"
 LAUNCHER = Path("integrations") / "browser" / "launch.mjs"
@@ -233,6 +234,8 @@ def build_config(template: dict, backend: str, extension_dir: Path | None) -> di
         args += [f"{flag}{extension_dir}" for flag in EXTENSION_FLAGS]
     launch["args"] = args
     config["allowUnrestrictedFileAccess"] = False
+    # Console logs and screenshots go to the state dir, not the user's project folder.
+    config["outputDir"] = str(paths.state_dir() / OUTPUT_DIRNAME)
     return config
 
 

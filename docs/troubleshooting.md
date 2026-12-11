@@ -69,9 +69,18 @@ re-run and applies the new migrations.
 ## Browser
 
 **The browser does not start.** Check `node --version` (18 or newer) and `npx --version`.
-Run `npx playwright install chromium` once. On Linux, run
+Install the browser that `@playwright/mcp` expects once:
+`npx -y @playwright/mcp@0.0.87 install-browser chromium` (a plain
+`npx playwright install chromium` may fetch a different build). On Linux, also run
 `npx playwright install-deps chromium` for the system libraries. Then reconnect
 `jobpilot-browser` with `/mcp`.
+
+**Windows: "spawn UNKNOWN" or "An Application Control policy has blocked this file".**
+Smart App Control (or a company Application Control policy) blocks Playwright's
+unsigned Chromium. Switch to the signed Google Chrome you already have:
+`python scripts/jobpilot.py browser config --backend chrome`, then reconnect with
+`/mcp`. Branded Chrome cannot load unpacked extensions, so autofill-extension loading
+needs a machine where the default backend runs.
 
 **My autofill extension does not load.** Use the default `playwright` backend: branded
 Google Chrome ignores `--load-extension` since Chrome 137. Run

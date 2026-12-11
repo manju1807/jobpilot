@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 export const MCP_PACKAGE = "@playwright/mcp@0.0.87";
 export const CONFIG_FILENAME = "playwright.json";
 export const PROFILE_DIRNAME = "browser-profile";
+const OUTPUT_DIRNAME = "playwright-output";
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const TEMPLATE_PATH = join(HERE, "playwright.config.template.json");
 const FORWARDED_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
@@ -50,6 +51,8 @@ export function defaultConfig(template, state) {
   // Keep Playwright MCP's default: no file:// navigation and no file access outside the
   // workspace roots. (`network.blockedOrigins` only takes http(s) origins, not file://.)
   config.allowUnrestrictedFileAccess = false;
+  // Console logs and screenshots go to the state dir, not the user's project folder.
+  config.outputDir = join(state, OUTPUT_DIRNAME);
   return config;
 }
 
