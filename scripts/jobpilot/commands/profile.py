@@ -20,7 +20,11 @@ from ..profile import checklist, extension_backup, extract, resumes, store
 from ..profile import text as doc_text
 
 QA_BANK_KEY = "extension.qa_bank"
-EXTENSION_PROVENANCE = "user_confirmed"
+# A backup file can come from anywhere, so its facts are usable for scoring but not
+# protected until the user has seen them and passes --confirm.
+EXTENSION_PROVENANCE = "resume_extracted"
+CONFIRMED_PROVENANCE = "user_confirmed"
+MAX_LISTED_VALUE_CHARS = 80
 
 
 def register(subparsers) -> None:
@@ -41,6 +45,9 @@ def register(subparsers) -> None:
     imp.set_defaults(func=cmd_import_resume)
     ext = verbs.add_parser("import-extension", help="import an autofill extension v2 backup")
     ext.add_argument("backup")
+    ext.add_argument("--confirm", action="store_true",
+                     help="mark the imported facts user_confirmed (only after the user has reviewed "
+                          "the list a plain import prints)")
     ext.set_defaults(func=cmd_import_extension)
     out = verbs.add_parser("export-extension", help="write an autofill extension v2 backup")
     out.add_argument("--out", help="output file (default: <workspace>/profile/extension-backup-<ts>.json)")
@@ -163,29 +170,51 @@ def _load_backup(path: str) -> Any:
         raise ValidationError(f"backup is not valid JSON: {exc}") from exc
 
 
+def _short(value: Any) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    text = " ".join(text.split())
+    return text if len(text) <= MAX_LISTED_VALUE_CHARS else text[: MAX_LISTED_VALUE_CHARS - 3] + "..."
+
+
+def _store_extension(conn, facts: dict, incoming_qa: list, provenance: str, source: str) -> tuple:
+    facts = {key: value for key, value in facts.items()
+             if not (key.startswith("skills.") and store.get_fact(conn, key))}
+    report = store.merge_facts(conn, facts, provenance, source)
+    if provenance == CONFIRMED_PROVENANCE:  # the user reviewed these values: upgrade same-value facts
+        same = [key for key in report["unchanged"] if store.get_fact(conn, key)["provenance"] != provenance]
+        report["confirmed"] = [item["key"] for item in store.confirm(conn, same)]
+    existing = store.get_fact(conn, QA_BANK_KEY)
+    current = extension_backup.sanitize_qa_bank(existing["value"] if existing else [])
+    merged, qa_counts = extension_backup.merge_qa_bank(current, incoming_qa)
+    store.set_fact(conn, QA_BANK_KEY, merged, provenance, source)
+    return facts, report, merged, qa_counts
+
+
 def cmd_import_extension(args) -> Result:
     data = _load_backup(args.backup)
     facts, incoming_qa = extension_backup.backup_to_facts(data)
     source = f"extension:{Path(args.backup).name}"
+    provenance = CONFIRMED_PROVENANCE if args.confirm else EXTENSION_PROVENANCE
     conn = db.connect()
     try:
-        facts = {key: value for key, value in facts.items()
-                 if not (key.startswith("skills.") and store.get_fact(conn, key))}
-        report = store.merge_facts(conn, facts, EXTENSION_PROVENANCE, source)
-        existing = store.get_fact(conn, QA_BANK_KEY)
-        current = extension_backup.sanitize_qa_bank(existing["value"] if existing else [])
-        merged, qa_counts = extension_backup.merge_qa_bank(current, incoming_qa)
-        store.set_fact(conn, QA_BANK_KEY, merged, EXTENSION_PROVENANCE, source)
-        audit.log("profile.import-extension", source, conn=conn, details={
-            **{name: len(items) for name, items in report.items()}, "qa_bank": qa_counts})
+        facts, report, merged, qa_counts = _store_extension(conn, facts, incoming_qa, provenance, source)
+        audit.log("profile.import-extension", source, approval="user" if args.confirm else "n/a", conn=conn,
+                  details={**{name: len(items) for name, items in report.items()}, "qa_bank": qa_counts,
+                           "provenance": provenance})
         conn.commit()
     finally:
         conn.close()
-    text = _report_text(f"Imported {len(facts)} facts from the extension backup", report)
+    listed = [{"key": key, "value": value} for key, value in sorted(facts.items())]
+    text = _report_text(f"Imported {len(facts)} facts from the extension backup as {provenance}", report)
     text += (f"\n  qa_bank: {qa_counts['matched']} matched, {qa_counts['added']} added, "
              f"{qa_counts['kept']} kept, {len(merged)} total")
-    return Result(data={**report, "facts_found": len(facts), "qa_bank": {**qa_counts, "total": len(merged)}},
-                  text=text)
+    text += "\nFacts in the backup:\n" + "\n".join(f"  {item['key']}: {_short(item['value'])}" for item in listed)
+    if not args.confirm:
+        text += ("\nReview these values with the user. If they are right, run the import again with "
+                 "--confirm to mark them user_confirmed.")
+    result = {**report, "facts_found": len(facts), "provenance": provenance, "facts": listed,
+              "qa_bank": {**qa_counts, "total": len(merged)}}
+    return Result(data=result, text=text)
 
 
 def _default_export_path() -> Path:

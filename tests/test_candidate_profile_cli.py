@@ -108,7 +108,7 @@ def test_import_extension_then_reimport_merges_qa_bank(initialised, cli, tmp_pat
     assert first.json["data"]["qa_bank"]["total"] == 2
     facts = _facts(cli)
     assert facts["compensation.current_ctc_lpa"]["value"] == 12.5
-    assert facts["notice.period"]["provenance"] == "user_confirmed"
+    assert facts["notice.period"]["provenance"] == "resume_extracted"  # not confirmed until --confirm
     changed = json.loads(BACKUP.read_text(encoding="utf-8"))
     changed["qa_bank"] = [{"label_variants": ["Why this company"], "answer": "New answer", "type": "text"},
                           {"label_variants": ["Shift timing ok?"], "answer": "Yes", "type": "radio"}]

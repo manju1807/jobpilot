@@ -48,9 +48,16 @@ Tell the user which mode you are running in one line.
    - any `warnings` (for example very little text extracted). If so, run
      `resume ats-preview "<path>" --json` and show what was read.
 3. If the user has an autofill-extension backup (`job-autofill-india` v2 JSON), offer to
-   import it: `profile import-extension "<backup.json>" --json`. Extension values count
-   as `user_confirmed` because the user typed them. The Q&A bank is merged, never
-   replaced. Report the `qa_bank` counts.
+   import it in two steps:
+   1. `profile import-extension "<backup.json>" --json`. The facts are stored as
+      `resume_extracted`: usable for scoring, but not protected, because a backup file
+      can come from anywhere. The Q&A bank is merged, never replaced.
+   2. Show the user `data.facts` (key and value) and any `conflicts`, and report the
+      `qa_bank` counts. Ask: "Are these values right?" Only after an explicit yes, run
+      `profile import-extension "<backup.json>" --confirm --json` to mark them
+      `user_confirmed`. Never pass `--confirm` without that yes. If some values are
+      wrong, fix them with `profile set-fact` instead and leave the rest unconfirmed,
+      or confirm the right ones by key with `profile confirm <key> ...`.
 4. Run **audit** (below) and then **confirm** for the important facts: name, contact,
    current title and company, total experience, skills.
 5. Ask only for the missing facts that matter for the user's next step (for India:
