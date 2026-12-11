@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import json
 import subprocess
 import sys
@@ -210,7 +211,8 @@ def test_other_env_values_keep_guard_on(value):
 
 
 def _run_script(payload: dict, extra_env: dict | None = None) -> subprocess.CompletedProcess:
-    env = {"PATH": "", "SYSTEMROOT": "", **(extra_env or {})}
+    # Empty PATH; Windows Python still needs SYSTEMROOT to start (random-number init).
+    env = {"PATH": "", "SYSTEMROOT": os.environ.get("SYSTEMROOT"), **(extra_env or {})}
     return subprocess.run([sys.executable, str(GUARD_PY)], input=json.dumps(payload), text=True,
                           capture_output=True, env={k: v for k, v in env.items() if v is not None},
                           timeout=60, check=False)

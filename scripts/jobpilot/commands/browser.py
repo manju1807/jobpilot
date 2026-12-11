@@ -146,8 +146,12 @@ def read_manifest(folder: Path) -> dict:
 
 
 def find_extension_dir(raw: str) -> Path:
-    """Return the folder holding manifest.json: ``path`` itself or ``path/dist``."""
-    base = paths.expand(raw)
+    """Return the folder holding manifest.json: ``path`` itself or ``path/dist``.
+
+    The path is made absolute but not resolved, so check_source still sees a symlinked
+    or junctioned folder as a link instead of following it.
+    """
+    base = Path(os.path.abspath(os.path.expandvars(os.path.expanduser(str(raw)))))
     if not base.is_dir():
         raise ValidationError(f"extension folder not found: {base}")
     for folder in (base, base / "dist"):

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from datetime import date
 
 import pytest
@@ -286,3 +288,15 @@ def test_link_check_runs_without_symlink_privileges(jp_env, cli, tmp_path, monke
     monkeypatch.setattr(browser, "_is_link", lambda path: path.name in {"pnpm-link", "service-worker-loader.js"})
     result = cli("browser", "config", "--extension", str(source), "--confirm-permissions", "--json")
     assert result.code == 2 and "service-worker-loader.js is a symlink" in result.json["error"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="directory junctions are Windows-only")
+def test_junction_extension_folder_is_refused(jp_env, cli, tmp_path):
+    real = _write_manifest(tmp_path / "real-ext")
+    link = tmp_path / "junction-ext"
+    made = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(real)],
+                          capture_output=True, text=True, check=False)
+    if made.returncode != 0:
+        pytest.skip(f"could not create a junction: {made.stderr.strip()}")
+    result = cli("browser", "config", "--extension", str(link), "--confirm-permissions", "--json")
+    assert result.code == 2 and "junction" in result.json["error"]
