@@ -9,12 +9,14 @@ next to it and LockedFileError (exit code 5) says where it went.
 from __future__ import annotations
 
 import os
-import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from ..fsutil import write_atomic
 from ..output import LockedFileError
+
+__all__ = ("fallback_path", "save", "write_atomic")
 
 TIMESTAMP_FORMAT = "%Y%m%d-%H%M"
 
@@ -22,22 +24,6 @@ TIMESTAMP_FORMAT = "%Y%m%d-%H%M"
 def fallback_path(path: Path, now: datetime | None = None) -> Path:
     stamp = (now or datetime.now()).strftime(TIMESTAMP_FORMAT)
     return path.with_name(f"{path.stem} (updated {stamp}){path.suffix}")
-
-
-def write_atomic(path: Path, write: Callable[[Path], None]) -> Path:
-    """Call ``write(tmp)`` then move tmp over ``path``; return ``path``."""
-    fd, tmp_name = tempfile.mkstemp(
-        prefix=f".~{path.stem}-", suffix=path.suffix, dir=str(path.parent)
-    )
-    os.close(fd)
-    tmp = Path(tmp_name)
-    try:
-        write(tmp)
-        os.replace(tmp, path)
-    finally:
-        if tmp.exists():
-            tmp.unlink()
-    return path
 
 
 def save(path: str | os.PathLike, write: Callable[[Path], None], *, data: dict) -> Path:

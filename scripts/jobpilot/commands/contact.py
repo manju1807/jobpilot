@@ -15,13 +15,12 @@ from __future__ import annotations
 
 import re
 import sqlite3
-import sys
 from contextlib import contextmanager
-from pathlib import Path
 from typing import Iterator
 
 from .. import audit, db
 from ..cli import group_parser
+from ..io_utils import read_text_arg
 from ..output import Result, UsageError, ValidationError
 
 CONTACT_CHANNELS = ("linkedin", "email", "referral_portal", "event", "other")
@@ -123,17 +122,7 @@ def _clean(value: str | None) -> str | None:
 
 def read_text(source: str, label: str) -> str:
     """Read a message from a file path, or from stdin when source is '-'."""
-    if source == "-":
-        text = sys.stdin.read()
-    else:
-        path = Path(source)
-        if not path.is_file():
-            raise UsageError(f"{label} file not found: {source}")
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError as exc:
-            raise ValidationError(f"{label} file is not UTF-8 text: {source}") from exc
-    text = text.strip()
+    text = read_text_arg(source, label).strip()
     if not text:
         raise ValidationError(f"{label} is empty")
     return text

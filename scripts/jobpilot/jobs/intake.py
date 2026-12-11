@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 import urllib.error
 import urllib.request
 from datetime import date
@@ -75,16 +74,6 @@ def fetch_jd_text(url: str) -> str:
     body, content_type = fetch(url)
     looks_html = "html" in content_type or body.lstrip()[:200].lower().startswith(("<!doctype", "<html"))
     return parse.html_to_text(body) if looks_html else parse.tidy_text(body)
-
-
-def read_text_input(spec: str) -> str:
-    """Read JD text from a file path, or from stdin when ``spec`` is '-'."""
-    if spec == "-":
-        return sys.stdin.read()
-    path = Path(spec).expanduser()
-    if not path.is_file():
-        raise UsageError(f"file not found: {spec}")
-    return path.read_text(encoding="utf-8", errors="replace")
 
 
 def wrap_untrusted(text: str, source: str | None) -> str:

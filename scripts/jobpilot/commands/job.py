@@ -11,6 +11,7 @@ import urllib.parse
 
 from .. import audit, db, paths
 from ..cli import group_parser
+from ..io_utils import read_text_arg
 from ..jobs import dedup, feeds, intake, parse, resume_source
 from ..output import Result, UsageError, ValidationError
 from ..scoring import jobfit, scam
@@ -155,7 +156,7 @@ def cmd_add(args) -> Result:
     if not args.text and not args.url:
         raise UsageError("give --text FILE|- or --url URL")
     db.connect().close()  # fail fast (exit 4) before reading stdin or fetching
-    text = intake.read_text_input(args.text) if args.text else intake.fetch_jd_text(args.url)
+    text = read_text_arg(args.text, "JD text", errors="replace") if args.text else intake.fetch_jd_text(args.url)
     source = args.source or guess_source(args.url)
     values, warnings = intake.build_job(text, source=source, url=args.url, overrides=_overrides(args))
     conn = _open()
@@ -404,7 +405,7 @@ def cmd_note(args) -> Result:
     conn = _open()
     try:
         load_job(conn, args.id)
-        text = intake.read_text_input("-") if args.text == "-" else args.text
+        text = read_text_arg("-", "note") if args.text == "-" else args.text
         if not text.strip():
             raise UsageError("the note is empty")
         saved = intake.append_note(args.id, text, kind=args.kind, source=args.source)

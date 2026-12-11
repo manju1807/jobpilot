@@ -7,13 +7,13 @@ Every write is logged to audit_events.
 from __future__ import annotations
 
 import json
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from .. import audit, db, paths, schema
 from ..cli import group_parser
+from ..fsutil import write_json_atomic
 from ..output import Result, UsageError, ValidationError
 from ..profile import checklist, extension_backup, extract, resumes, store
 from ..profile import text as doc_text
@@ -194,13 +194,6 @@ def _default_export_path() -> Path:
     return paths.workspace_dir() / "profile" / f"extension-backup-{stamp}.json"
 
 
-def _write_atomic(target: Path, payload: str) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temp = target.with_name(target.name + ".tmp")
-    temp.write_text(payload, encoding="utf-8")
-    os.replace(temp, target)
-
-
 def cmd_export_extension(args) -> Result:
     target = Path(args.out).expanduser() if args.out else _default_export_path()
     if target.exists() and target.is_dir():
@@ -215,7 +208,7 @@ def cmd_export_extension(args) -> Result:
         if problems:
             raise ValidationError("export would not pass the extension's import check",
                                   data={"problems": problems})
-        _write_atomic(target, json.dumps(backup, indent=2, ensure_ascii=False) + "\n")
+        write_json_atomic(target, backup)
         audit.log("profile.export-extension", str(target), conn=conn,
                   details={"facts": len(trusted), "excluded_untrusted": len(excluded)})
         conn.commit()

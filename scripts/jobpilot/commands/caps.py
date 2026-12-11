@@ -14,16 +14,22 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
+import time
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
+from typing import Iterator
 
 from .. import audit, paths
 from ..cli import group_parser
-from ..output import EXIT_VALIDATION, Result, ValidationError
+from ..fsutil import write_json_atomic
+from ..output import EXIT_VALIDATION, LockedFileError, Result, ValidationError
 
 CAPS_FILENAME = "daily-caps.json"
 KEEP_DAYS = 14
+LOCK_TIMEOUT_SECONDS = 5.0
+LOCK_RETRY_SECONDS = 0.05
+LOCK_STALE_SECONDS = 30.0
 BOARD_ALIASES = {
     "greenhouse": "ats",
     "lever": "ats",
@@ -78,26 +84,76 @@ def read_counts() -> dict:
 def write_counts(counts: dict) -> None:
     """Atomically write the counters, keeping only the most recent days."""
     recent = dict(sorted(counts.items())[-KEEP_DAYS:])
-    path = caps_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=".caps-", suffix=".json", dir=str(path.parent))
+    write_json_atomic(caps_path(), recent, sort_keys=True)
+
+
+def lock_path() -> Path:
+    return caps_path().with_name(CAPS_FILENAME + ".lock")
+
+
+def _take_lock(path: Path) -> bool:
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(recent, handle, indent=2, sort_keys=True)
-            handle.write("\n")
-        os.replace(tmp, path)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise
+        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return False
+    os.close(fd)
+    return True
+
+
+def _clear_stale(path: Path) -> None:
+    try:
+        if time.time() - path.stat().st_mtime > LOCK_STALE_SECONDS:
+            path.unlink()
+    except OSError:
+        pass  # the other process released it, or it cannot be checked: retry anyway
+
+
+@contextmanager
+def counter_lock() -> Iterator[None]:
+    """Hold an exclusive lock file so two `caps use` runs cannot lose a count."""
+    path = lock_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
+    while not _take_lock(path):
+        _clear_stale(path)
+        if time.monotonic() > deadline:
+            raise LockedFileError(f"the daily caps file is locked by another JobPilot run: {path}")
+        time.sleep(LOCK_RETRY_SECONDS)
+    try:
+        yield
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def _cap_value(caps: dict, board: str) -> int:
+    raw = caps[board]
+    try:
+        if isinstance(raw, bool):
+            raise ValueError(raw)
+        return int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(
+            f"daily_caps.{board} must be a whole number, got {raw!r}: "
+            f"fix it with 'config set daily_caps.{board} <n>'") from exc
+
+
+def _used(day_counts, board: str) -> int:
+    if not isinstance(day_counts, dict):
+        return 0
+    try:
+        return int(day_counts.get(board, 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 def status(board_name: str) -> dict:
     caps = paths.load_config().get("daily_caps") or {}
+    if not isinstance(caps, dict):
+        raise ValidationError("config daily_caps must be an object such as {\"naukri\": 20}")
     board = resolve_board(board_name, caps)
     day = today()
-    day_counts = read_counts().get(day, {})
-    used = int(day_counts.get(board, 0)) if isinstance(day_counts, dict) else 0
-    cap = int(caps[board])
+    used = _used(read_counts().get(day, {}), board)
+    cap = _cap_value(caps, board)
     remaining = max(cap - used, 0)
     return {"board": board, "date": day, "used": used, "cap": cap, "remaining": remaining,
             "allowed": remaining > 0}
@@ -117,11 +173,12 @@ def cmd_check(args) -> Result:
 
 
 def cmd_use(args) -> Result:
-    data = status(args.board)
-    counts = read_counts()
-    day_counts = counts.get(data["date"]) if isinstance(counts.get(data["date"]), dict) else {}
-    used = data["used"] + 1
-    write_counts({**counts, data["date"]: {**day_counts, data["board"]: used}})
+    with counter_lock():
+        data = status(args.board)
+        counts = read_counts()
+        day_counts = counts.get(data["date"]) if isinstance(counts.get(data["date"]), dict) else {}
+        used = data["used"] + 1
+        write_counts({**counts, data["date"]: {**day_counts, data["board"]: used}})
     updated = {**data, "used": used, "remaining": max(data["cap"] - used, 0),
                "allowed": data["cap"] - used > 0}
     if paths.db_path().exists():

@@ -86,14 +86,21 @@ def extract_global_flags(argv: Sequence[str]) -> tuple[list[str], bool, str | No
     return rest, as_json, workspace
 
 
+def _reconfigure(stream) -> None:
+    """Switch a text stream to UTF-8 with replacement; leave other streams alone."""
+    reconfigure = getattr(stream, "reconfigure", None)
+    if reconfigure is None:
+        return  # not a TextIOWrapper (a test capture buffer, a pipe wrapper, None)
+    try:
+        reconfigure(encoding="utf-8", errors="replace")
+    except (ValueError, OSError, AttributeError, TypeError):
+        pass  # stream already has data buffered or is closed: keep its encoding
+
+
 def _configure_streams() -> None:
-    for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is not None:
-            try:
-                reconfigure(errors="replace")
-            except (ValueError, OSError):
-                pass
+    """UTF-8 for stdin, stdout and stderr, so a Windows code page never breaks I/O."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        _reconfigure(stream)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
