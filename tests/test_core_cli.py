@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import jobpilot
 import json
 import types
 
@@ -149,7 +150,7 @@ def test_doctor_reports_bad_config(initialised, cli):
 
 def test_doctor_human_output(initialised, cli):
     out = cli("doctor").out
-    assert out.startswith("JobPilot 0.1.0 doctor")
+    assert out.startswith(f"JobPilot {jobpilot.__version__} doctor")
     assert "[  ok] python" in out and "fix:" in out
 
 
@@ -297,7 +298,7 @@ def test_usage_errors_exit_1(jp_env, cli, argv):
 def test_help_and_version(jp_env, cli):
     assert cli("--help").code == 0
     version = cli("--version")
-    assert version.code == 0 and "0.1.0" in version.out
+    assert version.code == 0 and jobpilot.__version__ in version.out
 
 
 def test_command_discovery_registers_f_groups():

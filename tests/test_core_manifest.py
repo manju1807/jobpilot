@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import jobpilot
 import json
 import re
 
@@ -31,7 +32,7 @@ def _frontmatter(text: str) -> tuple[dict, str]:
 def test_plugin_manifest():
     manifest = _load(".claude-plugin/plugin.json")
     assert manifest["name"] == "jobpilot"
-    assert re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"]) and manifest["version"] == "0.1.0"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"]) and manifest["version"] == jobpilot.__version__
     assert manifest["author"]["name"] == "JobPilot contributors"
     assert manifest["repository"] == manifest["homepage"] == manifest["author"]["url"]
     assert manifest["repository"].startswith("https://github.com/")

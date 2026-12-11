@@ -6,6 +6,20 @@ All notable changes to JobPilot are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-11
+
+### Security
+
+- **Extension import:** `browser config --extension` refuses a symlinked extension
+  folder again. The path was resolved before the link check, so a symlink was followed
+  and its target copied.
+- **Extension import on Windows:** directory junctions are refused on Python 3.10 and
+  3.11 too; `Path.is_junction()` only exists from 3.12.
+
+### Fixed
+
+- Guard script tests keep `SYSTEMROOT`, which Windows Python needs to start.
+
 ## [0.1.0] - 2026-12-11
 
 First public release.
@@ -45,5 +59,6 @@ First public release.
   guides; CONTRIBUTING, SECURITY and NOTICE; GitHub Actions for pytest on Linux, Windows
   and macOS (Python 3.10 and 3.13), Node tests, plugin validation and a gitleaks scan.
 
-[Unreleased]: https://github.com/manju1807/jobpilot/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/manju1807/jobpilot/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/manju1807/jobpilot/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/manju1807/jobpilot/releases/tag/v0.1.0

@@ -1,6 +1,6 @@
 {
   "name": "jobpilot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local-first, human-approved job-search copilot: profile and resume review, job intake and fit scoring, scam checks, assisted applications you submit yourself, tracking and outreach drafts.",
   "author": {
     "name": "JobPilot contributors",
