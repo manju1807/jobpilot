@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in JobPilot does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Do not paste personal data**: no real resumes, names,
+        phone numbers, emails, salaries or workspace files. Replace them with fictional
+        values. Report security problems privately instead (see SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you ran or asked, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. /jobpilot:job-intake with a pasted JD (fictional)
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: skill
+    attributes:
+      label: Skill or CLI command
+      placeholder: /jobpilot:track, or `app export --xlsx tracker.xlsx`
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `python scripts/jobpilot.py doctor --json`
+      description: Remove paths or values you consider private.
+      render: json
+  - type: textarea
+    id: output
+    attributes:
+      label: Failing command output (with --json) or error message
+      render: text
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux, Other]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: "JobPilot 0.1.0, Claude Code x.y.z, Python 3.12, Node 20"
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed personal data from this report and attached no workspace files.
+          required: true

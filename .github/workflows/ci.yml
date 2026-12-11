@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  pytest:
+    name: pytest (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install uv
+        run: python -m pip install uv
+      - name: Run tests
+        # Same command contributors use; `python -m pytest`, never pytest.exe.
+        run: >-
+          python -m uv run --python "${{ matrix.python-version }}"
+          --with pytest --with openpyxl --with pdfminer.six --with python-docx
+          python -m pytest -q
+
+  node:
+    name: node --test (browser launcher)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run Node tests
+        run: node --test integrations/browser/
+
+  plugin-validate:
+    name: claude plugin validate --strict
+    runs-on: ubuntu-latest
+    # Non-blocking until the validator is stable in CI (architecture.md section 14).
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate plugin
+        run: npx -y @anthropic-ai/claude-code plugin validate . --strict
+
+  secret-scan:
+    name: gitleaks secret scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Repositories owned by an organization also need a free license key:
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

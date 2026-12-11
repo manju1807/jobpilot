@@ -1,0 +1,47 @@
+name: Feature request
+description: Suggest a skill, region, job board, integration or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What part of your job search is hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should JobPilot do? Which skill or command would change?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Profile and resume
+        - Job intake, fit or scam check
+        - Applying (browser, boards)
+        - Tracking and weekly review
+        - Outreach, interviews or salary
+        - New region or job board
+        - Integrations
+        - Docs or developer experience
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Principles
+      description: JobPilot is a local-first, human-approved copilot.
+      options:
+        - label: The idea keeps a human approving every submit, send and payment.
+          required: true
+        - label: It needs no scraping of logged-in pages, CAPTCHA solving or stealth techniques.
+          required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
