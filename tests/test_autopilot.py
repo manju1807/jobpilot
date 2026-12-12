@@ -156,6 +156,36 @@ def test_boards_need_the_users_opt_in(ready, cli):
     assert data["ok"] is False and "not in your Autopilot boards" in str(data)
 
 
+def test_status_says_when_autopilot_skips_linkedin_and_naukri(ready, cli):
+    status = cli("autopilot", "status", "--json").json["data"]
+    assert status["boards"] == [] and "company portals only" in status["boards_hint"]
+    assert "'autopilot boards --add linkedin --add naukri'" in status["boards_hint"]
+    assert cli("autopilot", "boards", "--add", "naukri", "--json").code == 0
+    status = cli("autopilot", "status", "--json").json["data"]
+    assert status["boards"] == ["naukri"] and "linkedin" in status["boards_hint"]
+
+
+def test_boards_add_and_remove_keep_the_other_criteria(ready, cli):
+    before = paths.load_config()["autopilot"]
+    added = cli("autopilot", "boards", "--add", "naukri", "--add", "linkedin", "--add", "naukri", "--json")
+    assert added.code == 0 and added.json["data"]["boards"] == ["naukri", "linkedin"]
+    after = paths.load_config()["autopilot"]
+    assert after["boards"] == ["naukri", "linkedin"]
+    assert {k: v for k, v in after.items() if k != "boards"} == {k: v for k, v in before.items() if k != "boards"}
+    removed = cli("autopilot", "boards", "--remove", "linkedin", "--json")
+    assert removed.json["data"]["boards"] == ["naukri"]
+    assert cli("autopilot", "boards", "--json").json["data"]["boards"] == ["naukri"]
+
+
+def test_boards_need_finalised_criteria_and_a_known_board(initialised, cli):
+    refused = cli("autopilot", "boards", "--add", "naukri", "--json")
+    assert refused.code == 2 and "criteria" in refused.json["error"]
+    assert cli(*CRITERIA, "--json").code == 0
+    unknown = cli("autopilot", "boards", "--add", "indeed", "--json")
+    assert unknown.code != 0 and "invalid choice" in unknown.json["error"]
+    assert paths.load_config()["autopilot"]["boards"] == []
+
+
 def test_linkedin_and_naukri_jobs_join_a_batch(ready, cli, jp_env):
     assert cli(*CRITERIA, "--board", "linkedin", "--board", "naukri", "--json").code == 0
     linked = _job("Linked Co", "https://linkedin.com/jobs/view/3912345678/")

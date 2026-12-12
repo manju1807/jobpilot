@@ -74,6 +74,27 @@ def is_finalized(value: Any) -> bool:
     return isinstance(value, dict) and problem(value) is None and bool(value.get("finalized_at"))
 
 
+def with_boards(value: dict, *, add: list[str] | None = None, remove: list[str] | None = None) -> dict:
+    """A copy of ``value`` with boards added and removed, in order, without duplicates."""
+    removed = set(remove or [])
+    boards = [b for b in dict.fromkeys([*(value.get("boards") or []), *(add or [])]) if b not in removed]
+    return {**value, "boards": boards}
+
+
+def boards_hint(value: Any) -> str | None:
+    """One line saying which job boards Autopilot skips and how to add them; None when none."""
+    if not is_finalized(value):
+        return None
+    boards = value.get("boards") or []
+    missing = [b for b in BOARDS if b not in boards]
+    if not missing:
+        return None
+    adds = " ".join(f"--add {b}" for b in missing)
+    where = "company portals only" if not boards else f"company portals and {', '.join(boards)}"
+    return (f"Autopilot applies on {where}; it skips {', '.join(missing)}. After the user accepts "
+            f"the board terms warning: 'autopilot boards {adds}'.")
+
+
 def build(*, roles: list[str], locations: list[str] | None, work_mode: str, min_salary: int | None,
           exclude_companies: list[str] | None, batch_size: int, finalized_at: str,
           boards: list[str] | None = None) -> dict:

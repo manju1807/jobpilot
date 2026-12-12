@@ -183,7 +183,11 @@ rather approve applications in batches, run `/jobwise:autopilot`:
    with the reason.
 
 LinkedIn's and Naukri's terms forbid automated applying, and they can restrict your
-account; Jobwise warns you once before it opens either site. Without Autopilot,
+account; Jobwise warns you once before it opens either site. Autopilot uses them only
+after you say yes to that warning: `/jobwise:autopilot status` shows which boards are on,
+and "also apply on Naukri" adds one (`autopilot boards --add naukri`). With a board on,
+each run also reads that board's public job search for your roles and locations.
+Without Autopilot,
 `/jobwise:linkedin-apply` and `/jobwise:naukri-apply` also open the site for you to sign
 in and fill each application, but you click the final submit.
 

@@ -50,6 +50,13 @@ def _register_setup(verbs) -> None:
     setup.add_argument("--board", action="append", choices=criteria.BOARDS,
                        help="also submit on this job board after the user accepted its terms warning (repeat)")
     setup.set_defaults(func=cmd_setup)
+    boards = verbs.add_parser("boards", help="show, add or remove the job boards Autopilot submits on "
+                                             "(keeps the other criteria)")
+    boards.add_argument("--add", action="append", choices=criteria.BOARDS, default=[],
+                        help="submit on this board too, after the user accepted its terms warning (repeat)")
+    boards.add_argument("--remove", action="append", choices=criteria.BOARDS, default=[],
+                        help="stop submitting on this board (repeat)")
+    boards.set_defaults(func=cmd_boards)
 
 
 def _register_batch(verbs) -> None:
@@ -118,16 +125,21 @@ def _extension_state(config: dict) -> dict:
 
 def cmd_status(_args) -> Result:
     config = paths.load_config()
-    data = {"run_mode": config.get("run_mode", "safe"), "criteria": config.get("autopilot"),
+    value = config.get("autopilot")
+    data = {"run_mode": config.get("run_mode", "safe"), "criteria": value,
             "criteria_ready": batches.criteria_ready(config), "extension": _extension_state(config),
-            "batch": None}
+            "boards": list((value or {}).get("boards") or []) if isinstance(value, dict) else [],
+            "boards_hint": criteria.boards_hint(value), "batch": None}
     if paths.db_path().exists():
         with _connection() as conn:
             open_batch = batches.open_batch(conn)
             data["batch"] = batches.summary(conn, open_batch) if open_batch else None
     lines = [f"Run mode: {data['run_mode']}",
              f"Criteria: {'finalised' if data['criteria_ready'] else 'not set'}",
-             f"Autofill extension: {'loaded' if data['extension']['loaded'] else 'not loaded'}"]
+             f"Autofill extension: {'loaded' if data['extension']['loaded'] else 'not loaded'}",
+             f"Boards: {', '.join(data['boards']) or 'none (company portals only)'}"]
+    if data["boards_hint"]:
+        lines.append(data["boards_hint"])
     if data["batch"]:
         b = data["batch"]["batch"]
         lines.append(f"Open batch {b['id']}: {b['status']}, {data['batch']['counts']}")
@@ -177,6 +189,21 @@ def cmd_setup(args) -> Result:
         raise ValidationError(problem)
     _save_config({"autopilot": value})
     return Result(data={"autopilot": value}, text="Autopilot criteria saved: " + ", ".join(value["roles"]))
+
+
+def cmd_boards(args) -> Result:
+    config = paths.load_config()
+    if not batches.criteria_ready(config):
+        raise ValidationError("Autopilot needs finalised criteria first: run /jobwise:autopilot "
+                              "(or 'autopilot setup')")
+    current = config["autopilot"]
+    value = criteria.with_boards(current, add=args.add, remove=args.remove)
+    if value["boards"] != (current.get("boards") or []):
+        _save_config({"autopilot": value})
+    hint = criteria.boards_hint(value)
+    text = "Autopilot boards: " + (", ".join(value["boards"]) or "none (company portals only)")
+    return Result(data={"boards": value["boards"], "boards_hint": hint},
+                  text=text + (f"\n{hint}" if hint else ""))
 
 
 # ----------------------------------------------------------------------- batch
