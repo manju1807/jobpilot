@@ -36,7 +36,7 @@ FINISH_RESULTS = ("submitted", "parked", "skipped", "failed")
 NEEDS_USER = ("parked", "failed")
 UPLOADABLE = (".pdf", ".docx", ".doc")
 # Job boards Autopilot applies on (their own Easy Apply / Apply flow), when the user's
-# criteria name them (``autopilot setup --board``).
+# criteria name them (``autopilot boards --add``).
 BOARD_SUFFIXES = {"linkedin": "linkedin.com", "naukri": "naukri.com"}
 
 
@@ -122,7 +122,7 @@ def _apply_url_problem(url: str, config: dict) -> str:
     board = board_of(host)
     if board != "ats":
         if board not in ((config.get("autopilot") or {}).get("boards") or []):
-            return (f"{board} is not in your Autopilot boards: add it with 'autopilot setup --board {board}' "
+            return (f"{board} is not in your Autopilot boards: add it with 'autopilot boards --add {board}' "
                     "after the terms warning, or apply yourself")
         if gate.board_job(url) is None:
             return f"{url} is not one {board} job's page: give the job's own {board} URL"

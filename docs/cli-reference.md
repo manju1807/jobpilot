@@ -212,6 +212,19 @@ jobwise autopilot setup --role ROLE [--location LOCATION] [--work-mode {any,remo
 | `--batch-size BATCH_SIZE` | most applications per batch (1-50) |
 | `--board {linkedin,naukri}` | also submit on this job board after the user accepted its terms warning (repeat) |
 
+### `autopilot boards`
+
+show, add or remove the job boards Autopilot submits on (keeps the other criteria)
+
+```
+jobwise autopilot boards [--add {linkedin,naukri}] [--remove {linkedin,naukri}]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--add {linkedin,naukri}` | submit on this board too, after the user accepted its terms warning (repeat) |
+| `--remove {linkedin,naukri}` | stop submitting on this board (repeat) |
+
 ### `autopilot propose`
 
 build a batch from jobs that pass every Autopilot gate
