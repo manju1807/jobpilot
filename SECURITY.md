@@ -81,8 +81,8 @@ is not interrupted. Set `JOBWISE_GUARD_SCOPE=all` if you want every browser call
     hidden characters, has no Latin letters (for example a Hindi label) or mixes Latin
     with look-alike letters from another script (Cyrillic "Аррly");
   - Enter, any key combination, typed text with a line break, and `submit: true`;
-  - typing into or choosing a value for a credential or ID field (password, OTP, PIN,
-    CVV, card number, SSN, Aadhaar, PAN): the user types those;
+  - typing into or choosing a value for an ID field (SSN, Aadhaar, PAN): the user types
+    those;
   - form fills with checkbox or radio fields, consent or submit fields, or unnamed fields;
     selects with no readable label;
   - navigation to a non-`http(s)` URL (`file:`, `javascript:`, `data:`), to a path or query
@@ -90,7 +90,13 @@ is not interrupted. Set `JOBWISE_GUARD_SCOPE=all` if you want every browser call
   - file uploads, drags, drops and dialogs; page scripts (`browser_evaluate`,
     `browser_run_code_unsafe`, `evaluate_script`, `javascript_tool`); email sends; and
     any tool it does not know.
-- It **fails closed**: a parse error or internal error also asks. It always prints one
+- It **denies** typing into a secret field (password, passcode, OTP, PIN, CVV, card
+  number, security or verification code) outright: the user always types those.
+- A second PreToolUse hook denies Claude's file and shell tools from reading secret
+  files (`.env` and `.env.*` except examples, private keys, credential JSON, `.npmrc`,
+  `.netrc`, `.ssh/`, browser cookie and password stores) and from dumping environment
+  variables or printing secret ones. It never blocks when it cannot run.
+- The browser guard **fails closed**: a parse error or internal error also asks. It always prints one
   JSON object (`{}` means no objection); the Node runner asks if the output is not a JSON
   object, if no Python works within 8 seconds per candidate, or if the runner itself
   fails, and Claude Code blocks the call if the hook cannot run at all

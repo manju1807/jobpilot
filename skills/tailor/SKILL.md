@@ -20,6 +20,12 @@ All commands:
 python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" <group> <verb> ... --json
 ```
 
+## Step 0 - Fixed or tailored
+
+Run `config get resume_mode --json`. When it is `fixed`, the user chose one resume for
+every application (/jobwise:resume-builder). Say so and ask whether to tailor this one
+job anyway; stop on no. To switch back for good: `resume use --clear --json`.
+
 ## Step 1 - Inputs
 
 1. **Job**: a saved job id with JD text. If the user only has a JD, ask them to save it
@@ -77,6 +83,21 @@ Every row needs evidence. List JD requirements you did **not** address and why
 
 ## Step 4 - Write the draft and run tailor-check
 
+**With resume data** (the user built their resume with /jobwise:resume-builder, so a
+file exists in `<workspace>/resumes/data/`): copy that file to
+`<workspace>/resumes/data/<name>-job<job_id>.json`, apply only the approved rows to the
+copy, and render it on the same template:
+
+```
+python "${CLAUDE_PLUGIN_ROOT}/scripts/jobwise.py" resume render "<copy.json>" --format tex,md,docx,pdf --json
+```
+
+Run the tailor-check below on the rendered `.md`, then register in step 5 with
+`resume render "<copy.json>" --format tex,md,docx,pdf --register --kind tailored --parent <original_id> --job <job_id> --label "<company> - <role>" --json`
+instead of `resume add`. The user then has upload-ready DOCX (and PDF with a TeX engine).
+
+**Without resume data:**
+
 1. Write the approved version as Markdown to a new file outside the Jobwise workspace,
    in a folder the user agrees to (for example next to the original, named
    `<original-name>-<company>-<role>.md`). Never overwrite the original or any existing file.
@@ -104,8 +125,9 @@ Every row needs evidence. List JD requirements you did **not** address and why
 2. Score it against the same job: `resume score <tailored_id> --jd <job_id> --json`, and
    show before vs after for the total and the JD match.
 3. Tell the user the tailored resume id (apply skills use it as `--resume <id>`), and that
-   they should export it to PDF or DOCX themselves. If they register the exported file,
-   run `tailor-check` on it again first.
+   they should export it to PDF or DOCX themselves, or build their resume with
+   /jobwise:resume-builder so tailored versions render to DOCX and PDF directly. If they
+   register an exported file, run `tailor-check` on it again first.
 
 ## Output style
 

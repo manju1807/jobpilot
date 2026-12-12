@@ -39,7 +39,7 @@ and runs a weekly review.
 
 ## Features
 
-There are 23 skills, grouped here by stage of the job search. Run each one as
+There are 25 skills, grouped here by stage of the job search. Run each one as
 `/jobwise:<name>`. Skills marked *user-only* run only when you type them.
 `/jobwise:help` lists them inside Claude Code, and `/jobwise:next` tells you what to do
 now. The [user guide](docs/user-guide.md) walks through the whole flow.
@@ -61,6 +61,8 @@ now. The [user guide](docs/user-guide.md) walks through the whole flow.
 | `/jobwise:profile` | Builds a verified profile from your resume or extension backup, audits missing, conflicting and stale facts, confirms facts, and drafts Naukri and LinkedIn profile edits |
 | `/jobwise:resume-review` | 100-point tech-resume score, what an ATS sees, and the top 5 fixes |
 | `/jobwise:tailor` | Job-specific change set as a diff. The original stays untouched and a fabrication check blocks unsupported claims |
+| `/jobwise:resume-builder` | Your resume on the built-in one-page, ATS-safe template, rendered to DOCX, Markdown, LaTeX and (with a TeX engine) PDF. Use one fixed resume for every application, or tailor per job |
+| `/jobwise:cover-letter` | A short cover letter or "why this role" answer from verified facts only, checked for unsupported claims |
 
 **Find and judge jobs**
 
@@ -85,7 +87,7 @@ now. The [user guide](docs/user-guide.md) walks through the whole flow.
 
 | Skill | What it does |
 |---|---|
-| `/jobwise:track` | Logs applications, updates statuses, lists due follow-ups, and exports or imports an Excel or CSV tracker |
+| `/jobwise:track` | Logs applications, updates statuses, lists due follow-ups, exports or imports an Excel or CSV tracker, writes a calendar (.ics) file, and checks Gmail for replies read-only |
 | `/jobwise:weekly-review` | Funnel by channel, response rate and experiments for next week. The north star is qualified interviews per week |
 | `/jobwise:upskill-gap` | Finds the requirements you most often miss and turns them into a 2–6 week learning plan |
 
@@ -299,7 +301,7 @@ flowchart TB
     you ==>|final submit| sites
 ```
 
-- **Skills** (23, run as `/jobwise:<name>`) are the workflows. **Agents** (7) research
+- **Skills** (25, run as `/jobwise:<name>`) are the workflows. **Agents** (7) research
   and analyse in parallel, return structured JSON envelopes with proposed writes, and
   never write anything themselves.
 - **The jobwise CLI** (`scripts/jobwise.py`, standard-library Python) is the only

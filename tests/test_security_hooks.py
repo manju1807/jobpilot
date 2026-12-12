@@ -198,9 +198,10 @@ def _matched(entries: list[dict], tool: str) -> bool:
 
 def test_hooks_json_matchers_and_commands():
     config = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))["hooks"]
-    assert set(config) == {"PreToolUse", "PostToolUse"}
+    assert set(config) == {"SessionStart", "PreToolUse", "PostToolUse"}
     for event, mode in (("PreToolUse", "guard"), ("PostToolUse", "audit")):
-        entries = config[event]
+        # The secrets hook (Read, Bash...) is checked in test_secrets_guard.py.
+        entries = [entry for entry in config[event] if entry["hooks"][0]["args"][-1] == mode]
         assert len(entries) == 2
         for tool in BROWSER_TOOLS + MAIL_TOOLS:
             assert _matched(entries, tool), (event, tool)

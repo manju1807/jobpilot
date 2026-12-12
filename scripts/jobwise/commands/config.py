@@ -6,7 +6,7 @@ import json
 import re
 from typing import Any
 
-from .. import audit, paths
+from .. import audit, db, paths
 from ..cli import group_parser
 from ..output import Result, ValidationError
 
@@ -15,6 +15,7 @@ PATH_KEYS = ("workspace", "extension_path")
 CHOICES = {
     "browser_backend": ("playwright", "chrome"),
     "apply_mode": ("plan", "assist"),
+    "resume_mode": ("tailor", "fixed"),
 }
 _REGION_RE = re.compile(r"^[a-z][a-z0-9\-]*$")
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
@@ -68,6 +69,11 @@ def value_problem(key: str, value: Any) -> str | None:
     if key in PATH_KEYS:
         ok = value is None or (isinstance(value, str) and value.strip())
         return None if ok else f"{key} must be a folder path or null"
+    if key == "fixed_resume_id":
+        ok = value is None or (isinstance(value, int) and not isinstance(value, bool) and value >= 1)
+        return None if ok else "fixed_resume_id must be a resume id (1 or more) or null"
+    if key == "session_note":
+        return None if isinstance(value, bool) else "session_note must be true or false"
     if key == "schema_version":
         return None
     return f"unknown config key: {key}"
@@ -93,6 +99,18 @@ def cmd_get(args) -> Any:
     return Result(data={args.key: value}, text=json.dumps(value) if not isinstance(value, str) else value)
 
 
+def _fixed_mode_problem(config: dict) -> str | None:
+    """`resume_mode` fixed needs a registered `fixed_resume_id`."""
+    if config.get("resume_mode") != "fixed":
+        return None
+    resume_id = config.get("fixed_resume_id")
+    if resume_id is None:
+        return "resume_mode fixed needs a resume: run 'resume use <id>' instead"
+    if paths.db_path().exists() and db.get("resumes", resume_id) is None:
+        return f"resume {resume_id} not found: see 'resume list'"
+    return None
+
+
 def cmd_set(args) -> Result:
     head, _, rest = args.key.partition(".")
     if head in READ_ONLY_KEYS:
@@ -107,7 +125,7 @@ def cmd_set(args) -> Result:
         new_value = str(paths.expand(value))
     else:
         new_value = value
-    problem = value_problem(head, new_value)
+    problem = value_problem(head, new_value) or _fixed_mode_problem({**config, head: new_value})
     if problem:
         raise ValidationError(problem)
     old_value = config.get(head)

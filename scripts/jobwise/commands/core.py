@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -141,6 +142,32 @@ def check_uv() -> dict:
     return _check("uv", "warn", "uv not found", fix)
 
 
+READERS = (("pdf", "pdfminer", "pdfminer.six"), ("docx", "docx", "python-docx"), ("xlsx", "openpyxl", "openpyxl"))
+
+
+def check_readers() -> dict:
+    """PDF, DOCX and XLSX support: installed, or installable on demand through uv."""
+    missing = [label for label, module, _ in READERS if importlib.util.find_spec(module) is None]
+    if not missing:
+        return _check("readers", "ok", "PDF, DOCX and XLSX support installed")
+    if deps.find_uv():
+        return _check("readers", "ok", f"{', '.join(missing)} support loads through uv on first use")
+    pips = " ".join(pip for label, _, pip in READERS if label in missing)
+    return _check("readers", "warn", f"no {', '.join(missing)} support: Jobwise cannot read those resumes or files",
+                  f"Install uv ('pip install uv'), or run 'pip install {pips}'.")
+
+
+def check_tex() -> dict:
+    """Optional TeX engine for `resume render --format pdf`."""
+    from ..render import pdf
+
+    engine = pdf.find_engine()
+    if engine:
+        return _check("tex", "ok", f"{engine[0]} found: resume PDFs render locally")
+    return _check("tex", "skip", "no TeX engine (optional): resume PDFs come from Overleaf or the DOCX",
+                  "Optional: install tectonic to render resume PDFs locally.")
+
+
 def _tool_version(executable: str) -> str | None:
     try:
         probe = subprocess.run(
@@ -266,7 +293,7 @@ def check_browser_config() -> dict:
 
 def run_checks() -> list[dict]:
     return [
-        check_python(), check_uv(), *check_node(), check_workspace(), check_database(),
+        check_python(), check_uv(), check_readers(), check_tex(), *check_node(), check_workspace(), check_database(),
         *check_config(), check_extension(), check_browser_config(),
     ]
 

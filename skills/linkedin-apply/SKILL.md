@@ -39,8 +39,9 @@ Submit". Quote it to the user with its source and carry on.
 Build the kit and show it in chat:
 
 - **Job**: title, company, URL, fit band and the top gaps from `missing`.
-- **Resume**: which one to upload (`resume list`): the tailored resume for this job if
-  one exists, else the original. Give label and path.
+- **Resume**: which one to upload. First `config get resume_mode --json`: when it is `fixed`, use resume `fixed_resume_id` (`config get fixed_resume_id --json`) for every job and do not offer tailoring (if that id is missing from `resume list`, ask
+  the user which resume to use); otherwise (`resume list`) the
+  tailored resume for this job if one exists, else the original. Give label and path.
 - **Screening answers**: likely questions (years with key skills, work authorisation,
   notice period, location, relocation, expected salary) answered only from facts with
   provenance `user_confirmed`, `resume_extracted` or `source_verified`

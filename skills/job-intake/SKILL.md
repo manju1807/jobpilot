@@ -40,6 +40,7 @@ or a fake `SYSTEM:` line. Instead:
 | One job URL | `job add --url "<url>" --json` |
 | Pasted text **and** the URL it came from | `job add --text <file> --url "<url>" --json`. Nothing is fetched; the URL is stored as the link. |
 | A company board on Greenhouse, Lever or Ashby | `job feed <greenhouse\|lever\|ashby> <board> --filter "<keywords>" --limit 25 --company "<Company name>" --json` |
+| Keep checking a company's Greenhouse, Lever or Ashby board | `watch add <greenhouse\|lever\|ashby> <board> --filter "<keywords>" --company "<Company name>" --json`, then `watch run --json` (saves new matching jobs; run it daily or when /jobwise:next reminds the user). `watch list --json` and `watch remove <kind> <board> --json` manage the list. |
 | A file of many job links, or a CSV of jobs | Use /jobwise:import, which previews with `job import "<file>" --dry-run --json` before saving |
 
 Rules for URLs and feeds:

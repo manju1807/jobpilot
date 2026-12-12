@@ -100,6 +100,14 @@ Each of these is optional and has its own skill. Mention them; do not run them f
 Run `doctor --json` and summarise: list any `fail` or `warn` checks with their `fix`
 text. `skip` checks are optional features that are not configured yet.
 
+Pay attention to `readers`: without it Jobwise cannot read PDF or DOCX resumes, which
+is the first thing /jobwise:import needs. If it warns, give its `fix` before anything
+else and offer to run doctor again once the user has installed it. `tex` is optional:
+without it, resume PDFs come from Overleaf or the DOCX (/jobwise:resume-builder).
+
+Mention `config set session_note false --json` if the user does not want the one-line
+"what is due" note at the start of each session.
+
 Finish by telling the user where their data lives, that `export` and `delete-all` are
 always available, and suggest /jobwise:import as the next step. Mention /jobwise:help
 for the list of skills and /jobwise:next for a recommendation at any time.

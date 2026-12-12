@@ -9,9 +9,12 @@ from jobwise.output import ValidationError
 
 EXPECTED_SCHEMAS = {
     "agent-envelope", "application", "assessment", "audit-event", "candidate-profile", "contact", "job",
+    "resume-data",
 }
 
 VALID_SAMPLES = {
+    "resume-data": {"version": 1, "header": {"name": "Alex Morgan"},
+                    "experience": [{"organisation": "Example Co", "role": "Engineer", "bullets": ["Built **3** tools."]}]},
     "agent-envelope": {
         "agent": "job-fit-analyst",
         "status": "ok",
@@ -41,6 +44,7 @@ VALID_SAMPLES = {
 }
 
 INVALID_SAMPLES = {
+    "resume-data": {"version": 2, "header": {"name": "Alex Morgan"}},
     "agent-envelope": {**VALID_SAMPLES["agent-envelope"], "confidence": 1.5},
     "candidate-profile": {"version": 1, "facts": [{"key": "a", "value": 1, "provenance": "guess"}]},
     "job": {"source": "manual", "title": "x", "status": "open"},

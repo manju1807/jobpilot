@@ -1,4 +1,4 @@
-"""`job` command group (package B): add, import, feed, list, show, assess, scam, dedup, note.
+"""`job` command group (package B): add, import, feed, list, show, assess, scam, triage, dedup, note.
 
 Fetched job text is untrusted data (references/safety.md): it is parsed and stored,
 never followed. `show` returns the JD wrapped in untrusted-content markers.
@@ -11,7 +11,7 @@ import sqlite3
 import urllib.parse
 from pathlib import Path
 
-from .. import audit, db, paths
+from .. import audit, backup, db, paths
 from ..cli import group_parser
 from ..io_utils import read_text_arg
 from ..jobs import bulk, dedup, feeds, intake, parse, resume_source
@@ -22,6 +22,8 @@ STATUSES = ("new", "shortlisted", "skipped", "applied", "closed")
 NOTE_KINDS = ("note", "research")
 DEFAULT_FEED_LIMIT = 25
 DEFAULT_LIST_LIMIT = 100
+DEFAULT_TRIAGE_LIMIT = 50
+OPEN_STATUSES = ("new", "shortlisted")
 MAX_LIMIT = 1000
 BAND_MAX = 5.0
 ASSESSED_BY = "jobwise:jobfit-v1"
@@ -57,6 +59,13 @@ def register(subparsers) -> None:
         verb.add_argument("id", type=int)
         verb.add_argument("--dry-run", action="store_true", help="compute without saving")
         verb.set_defaults(func=func)
+    triage = verbs.add_parser("triage", help="scam-check and fit-score open jobs in one run, ranked")
+    triage.add_argument("--all", dest="rescore", action="store_true",
+                        help="re-check open jobs that already have results (default: only unchecked ones)")
+    triage.add_argument("--limit", type=int, default=DEFAULT_TRIAGE_LIMIT,
+                        help=f"most jobs to check, newest first (default {DEFAULT_TRIAGE_LIMIT})")
+    triage.add_argument("--dry-run", action="store_true", help="compute without saving")
+    triage.set_defaults(func=cmd_triage)
     dup = verbs.add_parser("dedup", help="merge near-duplicate jobs (oldest kept)")
     dup.add_argument("--dry-run", action="store_true", help="report merges without changing anything")
     dup.set_defaults(func=cmd_dedup)
@@ -233,8 +242,10 @@ def cmd_import(args) -> Result:
         data = {**base, "dry_run": True, "plan": [_brief(row, "action") for row in todo], "skipped": skipped}
         return Result(data=data, text=f"{len(todo)} rows would be imported, {len(skipped)} skipped (dry run)")
     built, failed = _build_rows(todo)
+    backup_path = backup.before_bulk_change("job-import") if built else None
     added, existing = _save_import(built, path) if built else ([], [])
-    data = {**base, "dry_run": False, "added": added, "existing": existing, "skipped": skipped, "failed": failed}
+    data = {**base, "dry_run": False, "added": added, "existing": existing, "skipped": skipped, "failed": failed,
+            "backup": backup_path}
     return Result(data=data, text=f"{len(added)} added, {len(existing)} already saved, "
                                   f"{len(skipped)} skipped, {len(failed)} failed")
 
@@ -473,6 +484,61 @@ def cmd_scam(args) -> Result:
     return Result(data=data, text="\n".join(lines))
 
 
+# ------------------------------------------------------------------------- triage
+
+
+def _triage_jobs(conn: sqlite3.Connection, rescore: bool, limit: int) -> list[dict]:
+    jobs = db.query(f"SELECT * FROM jobs WHERE status IN ({','.join('?' * len(OPEN_STATUSES))}) "
+                    "ORDER BY id DESC", OPEN_STATUSES, conn=conn)
+    if not rescore:
+        jobs = [job for job in jobs if not _fully_checked(latest_assessment(conn, job["id"]))]
+    return jobs[:limit]
+
+
+def _fully_checked(assessment: dict | None) -> bool:
+    return bool(assessment) and assessment.get("fit_band") is not None and assessment.get("scam_risk") is not None
+
+
+def _verdict(fit_band: float, risk: str, threshold: float) -> str:
+    if risk == "high":
+        return "skip: high scam risk"
+    if risk == "medium":
+        return "check: run scam-check first"
+    return "apply" if fit_band >= threshold else "below threshold"
+
+
+_VERDICT_ORDER = {"apply": 0, "below threshold": 1, "check: run scam-check first": 2, "skip: high scam risk": 3}
+
+
+def cmd_triage(args) -> Result:
+    limit = _check_limit(args.limit)
+    conn = _open()
+    try:
+        resume, resume_text = resume_source.load_latest(conn)
+        facts, threshold = load_facts(conn), _threshold()
+        rows = []
+        for job in _triage_jobs(conn, args.rescore, limit):
+            fit = jobfit.assess(job, resume_text, facts, resume_id=resume and resume["id"])
+            risk = scam.evaluate(job)
+            if not args.dry_run:
+                _save_assessment(conn, job["id"], fit)
+                _save_scam(conn, job["id"], risk)
+            rows.append({"job_id": job["id"], "company": one_line(job["company"]), "title": one_line(job["title"]),
+                         "fit_score": fit["fit_score"], "fit_band": fit["fit_band"], "confidence": fit["confidence"],
+                         "scam_risk": risk["risk"], "verdict": _verdict(fit["fit_band"], risk["risk"], threshold)})
+        conn.commit()
+    finally:
+        conn.close()
+    rows.sort(key=lambda r: (_VERDICT_ORDER[r["verdict"]], -r["fit_band"], -r["job_id"]))
+    data = {"threshold": threshold, "dry_run": bool(args.dry_run), "checked": len(rows), "jobs": rows,
+            "resume_id": resume and resume["id"]}
+    if resume is None:
+        data["warnings"] = ["no original resume found: run 'resume add' first; JD match scored 50"]
+    lines = [f"{r['job_id']:>4}  band {r['fit_band']:<4g} {r['scam_risk']:<6} {r['verdict']:<28} "
+             f"{r['title']} at {r['company'] or 'unknown company'}" for r in rows]
+    return Result(data=data, text="\n".join(lines) or "No unchecked open jobs.")
+
+
 # -------------------------------------------------------------------------- dedup
 
 
@@ -520,6 +586,7 @@ def _plan_merges(conn: sqlite3.Connection, apply: bool) -> tuple[list[dict], lis
 
 
 def cmd_dedup(args) -> Result:
+    backup_path = None if args.dry_run else backup.before_bulk_change("job-dedup")
     conn = _open()
     try:
         merges, skipped, notes = _plan_merges(conn, apply=not args.dry_run)
@@ -530,7 +597,7 @@ def cmd_dedup(args) -> Result:
         conn.close()
     for job_id, text in notes:  # files only after the database commit
         intake.append_note(job_id, text, kind="merge")
-    data = {"dry_run": bool(args.dry_run), "merges": merges, "skipped": skipped}
+    data = {"dry_run": bool(args.dry_run), "merges": merges, "skipped": skipped, "backup": backup_path}
     verb = "would merge" if args.dry_run else "merged"
     lines = [f"{verb} {len(merges)} duplicate(s)"]
     lines += [f"- #{m['duplicate']} {m['duplicate_title']} -> #{m['keep']} {m['keep_title']}" for m in merges]

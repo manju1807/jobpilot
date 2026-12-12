@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
 
-from .. import audit, db, deps
+from .. import audit, backup, db, deps
 from ..cli import group_parser
 from ..output import LockedFileError, Result, UsageError, ValidationError
-from ..tracker import analytics, csv_io, dates, importer, layout, store, xlsx
+from ..tracker import analytics, atomic, csv_io, dates, ics, importer, layout, store, xlsx
 
 
 def register(subparsers) -> None:
@@ -29,13 +30,16 @@ def register(subparsers) -> None:
     stats.set_defaults(func=cmd_stats)
 
     for verb, help_text, func in (
-        ("export", "write the tracker as xlsx or csv", cmd_export),
+        ("export", "write the tracker as xlsx or csv, or follow-ups and interviews as ics", cmd_export),
         ("import", "read an xlsx or csv tracker into Jobwise", cmd_import),
     ):
         parser = verbs.add_parser(verb, help=help_text)
         target = parser.add_mutually_exclusive_group(required=True)
         target.add_argument("--xlsx", metavar="PATH")
         target.add_argument("--csv", metavar="PATH")
+        if verb == "export":
+            target.add_argument("--ics", metavar="PATH",
+                                help="iCalendar file of follow-up reminders and upcoming interviews")
         parser.set_defaults(func=func)
 
 
@@ -162,11 +166,35 @@ def cmd_stats(args) -> Result:
 
 
 def _target(args) -> tuple[str, str]:
+    if getattr(args, "ics", None):
+        return "ics", args.ics
     return ("xlsx", args.xlsx) if args.xlsx else ("csv", args.csv)
+
+
+def _export_ics(path: str) -> Result:
+    now = datetime.now(timezone.utc)
+    with _connection() as conn:
+        follow_ups, interviews = ics.fetch_events(conn, now)
+    text = ics.build_calendar(follow_ups, interviews, now)
+    counts = {"events": len(follow_ups) + len(interviews),
+              "follow_ups": len(follow_ups), "interviews": len(interviews)}
+    target = str(Path(path).expanduser())
+    try:
+        saved = atomic.save(path, lambda tmp: tmp.write_bytes(text.encode("utf-8")), data=counts)
+    except LockedFileError as exc:
+        audit.log("app.export", target, result="locked",
+                  details={"format": "ics", **counts, "saved_to": (exc.data or {}).get("path")})
+        raise
+    audit.log("app.export", target, details={"format": "ics", **counts, "saved_to": str(saved)})
+    summary = (f"Exported {counts['events']} calendar events ({counts['follow_ups']} follow-ups, "
+               f"{counts['interviews']} interviews) to {saved}.")
+    return Result(data={"path": str(saved), **counts}, text=summary)
 
 
 def cmd_export(args) -> Result:
     kind, path = _target(args)
+    if kind == "ics":
+        return _export_ics(path)
     if kind == "xlsx":
         deps.require("openpyxl")
     with _connection() as conn:
@@ -192,8 +220,10 @@ def cmd_import(args) -> Result:
     if kind == "xlsx":
         deps.require("openpyxl")
     rows = xlsx.read_tracker(path) if kind == "xlsx" else csv_io.read_tracker(path)
+    db.connect().close()  # exit 4 before the backup when not initialised
+    saved_to = backup.before_bulk_change("app-import") if rows else None
     with _connection() as conn:
-        result = importer.import_rows(conn, rows, str(Path(path).expanduser()))
+        result = {**importer.import_rows(conn, rows, str(Path(path).expanduser())), "backup": saved_to}
     text = (
         f"Imported {path}: {result['created']} created, {result['updated']} updated, "
         f"{result['unchanged']} unchanged, {result['skipped']} skipped."

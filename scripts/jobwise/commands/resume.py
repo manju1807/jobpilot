@@ -1,4 +1,4 @@
-"""`resume` group: register, list, score, ATS preview and tailor-check (architecture.md sections 11-12).
+"""`resume` group: register, list, score, ATS preview, tailor-check, template, render and use (architecture.md sections 11-12).
 
 `score`, `ats-preview` and `tailor-check` are read-only. `score` and `ats-preview` work
 on a file path without an initialised workspace; resume ids and `--jd` need the
@@ -18,6 +18,7 @@ from ..io_utils import read_text_arg
 from ..output import EXIT_VALIDATION, Result, ValidationError
 from ..profile import extract, resumes, sections, store, tailor
 from ..profile import text as doc_text
+from ..render import commands as render_commands
 from ..scoring import jdmatch
 from ..scoring import resume as scoring
 
@@ -47,6 +48,33 @@ def register(subparsers) -> None:
     check.add_argument("original", help="original resume id or path")
     check.add_argument("tailored", help="tailored resume id or path")
     check.set_defaults(func=cmd_tailor_check)
+    _register_render(verbs)
+
+
+def _register_render(verbs) -> None:
+    template = verbs.add_parser("template", help="write resume data to edit: the example, or a skeleton from your profile")
+    template.add_argument("--from-profile", dest="from_profile", action="store_true",
+                          help="prefill header, roles, education and skills from usable profile facts")
+    template.add_argument("--out", help="data file to write (default: <workspace>/resumes/data/resume.json)")
+    template.add_argument("--force", action="store_true", help="replace the file when it exists")
+    template.set_defaults(func=render_commands.cmd_template)
+    render = verbs.add_parser("render", help="render resume data with the Jobwise template (tex, md, docx, pdf)")
+    render.add_argument("data", help="resume data JSON (schemas/resume-data.schema.json)")
+    render.add_argument("--format", default=render_commands.DEFAULT_FORMATS,
+                        help=f"comma list of {', '.join(render_commands.FORMATS)} (default {render_commands.DEFAULT_FORMATS}); "
+                             "pdf needs a local TeX engine")
+    render.add_argument("--out", help="output folder (default: <workspace>/resumes/rendered/<name>)")
+    render.add_argument("--name", help="file name stem (default: the data file's name)")
+    render.add_argument("--register", action="store_true", help="register the pdf, docx or md as a resume")
+    render.add_argument("--label")
+    render.add_argument("--kind", choices=resumes.KINDS, default="original")
+    render.add_argument("--parent", type=int, help="original resume id (required for --kind tailored)")
+    render.add_argument("--job", type=int, help="job id a tailored resume targets")
+    render.set_defaults(func=render_commands.cmd_render)
+    use = verbs.add_parser("use", help="use one resume for every application, or --clear to tailor per job")
+    use.add_argument("id", type=int, nargs="?", help="registered resume id")
+    use.add_argument("--clear", action="store_true", help="go back to tailoring per job")
+    use.set_defaults(func=render_commands.cmd_use)
 
 
 def _optional_conn():

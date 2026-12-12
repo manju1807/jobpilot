@@ -21,6 +21,7 @@ python scripts/jobwise.py [--json] [--workspace DIR] <command> [<verb>] [options
 |---|---|
 | [`app`](#app) | track job applications |
 | [`audit`](#audit) | read or append the audit trail |
+| [`backup`](#backup) | back up or restore the database |
 | [`browser`](#browser) | configure the jobwise-browser (Playwright MCP) |
 | [`caps`](#caps) | daily application caps per board |
 | [`config`](#config) | read or change Jobwise settings |
@@ -37,6 +38,7 @@ python scripts/jobwise.py [--json] [--workspace DIR] <command> [<verb>] [options
 | [`profile`](#profile) | candidate facts with provenance |
 | [`report`](#report) | weekly review reports |
 | [`resume`](#resume) | register, score and check resumes |
+| [`watch`](#watch) | watch public company job boards for new openings |
 
 ## app
 
@@ -104,16 +106,17 @@ jobwise app stats [--since SINCE]
 
 ### `app export`
 
-write the tracker as xlsx or csv
+write the tracker as xlsx or csv, or follow-ups and interviews as ics
 
 ```
-jobwise app export [--xlsx PATH] [--csv PATH]
+jobwise app export [--xlsx PATH] [--csv PATH] [--ics PATH]
 ```
 
 | Argument | Meaning |
 |---|---|
 | `--xlsx PATH` |  |
 | `--csv PATH` |  |
+| `--ics PATH` | iCalendar file of follow-up reminders and upcoming interviews |
 
 ### `app import`
 
@@ -160,6 +163,43 @@ jobwise audit log --action ACTION --target TARGET [--approval {user,none,n/a}] [
 | `--actor ACTOR` | user, hook, skill:<name> or agent:<name> |
 | `--result RESULT` |  |
 | `--details DETAILS` | JSON object with extra details |
+
+## backup
+
+back up or restore the database
+
+### `backup create`
+
+copy the database now
+
+```
+jobwise backup create [--reason REASON]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--reason REASON` | short word kept in the file name |
+
+### `backup list`
+
+backups, newest first
+
+```
+jobwise backup list
+```
+
+### `backup restore`
+
+replace the database with a backup (current one is backed up first)
+
+```
+jobwise backup restore NAME [--yes]
+```
+
+| Argument | Meaning |
+|---|---|
+| `name` | backup file name from 'backup list' |
+| `--yes` | confirm the restore |
 
 ## browser
 
@@ -551,6 +591,20 @@ jobwise job scam ID [--dry-run]
 | `id` |  |
 | `--dry-run` | compute without saving |
 
+### `job triage`
+
+scam-check and fit-score open jobs in one run, ranked
+
+```
+jobwise job triage [--all] [--limit LIMIT] [--dry-run]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--all` | re-check open jobs that already have results (default: only unchecked ones) |
+| `--limit LIMIT` | most jobs to check, newest first (default 50) |
+| `--dry-run` | compute without saving |
+
 ### `job dedup`
 
 merge near-duplicate jobs (oldest kept)
@@ -720,6 +774,18 @@ jobwise report weekly [--week WEEK]
 |---|---|
 | `--week WEEK` | ISO week such as 2026-W07 (default: this week) |
 
+### `report dashboard`
+
+write an offline HTML dashboard of the job search
+
+```
+jobwise report dashboard [--out PATH]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--out PATH` | HTML file to write (default: <workspace>/reports/dashboard.html) |
+
 ## resume
 
 register, score and check resumes
@@ -786,3 +852,103 @@ jobwise resume tailor-check ORIGINAL TAILORED
 |---|---|
 | `original` | original resume id or path |
 | `tailored` | tailored resume id or path |
+
+### `resume template`
+
+write resume data to edit: the example, or a skeleton from your profile
+
+```
+jobwise resume template [--from-profile] [--out OUT] [--force]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--from-profile` | prefill header, roles, education and skills from usable profile facts |
+| `--out OUT` | data file to write (default: <workspace>/resumes/data/resume.json) |
+| `--force` | replace the file when it exists |
+
+### `resume render`
+
+render resume data with the Jobwise template (tex, md, docx, pdf)
+
+```
+jobwise resume render DATA [--format FORMAT] [--out OUT] [--name NAME] [--register] [--label LABEL] [--kind {original,tailored}] [--parent PARENT] [--job JOB]
+```
+
+| Argument | Meaning |
+|---|---|
+| `data` | resume data JSON (schemas/resume-data.schema.json) |
+| `--format FORMAT` | comma list of tex, md, docx, pdf (default tex,md); pdf needs a local TeX engine |
+| `--out OUT` | output folder (default: <workspace>/resumes/rendered/<name>) |
+| `--name NAME` | file name stem (default: the data file's name) |
+| `--register` | register the pdf, docx or md as a resume |
+| `--label LABEL` |  |
+| `--kind {original,tailored}` |  |
+| `--parent PARENT` | original resume id (required for --kind tailored) |
+| `--job JOB` | job id a tailored resume targets |
+
+### `resume use`
+
+use one resume for every application, or --clear to tailor per job
+
+```
+jobwise resume use [ID] [--clear]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` | registered resume id |
+| `--clear` | go back to tailoring per job |
+
+## watch
+
+watch public company job boards for new openings
+
+### `watch add`
+
+watch a public Greenhouse, Lever or Ashby board
+
+```
+jobwise watch add {greenhouse,lever,ashby} BOARD [--filter KEYWORD] [--company COMPANY]
+```
+
+| Argument | Meaning |
+|---|---|
+| `kind` |  |
+| `board` | board token / company slug, e.g. acmeco |
+| `--filter KEYWORD` | keep jobs whose title or location has a keyword (comma = any) |
+| `--company COMPANY` | company name to record (default: the board name) |
+
+### `watch list`
+
+watched boards and the last run date
+
+```
+jobwise watch list
+```
+
+### `watch remove`
+
+stop watching a board
+
+```
+jobwise watch remove {greenhouse,lever,ashby} BOARD
+```
+
+| Argument | Meaning |
+|---|---|
+| `kind` |  |
+| `board` |  |
+
+### `watch run`
+
+check every watched board and save new matching jobs
+
+```
+jobwise watch run [--limit LIMIT] [--dry-run]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--limit LIMIT` | most jobs to save per board (default 25) |
+| `--dry-run` | show what would be saved |

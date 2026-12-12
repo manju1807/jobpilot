@@ -10,6 +10,9 @@ tools. It reads the hook JSON from stdin and always writes one JSON object to st
 * ask: ``{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision":
   "ask", "permissionDecisionReason": "Jobwise: <why>"}}`` so the human sees a real
   permission prompt.
+* deny: the same shape with ``"permissionDecision": "deny"``, for typing into a password,
+  passcode, one-time code, PIN, CVV or card-number field. Jobwise never types those
+  (references/safety.md rule 1); the reason tells the user to type it themselves.
 
 Tools are matched by the name after the last ``__`` with a ``browser_`` or ``puppeteer_``
 prefix removed, so the same rules apply whatever the MCP server prefix is
@@ -59,6 +62,7 @@ MAX_QUERY_CHARS = 200
 
 ALLOW = "allow"
 ASK = "ask"
+DENY = "deny"
 
 # Categories decide auditing: everything except READ_ONLY is audited by audit_hook.
 READ_ONLY = "read_only"
@@ -130,10 +134,15 @@ SUBMIT_WORDS = re.compile(
     + r"|(?<![a-z0-9])(" + "|".join(SUBMIT_WHOLE_WORDS) + r")(?![a-z0-9])"
 )
 CONSENT_WORDS = re.compile(r"(agree|accept|terms|consent|share my profile|subscribe)")
-CREDENTIAL_WORDS = re.compile(
-    r"(?<![a-z0-9])(password|passwd|passcode|otp|one[\s_-]?time|pin|cvv|cvc|card[\s_-]?number"
-    r"|ssn|aadhaar|aadhar|pan)(?![a-z0-9])"
+# Secret fields are denied outright: Jobwise never types a password or code (safety rule 1).
+SECRET_FIELD_WORDS = re.compile(
+    r"(?<![a-z0-9])(password|passwd|passcode|passphrase|otp|one[\s_-]?time|pin|cvv|cvc"
+    r"|card[\s_-]?number|security[\s_-]?code|verification[\s_-]?code)(?![a-z0-9])"
 )
+SECRET_FIELD_REASON = ("password, one-time code, PIN or card field. Jobwise never types these; "
+                       "type it yourself in the browser")
+# ID numbers still ask: the user may approve typing them.
+ID_FIELD_WORDS = re.compile(r"(?<![a-z0-9])(ssn|aadhaar|aadhar|pan)(?![a-z0-9])")
 CREDENTIAL_REASON = "credential or ID field: the user must type this"
 CHOICE_FIELD_TYPES = frozenset({"checkbox", "radio"})
 ZERO_WIDTH = frozenset("­͏ᅟᅠ᠎​‌‍⁠ㅤ﻿ﾠ")
@@ -158,6 +167,10 @@ class Decision:
     @property
     def asks(self) -> bool:
         return self.decision == ASK
+
+    @property
+    def denies(self) -> bool:
+        return self.decision == DENY
 
 
 def tool_suffix(tool_name: str) -> str:
@@ -256,12 +269,26 @@ def submit_word(text: str) -> str:
     return (match.group(1) or match.group(2)) if match else ""
 
 
-def credential_word(*texts: str) -> str:
+def _field_word(pattern: re.Pattern, texts: tuple[str, ...]) -> str:
     for text in texts:
-        match = CREDENTIAL_WORDS.search(normalise(text)[0])
+        match = pattern.search(normalise(text)[0])
         if match:
             return match.group(1)
     return ""
+
+
+def secret_field_word(*texts: str) -> str:
+    """The password, OTP, PIN or card word in a field label or type, or ""."""
+    return _field_word(SECRET_FIELD_WORDS, texts)
+
+
+def credential_word(*texts: str) -> str:
+    """Any credential or ID word (secret fields included), or ""."""
+    return secret_field_word(*texts) or _field_word(ID_FIELD_WORDS, texts)
+
+
+def secret_field_denial(label: str, category: str = INPUT, details: dict | None = None) -> Decision:
+    return Decision(DENY, category, f'"{label}" is a {SECRET_FIELD_REASON}', details or {})
 
 
 # ---------------------------------------------------------------------- decisions
@@ -311,6 +338,8 @@ def decide_type(tool_input: Mapping[str, Any]) -> Decision:
     description, _ = describe(tool_input, ("element",))
     details = {"element": short(description)}
     label = short(description) or "a field"
+    if secret_field_word(description):
+        return secret_field_denial(label, INPUT, details)
     if credential_word(description):
         return Decision(ASK, INPUT, f'"{label}" is a {CREDENTIAL_REASON}', details)
     if tool_input.get("submit") or tool_input.get("submitKey"):
@@ -343,12 +372,24 @@ def _field_problem(item: Any) -> str:
     return ""
 
 
+def _secret_field_name(item: Any) -> str:
+    """The name of a fill_form field that is a password, OTP, PIN or card field, or ""."""
+    if not isinstance(item, Mapping):
+        return ""
+    name = _clean(item.get("name")) or _clean(item.get("element"))
+    return (short(name) or "a field") if secret_field_word(name, _clean(item.get("type"))) else ""
+
+
 def decide_fill_form(tool_input: Mapping[str, Any]) -> Decision:
     fields = tool_input.get("fields", tool_input.get("elements"))
     if not isinstance(fields, list) or not fields:
         return Decision(ASK, INPUT, "form fill with no readable list of fields")
     names = [short(_clean(f.get("name")) or _clean(f.get("element"))) for f in fields if isinstance(f, Mapping)]
     details = {"element": short(", ".join(name for name in names if name))}
+    for item in fields:
+        secret = _secret_field_name(item)
+        if secret:
+            return secret_field_denial(secret, INPUT, details)
     for item in fields:
         problem = _field_problem(item)
         if problem:
@@ -361,6 +402,8 @@ def decide_select(tool_input: Mapping[str, Any]) -> Decision:
     details = {"element": short(description)}
     if not readable:
         return Decision(ASK, INPUT, "choosing an option in a field with no readable description", details)
+    if secret_field_word(description):
+        return secret_field_denial(short(description), INPUT, details)
     if credential_word(description):
         return Decision(ASK, INPUT, f'"{short(description)}" is a {CREDENTIAL_REASON}', details)
     problem = unreadable_reason(readable_label(tool_input, ("element",)))
@@ -469,10 +512,19 @@ def decide(tool_name: str, tool_input: Mapping[str, Any] | None) -> Decision:
 
 def ask_output(reason: str) -> dict:
     """The hook JSON that makes Claude Code show a permission prompt."""
+    return decision_output(ASK, reason)
+
+
+def deny_output(reason: str) -> dict:
+    """The hook JSON that makes Claude Code refuse the tool call."""
+    return decision_output(DENY, reason)
+
+
+def decision_output(decision: str, reason: str) -> dict:
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
-            "permissionDecision": ASK,
+            "permissionDecision": decision,
             "permissionDecisionReason": REASON_PREFIX + reason,
         }
     }
@@ -527,7 +579,7 @@ def parse_payload(raw: str) -> tuple[str, dict]:
 
 
 def evaluate(raw: str, env: Mapping[str, str]) -> dict:
-    """Return the JSON object to print: ``{}`` for allow, the ask JSON otherwise."""
+    """Return the JSON object to print: ``{}`` for allow, the ask or deny JSON otherwise."""
     if guard_disabled(env):
         warning = (f"WARNING: Jobwise browser guard is OFF ({GUARD_ENV}=off). Browser clicks, "
                    "key presses, uploads, page scripts and email sends are not being checked.")
@@ -539,6 +591,8 @@ def evaluate(raw: str, env: Mapping[str, str]) -> dict:
         decision = decide(tool_name, tool_input)
     except Exception as exc:  # noqa: BLE001 - fail closed on anything unexpected
         return ask_output(f"could not read this browser action ({type(exc).__name__}); asking to be safe")
+    if decision.denies:
+        return deny_output(decision.reason)
     if decision.asks:
         return ask_output(decision.reason)
     return {}

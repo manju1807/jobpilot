@@ -49,6 +49,9 @@ WORKSPACE_DATA_ITEMS = (
     "reports",
     "audit",
     "exports",
+    "backups",
+    "letters",
+    "watchlist.json",
 )
 
 # State-dir items created by Jobwise (removed by delete-all --include-state).
@@ -69,6 +72,9 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     "daily_caps": {"naukri": 10, "linkedin": 5, "ats": 15},
     "fit_threshold": 4.0,
     "apply_mode": "plan",
+    "resume_mode": "tailor",
+    "fixed_resume_id": None,
+    "session_note": True,
     "schema_version": None,
 }
 
