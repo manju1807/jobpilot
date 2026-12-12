@@ -81,6 +81,7 @@ now. The [user guide](docs/user-guide.md) walks through the whole flow.
 | `/jobwise:naukri-apply` | Plans Naukri applications (default) or fills the form in assist mode, then stops before submit |
 | `/jobwise:linkedin-apply` | Builds a hand-off kit by default. Assisted Easy Apply is opt-in, per job |
 | `/jobwise:ats-apply` | Fills Greenhouse, Lever, Ashby and Workday forms, then stops before submit |
+| `/jobwise:autopilot` | Autopilot mode (safe mode stays the default): one interview to set your criteria, then it finds, scores and tailors, shows each batch for **one** approval, and submits the listed applications on company portals with the autofill extension, recording each in the tracker. Never auto-submits on LinkedIn or Naukri |
 | `/jobwise:add-extension` | Loads the built-in Job Autofill India extension (or your own unpacked one) into the Jobwise browser and syncs your profile into it (*user-only*) |
 
 **Track and improve**

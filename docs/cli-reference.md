@@ -21,6 +21,7 @@ python scripts/jobwise.py [--json] [--workspace DIR] <command> [<verb>] [options
 |---|---|
 | [`app`](#app) | track job applications |
 | [`audit`](#audit) | read or append the audit trail |
+| [`autopilot`](#autopilot) | Autopilot mode: apply on company portals after one batch approval |
 | [`backup`](#backup) | back up or restore the database |
 | [`browser`](#browser) | configure the jobwise-browser (Playwright MCP) |
 | [`caps`](#caps) | daily application caps per board |
@@ -163,6 +164,128 @@ jobwise audit log --action ACTION --target TARGET [--approval {user,none,n/a}] [
 | `--actor ACTOR` | user, hook, skill:<name> or agent:<name> |
 | `--result RESULT` |  |
 | `--details DETAILS` | JSON object with extra details |
+
+## autopilot
+
+Autopilot mode: apply on company portals after one batch approval
+
+### `autopilot status`
+
+show run mode, criteria, extension and the open batch
+
+```
+jobwise autopilot status
+```
+
+### `autopilot on`
+
+switch run_mode to autopilot (needs finalised criteria)
+
+```
+jobwise autopilot on
+```
+
+### `autopilot off`
+
+switch back to safe mode and end any running batch
+
+```
+jobwise autopilot off
+```
+
+### `autopilot setup`
+
+finalise the Autopilot search criteria (replaces earlier ones)
+
+```
+jobwise autopilot setup --role ROLE [--location LOCATION] [--work-mode {any,remote,hybrid,onsite}] [--min-salary MIN_SALARY] [--exclude-company EXCLUDE_COMPANY] [--batch-size BATCH_SIZE]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--role ROLE` | required. target role (repeat for more) |
+| `--location LOCATION` | preferred location (repeat for more) |
+| `--work-mode {any,remote,hybrid,onsite}` |  |
+| `--min-salary MIN_SALARY` | lowest yearly salary to accept, in your currency |
+| `--exclude-company EXCLUDE_COMPANY` | company to skip (repeat for more) |
+| `--batch-size BATCH_SIZE` | most applications per batch (1-25) |
+
+### `autopilot propose`
+
+build a batch from jobs that pass every Autopilot gate
+
+```
+jobwise autopilot propose --jobs JOBS [--apply-url JOB=URL]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--jobs JOBS` | required. comma-separated job ids, best first |
+| `--apply-url JOB=URL` | the company's application page for a job (repeat for more) |
+
+### `autopilot approve`
+
+record the user's one approval for every item in a batch
+
+```
+jobwise autopilot approve ID [--hours HOURS]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` |  |
+| `--hours HOURS` | how long the approval lasts (1-12, default 8) |
+
+### `autopilot batch`
+
+show a batch and its items (default: the open one)
+
+```
+jobwise autopilot batch [ID]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` |  |
+
+### `autopilot end`
+
+close a batch; queued items are skipped
+
+```
+jobwise autopilot end [ID]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` |  |
+
+### `autopilot start`
+
+mark a batch item in progress (the guard then knows its portal)
+
+```
+jobwise autopilot start ID [--portal-url URL]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` | item id |
+| `--portal-url URL` | the applicant-tracking system page the company site hands over to, if any |
+
+### `autopilot done`
+
+record how a batch item ended and add it to the tracker
+
+```
+jobwise autopilot done ID --result {submitted,parked,skipped,failed} [--reason REASON]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` | item id |
+| `--result {submitted,parked,skipped,failed}` | required |
+| `--reason REASON` | why it was parked, skipped or failed (required for those) |
 
 ## backup
 

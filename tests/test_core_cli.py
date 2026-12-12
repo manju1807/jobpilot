@@ -171,7 +171,7 @@ def test_export_writes_tables_and_profile(initialised, cli, tmp_path):
         assert isinstance(json.loads((out / f"{table}.json").read_text(encoding="utf-8")), list)
     assert (out / "profile" / "notes" / "a.md").read_text(encoding="utf-8") == "hello"
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["format"] == "jobwise-export" and manifest["tables"]["schema_meta"] == 1
+    assert manifest["format"] == "jobwise-export" and manifest["tables"]["schema_meta"] == db.latest_version()
     events = cli("audit", "list", "--json").json["data"]
     assert events[0]["action"] == "export" and events[0]["approval"] == "user"
 

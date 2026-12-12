@@ -161,6 +161,30 @@ every unchecked open job and shows them ranked (apply, below threshold, check, s
    click that looks like submit, and keeps daily caps per board.
 4. Say "I submitted it": the apply skill logs the application.
 
+### Autopilot mode (optional)
+
+Safe mode, described above, is the default and never changes on its own. If you would
+rather approve applications in batches, run `/jobwise:autopilot`:
+
+1. **Once:** a short interview (roles, locations, remote or onsite, salary floor,
+   companies to skip, batch size). You finalise it, and Autopilot turns on.
+2. **Each run:** Jobwise finds jobs, scam-checks and fit-scores them, tailors a resume
+   for each (or uses your fixed resume), and shows you the batch: company, role, portal,
+   resume and fit, plus exactly what your approval covers.
+3. **One yes:** type "yes, apply batch N" yourself (Claude cannot approve for you).
+   Jobwise then opens each company's own
+   application page, runs the Job Autofill extension (Ctrl+Shift+F), fills the rest
+   from your confirmed facts, uploads the resume, submits, and records the result in
+   your tracker.
+4. **What it leaves for you:** anything on LinkedIn, Naukri or another job board,
+   sign-ins and account creation, CAPTCHAs, verification codes, questions it has no
+   confirmed answer for, and demographic questions. Those applications are parked in
+   the tracker as *To apply* with the reason.
+
+`/jobwise:autopilot off` (or "turn safe mode on") switches back at any time and ends a
+running batch. The daily cap for company portals (`daily_caps.ats`) and your fit
+threshold still apply.
+
 ## 8. Track and follow up
 
 - `/jobwise:track` logs applications, updates statuses from recruiter emails or calls,

@@ -8,6 +8,11 @@ only its length and the field names.
 
 The hook must never fail the tool call: it always exits 0, also when Jobwise is not
 initialised or the database is locked. Problems go to stderr only.
+
+While an approved Autopilot batch runs, the hook also records the host of the page the
+browser reports (``Page URL: ...``) for the batch's current item, which the guard checks
+before skipping a prompt (see ``autopilot_gate``). A prompt skipped that way is audited
+with ``guard`` ``autopilot`` and the batch's item id.
 """
 
 from __future__ import annotations
@@ -22,7 +27,7 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parents[2])
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-from jobwise.security import guard  # noqa: E402
+from jobwise.security import autopilot_gate, guard  # noqa: E402
 
 ACTION_PREFIX = "browser."
 MAIL_PREFIX = "mail."
@@ -68,11 +73,14 @@ def build_event(payload: Mapping[str, Any], env: Mapping[str, str]) -> dict | No
     if decision.category == guard.READ_ONLY:
         return None
     guard_off = guard.guard_disabled(env)
+    skipped = decision.asks and not guard_off and guard.autopilot_skips(decision, tool_input, env)
+    item = autopilot_gate.current_item(env) if skipped else None
     tool = guard.tool_suffix(tool_name)
     details = {
         "tool": tool_name,
         "category": decision.category,
-        "guard": "off" if guard_off else ("asked" if decision.asks else "allowed"),
+        "guard": "off" if guard_off else ("autopilot" if skipped else ("asked" if decision.asks else "allowed")),
+        "autopilot_item": item["item_id"] if item else None,
         **decision.details,
         "text_length": _text_length(tool_input),
         "fields": _field_names(tool_input),
@@ -92,6 +100,7 @@ def build_event(payload: Mapping[str, Any], env: Mapping[str, str]) -> dict | No
 def record(payload: Mapping[str, Any], env: Mapping[str, str]) -> int | None:
     """Write the audit event; return its id, or None when nothing was written."""
     event = build_event(payload, env)
+    _record_page(payload, env)  # after build_event: the event judges the page it ran on
     if event is None:
         return None
     from jobwise import audit, paths
@@ -99,6 +108,12 @@ def record(payload: Mapping[str, Any], env: Mapping[str, str]) -> int | None:
     if not paths.db_path().exists():
         return None
     return audit.log(event.pop("action"), event.pop("target"), **event)
+
+
+def _record_page(payload: Mapping[str, Any], env: Mapping[str, str]) -> None:
+    tool_name = payload.get("tool_name")
+    if isinstance(tool_name, str) and guard.in_scope(tool_name, env) and not guard.is_mail_send(tool_name):
+        autopilot_gate.record_page(guard.canonical_tool(tool_name), payload.get("tool_response"), env)
 
 
 def main(stdin: TextIO | None = None, env: Mapping[str, str] | None = None) -> int:

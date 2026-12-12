@@ -32,7 +32,11 @@ with an expiry), so the user's unrelated browser work is not interrupted.
 The guard fails closed: unreadable input, an unknown tool or an internal error all give
 "ask". ``JOBWISE_GUARD=off`` disables it and prints a warning on every call.
 
-This file uses only the standard library and no package-relative imports, so it runs
+Autopilot: while the user's approved Autopilot batch is running, a few prompts for that
+batch's company portal are skipped (submit-flow clicks, checkbox and radio answers, the
+item's resume upload, the autofill shortcut); see ``autopilot_gate``. Denials never change.
+
+This file uses only the standard library and its sibling ``autopilot_gate``, so it runs
 as ``python guard.py`` and also imports as ``jobwise.security.guard``.
 """
 
@@ -48,6 +52,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, TextIO
 from urllib.parse import unquote_plus, urlsplit
+
+try:  # imported as jobwise.security.guard
+    from . import autopilot_gate
+except ImportError:  # run as a script (python guard.py): this file's folder is on sys.path
+    import autopilot_gate  # type: ignore[no-redef]
 
 GUARD_ENV = "JOBWISE_GUARD"
 SCOPE_ENV = "JOBWISE_GUARD_SCOPE"
@@ -102,6 +111,7 @@ SENSITIVE_TOOLS = {
     "drop": "drops content on the page, which can upload or submit it",
     "handle_dialog": "answers a browser dialog, which can confirm an action",
 }
+UPLOAD_TOOLS = frozenset({"file_upload", "upload_file"})
 CODE_TOOLS = frozenset({"run_code_unsafe", "evaluate", "evaluate_script", "javascript_tool"})
 CODE_REASON = "runs arbitrary code in the page"
 COMPUTER_TOOL = "computer"
@@ -163,6 +173,9 @@ class Decision:
     category: str
     reason: str = ""
     details: dict = field(default_factory=dict)
+    # For prompts an approved Autopilot batch may skip: {"kind", "label", "submit_word"}.
+    # Kept out of ``details`` so it never reaches the audit log.
+    gate: dict = field(default_factory=dict)
 
     @property
     def asks(self) -> bool:
@@ -306,7 +319,9 @@ def decide_click(tool_input: Mapping[str, Any]) -> Decision:
     if word:
         why = (f'click on "{short(description)}" looks like a submit, apply or confirm action '
                f"(matched '{word}'). Approve only if you want this exact click now.")
-        return Decision(ASK, CLICK, why, details)
+        label = readable_label(tool_input)
+        gate = {"kind": autopilot_gate.KIND_SUBMIT_CLICK, "label": normalise(label)[0]} if label else {}
+        return Decision(ASK, CLICK, why, details, gate)
     if not readable:
         why = f'click on "{short(description)}" has no readable element description, so it cannot be checked'
         return Decision(ASK, CLICK, why, details)
@@ -323,7 +338,8 @@ def decide_key(tool_input: Mapping[str, Any], category: str = KEY) -> Decision:
     if key.lower() in ENTER_KEYS:
         return Decision(ASK, category, "pressing Enter can submit the form that has focus", details)
     if "+" in key and key != "+":
-        return Decision(ASK, category, f'key combination "{short(key)}" can trigger page actions', details)
+        why = f'key combination "{short(key)}" can trigger page actions'
+        return Decision(ASK, category, why, details, {"kind": autopilot_gate.KIND_KEY_COMBO})
     return Decision(ASK, category, f'key "{short(key)}" can activate the focused button or link', details)
 
 
@@ -351,25 +367,26 @@ def decide_type(tool_input: Mapping[str, Any]) -> Decision:
     return Decision(ALLOW, INPUT, "", details)
 
 
-def _field_problem(item: Any) -> str:
-    """Why one fill_form field needs the user's approval, or ""."""
+def _field_problem(item: Any) -> tuple[str, bool]:
+    """Why one fill_form field needs the user's approval ("" when it does not), and whether
+    the problem is only that it is a readable checkbox or radio field."""
     if not isinstance(item, Mapping):
-        return "a form field could not be read"
+        return "a form field could not be read", False
     name = _clean(item.get("name")) or _clean(item.get("element"))
     kind = _clean(item.get("type"))
     if not name:
-        return "a form field has no name, so it cannot be checked"
+        return "a form field has no name, so it cannot be checked", False
     if credential_word(name, kind):
-        return f'"{short(name)}" is a {CREDENTIAL_REASON}'
-    if normalise(kind)[0] in CHOICE_FIELD_TYPES:
-        return f'"{short(name)}" is a {kind} field, which can give consent or change an answer'
+        return f'"{short(name)}" is a {CREDENTIAL_REASON}', False
     problem = unreadable_reason(name)
+    if normalise(kind)[0] in CHOICE_FIELD_TYPES:
+        return f'"{short(name)}" is a {kind} field, which can give consent or change an answer', not problem
     if problem:
-        return f'the field name "{short(name)}" {problem}'
+        return f'the field name "{short(name)}" {problem}', False
     text = normalise(f"{name} {kind}")[0]
     if submit_word(text) or CONSENT_WORDS.search(text):
-        return f'"{short(name)}" looks like a submit or consent control'
-    return ""
+        return f'"{short(name)}" looks like a submit or consent control', False
+    return "", False
 
 
 def _secret_field_name(item: Any) -> str:
@@ -390,11 +407,16 @@ def decide_fill_form(tool_input: Mapping[str, Any]) -> Decision:
         secret = _secret_field_name(item)
         if secret:
             return secret_field_denial(secret, INPUT, details)
-    for item in fields:
-        problem = _field_problem(item)
-        if problem:
-            return Decision(ASK, INPUT, f"form fill: {problem}", details)
-    return Decision(ALLOW, INPUT, "", details)
+    problems = [(item, *_field_problem(item)) for item in fields]
+    problems = [(item, why, choice) for item, why, choice in problems if why]
+    if not problems:
+        return Decision(ALLOW, INPUT, "", details)
+    first = f"form fill: {problems[0][1]}"
+    if not all(choice for _, _, choice in problems):
+        hard = next(why for _, why, choice in problems if not choice)
+        return Decision(ASK, INPUT, f"form fill: {hard}", details)
+    labels = [normalise(_clean(i.get("name")) or _clean(i.get("element")))[0] for i, _, _ in problems]
+    return Decision(ASK, INPUT, first, details, {"kind": autopilot_gate.KIND_CHOICE_FIELD, "labels": labels})
 
 
 def decide_select(tool_input: Mapping[str, Any]) -> Decision:
@@ -501,7 +523,8 @@ def decide(tool_name: str, tool_input: Mapping[str, Any] | None) -> Decision:
     if decision is not None:
         return decision
     if tool in SENSITIVE_TOOLS:
-        return Decision(ASK, SENSITIVE, f"{bare} {SENSITIVE_TOOLS[tool]}")
+        gate = {"kind": autopilot_gate.KIND_UPLOAD} if tool in UPLOAD_TOOLS else {}
+        return Decision(ASK, SENSITIVE, f"{bare} {SENSITIVE_TOOLS[tool]}", {}, gate)
     if tool in CODE_TOOLS:
         return Decision(ASK, CODE, f"{bare} {CODE_REASON}")
     return Decision(ASK, UNKNOWN, f"{bare or 'this tool'} is not on Jobwise's list of known browser actions")
@@ -593,9 +616,17 @@ def evaluate(raw: str, env: Mapping[str, str]) -> dict:
         return ask_output(f"could not read this browser action ({type(exc).__name__}); asking to be safe")
     if decision.denies:
         return deny_output(decision.reason)
-    if decision.asks:
+    if decision.asks and not autopilot_skips(decision, tool_input, env):
         return ask_output(decision.reason)
     return {}
+
+
+def autopilot_skips(decision: Decision, tool_input: Mapping[str, Any], env: Mapping[str, str]) -> bool:
+    """True when an approved Autopilot batch covers this prompt (see autopilot_gate)."""
+    try:
+        return autopilot_gate.permits(decision.gate.get("kind", ""), decision.gate, tool_input, env)
+    except Exception:  # noqa: BLE001 - any problem keeps the prompt
+        return False
 
 
 def main(stdin: TextIO | None = None, stdout: TextIO | None = None,

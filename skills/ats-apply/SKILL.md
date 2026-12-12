@@ -7,6 +7,8 @@ description: Assists applications on employer applicant-tracking systems - Green
 
 Fill employer application forms; **the human submits.** In `plan` apply mode, prepare
 answers only; fill forms only in `assist` mode or when the user asks for it now.
+This is safe mode. When `config get run_mode --json` is `autopilot` and the user wants
+several jobs applied for in one go, use `/jobwise:autopilot` instead.
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/safety.md`. Board notes:
 `${CLAUDE_PLUGIN_ROOT}/references/boards/greenhouse.md`, `lever.md`, `ashby.md` and
@@ -64,7 +66,10 @@ Other ATSs: same rules, generic form handling.
 
 ## Step 4 - Fill (assist)
 
-1. `browser_navigate` to the application page, `browser_snapshot`.
+1. `browser_navigate` to the application page, `browser_snapshot`. When the autofill
+   extension is loaded (`browser status` shows an extension copy), press
+   `Control+Shift+F` with `browser_press_key` first: Job Autofill fills what it knows
+   and never submits. The guard asks; tell the user it is the autofill shortcut.
 2. Stop and hand over on a login or account-creation page, email verification, CAPTCHA,
    or an expired session. The user signs in or creates the account by hand. Never type
    passwords or codes.

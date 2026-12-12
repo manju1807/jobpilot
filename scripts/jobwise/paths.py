@@ -75,6 +75,9 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     "resume_mode": "tailor",
     "fixed_resume_id": None,
     "session_note": True,
+    # Run mode: "safe" (every submit is the user's) or "autopilot" (one approval per batch).
+    "run_mode": "safe",
+    "autopilot": None,
     "schema_version": None,
 }
 

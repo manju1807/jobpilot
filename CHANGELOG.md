@@ -8,6 +8,18 @@ All notable changes to Jobwise (formerly JobPilot) are listed here. The format f
 
 ### Added
 
+- Autopilot mode (`/jobwise:autopilot`, config `run_mode` safe | autopilot; safe stays
+  the default and existing workspaces keep it). A short interview finalises the
+  criteria (`autopilot setup`); each run finds, triages and tailors, proposes a batch
+  (`autopilot propose`) and asks for one approval (`autopilot approve`), then fills and
+  submits each item on the company's own portal with the Job Autofill extension
+  (Ctrl+Shift+F) and records it in the tracker (`autopilot start` / `done`). Submitted
+  items are logged as applied; parked and failed ones as To apply with the reason.
+  LinkedIn, Naukri and other job boards are never auto-submitted. Fit threshold (no
+  overrides), low scam risk and the daily `ats` cap still gate every job.
+- Migration `002_autopilot.sql` adds the `autopilot_batches` and `autopilot_items`
+  tables; it is additive and runs automatically on the next command.
+
 - `/jobwise:help`: every skill grouped by stage, the actions you can ask for in plain
   words (status, export, delete-all, settings, browser backend, audit log), and details
   on one skill with `/jobwise:help <skill>`.
@@ -58,6 +70,15 @@ All notable changes to Jobwise (formerly JobPilot) are listed here. The format f
 
 ### Security
 
+- Browser guard: during an approved Autopilot batch, prompts for exact submit-flow
+  click labels, non-sensitive checkbox and radio answers, the item's pinned resume
+  upload and the autofill shortcut are skipped only on the current item's company
+  portal (never a job board, read from the browser's page header, never page content),
+  and audited as `guard` `autopilot`. Password, code and card fields stay denied;
+  Enter, page scripts, dialogs, payment, sign-up, messaging and cookie actions still ask.
+- Autopilot approval is bound to the user's typed "yes, apply batch N" through a new
+  UserPromptSubmit hook; the secrets guard denies Claude's file and shell tools access
+  to the approval and session files.
 - The browser guard now denies, instead of asking, typing into password, passcode, OTP,
   PIN, CVV, card-number and security-code fields. The plugin never loads site passwords
   from `.env` or the environment; the user signs in by hand.

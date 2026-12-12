@@ -70,15 +70,16 @@ def test_all_section_8_tables_and_columns(conn):
 
 
 def test_schema_version_recorded(conn):
-    assert db.schema_version(conn) == db.latest_version() == 1
-    rows = db.query("SELECT version, applied_at FROM schema_meta", conn=conn)
-    assert rows[0]["version"] == 1 and rows[0]["applied_at"].endswith("Z")
+    assert db.schema_version(conn) == db.latest_version() >= 2
+    rows = db.query("SELECT version, applied_at FROM schema_meta ORDER BY version", conn=conn)
+    assert [r["version"] for r in rows] == [v for v, _ in db.migration_files()]
+    assert rows[0]["version"] == 1 and all(r["applied_at"].endswith("Z") for r in rows)
     assert db.pending_migrations(conn) == []
 
 
 def test_migrate_is_idempotent(conn):
     assert db.migrate(conn) == []
-    assert db.query("SELECT COUNT(*) AS n FROM schema_meta", conn=conn)[0]["n"] == 1
+    assert db.query("SELECT COUNT(*) AS n FROM schema_meta", conn=conn)[0]["n"] == len(db.migration_files())
 
 
 def test_foreign_keys_and_wal(conn):
@@ -89,16 +90,17 @@ def test_foreign_keys_and_wal(conn):
 def test_new_migration_applied_in_order(jp_env, tmp_path, monkeypatch):
     migrations = tmp_path / "migrations"
     shutil.copytree(db.MIGRATIONS_DIR, migrations)
-    (migrations / "002_add_tags.sql").write_text("ALTER TABLE jobs ADD COLUMN tags TEXT;", encoding="utf-8")
-    (migrations / "010_add_more.sql").write_text("ALTER TABLE jobs ADD COLUMN extra TEXT;", encoding="utf-8")
+    (migrations / "900_add_tags.sql").write_text("ALTER TABLE jobs ADD COLUMN tags TEXT;", encoding="utf-8")
+    (migrations / "910_add_more.sql").write_text("ALTER TABLE jobs ADD COLUMN extra TEXT;", encoding="utf-8")
     (migrations / "README.txt").write_text("ignored", encoding="utf-8")
     monkeypatch.setattr(db, "MIGRATIONS_DIR", migrations)
     connection = db.connect(create=True)
     try:
-        assert db.schema_version(connection) == 10
+        assert db.schema_version(connection) == 910
         assert {"tags", "extra"} <= set(db.columns(connection, "jobs"))
         versions = [r["version"] for r in db.query("SELECT version FROM schema_meta ORDER BY version", conn=connection)]
-        assert versions == [1, 2, 10]
+        assert versions == [v for v, _ in db.migration_files()]
+        assert versions[-2:] == [900, 910]
     finally:
         connection.close()
 
@@ -106,7 +108,7 @@ def test_new_migration_applied_in_order(jp_env, tmp_path, monkeypatch):
 def test_failed_migration_rolls_back(jp_env, tmp_path, monkeypatch):
     migrations = tmp_path / "migrations"
     shutil.copytree(db.MIGRATIONS_DIR, migrations)
-    (migrations / "002_broken.sql").write_text(
+    (migrations / "900_broken.sql").write_text(
         "CREATE TABLE half_done (id INTEGER);\nTHIS IS NOT SQL;", encoding="utf-8"
     )
     monkeypatch.setattr(db, "MIGRATIONS_DIR", migrations)
@@ -115,7 +117,7 @@ def test_failed_migration_rolls_back(jp_env, tmp_path, monkeypatch):
     monkeypatch.setattr(db, "MIGRATIONS_DIR", db.Path(db.__file__).parent / "migrations")
     connection = db.connect(migrate_schema=False)
     try:
-        assert db.schema_version(connection) == 1
+        assert db.schema_version(connection) == db.latest_version()
         assert "half_done" not in db.table_names(connection)
     finally:
         connection.close()
@@ -125,7 +127,7 @@ def test_connect_without_migrating_leaves_db_empty(jp_env):
     connection = db.connect(create=True, migrate_schema=False)
     try:
         assert db.schema_version(connection) == 0
-        assert db.pending_migrations(connection) == [1]
+        assert db.pending_migrations(connection) == [v for v, _ in db.migration_files()]
     finally:
         connection.close()
 

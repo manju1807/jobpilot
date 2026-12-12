@@ -82,6 +82,7 @@ All other skills also start when the user simply asks in plain words.
 | `/jobwise:naukri-apply` | Plans Naukri applications or fills the questionnaire |
 | `/jobwise:linkedin-apply` | Hand-off kit for LinkedIn; assisted Easy Apply is opt-in |
 | `/jobwise:ats-apply` | Fills Greenhouse, Lever, Ashby and Workday forms |
+| `/jobwise:autopilot` | Autopilot mode: one approval per batch, then it applies on company portals and logs each one (safe mode is the default) |
 | `/jobwise:add-extension` | *type it*. Loads the autofill extension into the Jobwise browser |
 
 **Track and improve**

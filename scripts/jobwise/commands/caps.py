@@ -173,8 +173,15 @@ def cmd_check(args) -> Result:
 
 
 def cmd_use(args) -> Result:
+    updated = record_use(args.board)
+    text = f"{updated['board']}: {updated['used']}/{updated['cap']} used today, {updated['remaining']} left."
+    return Result(data=updated, text=text)
+
+
+def record_use(board_name: str) -> dict:
+    """Count one submitted application against today's cap for ``board_name``."""
     with counter_lock():
-        data = status(args.board)
+        data = status(board_name)
         counts = read_counts()
         day_counts = counts.get(data["date"]) if isinstance(counts.get(data["date"]), dict) else {}
         used = data["used"] + 1
@@ -183,5 +190,4 @@ def cmd_use(args) -> Result:
                "allowed": data["cap"] - used > 0}
     if paths.db_path().exists():
         audit.log("caps.use", data["board"], details={"date": data["date"], "used": used, "cap": data["cap"]})
-    text = f"{data['board']}: {used}/{data['cap']} used today, {updated['remaining']} left."
-    return Result(data=updated, text=text)
+    return updated

@@ -27,7 +27,7 @@ def test_release_file_exists(name):
 
 def test_readme_lists_every_skill():
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert len(SKILLS) == 25
+    assert len(SKILLS) == 26
     missing = [name for name in SKILLS if f"/jobwise:{name}`" not in readme]
     assert not missing, f"README does not list: {missing}"
 

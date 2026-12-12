@@ -6,7 +6,7 @@
 // The browser MCP servers these hooks guard run on Node, so Node is present when the
 // hooks matter.
 //
-// Usage: node run-python.mjs guard|secrets|audit|session   (hook JSON on stdin)
+// Usage: node run-python.mjs guard|secrets|audit|session|prompt   (hook JSON on stdin)
 //
 // Python is chosen from JOBWISE_PYTHON, then `py -3`, `python`, `python3` on Windows,
 // or `python3`, `python` elsewhere. A candidate that is missing (ENOENT), is the Windows
@@ -34,6 +34,7 @@ const SCRIPTS = {
   secrets: join("security", "secrets_guard.py"),
   audit: join("security", "audit_hook.py"),
   session: join("hooks", "session_note.py"),
+  prompt: join("hooks", "approval_prompt.py"),
 };
 export const CANDIDATE_TIMEOUT_MS = 8000;
 const PYTHON_FLAGS = ["-E", "-s"];

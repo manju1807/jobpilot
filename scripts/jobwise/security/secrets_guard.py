@@ -22,7 +22,11 @@ Secret files, matched case-insensitively on Windows and POSIX paths:
 * anything under ``.ssh/``, ``.gnupg/`` or ``.config/gcloud/``, and ``.aws/credentials``;
 * browser credential stores: ``Login Data``, ``Cookies``, ``Web Data``, ``Local State``
   under a Chrome, Edge, Chromium, Brave or Jobwise browser profile, and Firefox's
-  ``logins.json``, ``cookies.sqlite``, ``key3.db`` and ``key4.db``.
+  ``logins.json``, ``cookies.sqlite``, ``key3.db`` and ``key4.db``;
+* Jobwise's own approval state: ``autopilot-approval.json``, ``autopilot-session.json``,
+  ``autopilot-page.json`` and ``apply-session.json`` (and their temp files). Only the
+  Jobwise CLI and hooks write them; a model that could write them could approve an
+  Autopilot batch or widen the browser guard for itself.
 
 Grep and Glob are denied when their ``path``, ``glob`` or ``pattern`` targets such files
 (``**/.env*``, ``*.pem``) or searches a key folder. A wildcard that also matches ordinary
@@ -99,6 +103,9 @@ TOKEN_KIND = "credential file"
 KEY_DIR_KIND = "key folder (.ssh or .gnupg)"
 CLOUD_KIND = "cloud credentials"
 BROWSER_KIND = "browser password or cookie store"
+APPROVAL_KIND = "Jobwise approval state file"
+APPROVAL_FILES = ("autopilot-approval.json", "autopilot-session.json", "autopilot-page.json",
+                  "apply-session.json")
 
 # A wildcard that matches any of these is too broad to count as aiming at secrets.
 ORDINARY_NAMES = (
@@ -112,7 +119,7 @@ SECRET_SAMPLES = (
     "cert.pfx", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "credentials.json",
     "client_secret.json", "service-account.json", "secrets.yaml", "secrets.yml",
     "secrets.json", "secrets.toml", ".npmrc", ".pypirc", ".netrc", "_netrc",
-    ".git-credentials", "key3.db", "key4.db", "credentials",
+    ".git-credentials", "key3.db", "key4.db", "credentials", *APPROVAL_FILES,
 )
 WILDCARD_CHARS = frozenset("*?[")
 BRACE_RE = re.compile(r"\{([^{}]*)\}")
@@ -174,8 +181,14 @@ def _is_browser_store(name: str, parents: list[str], assume_browser: bool) -> bo
     return False
 
 
+def _is_approval_state(name: str) -> bool:
+    return name in APPROVAL_FILES or name.startswith(tuple(f"{n}." for n in APPROVAL_FILES))
+
+
 def name_kind(name: str, parents: list[str], assume_browser: bool = False) -> str:
     """Kind of secret file the name (with its parent folders) is, or ""."""
+    if _is_approval_state(name):
+        return APPROVAL_KIND
     if _is_env_file(name):
         return ENV_KIND
     if _is_private_key(name):
