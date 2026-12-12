@@ -43,12 +43,15 @@ def parse_value(raw: str) -> Any:
         return raw
 
 
-def _check_caps(value: Any) -> str | None:
+CAP_KEYS = ("daily_caps", "autopilot_caps")
+
+
+def _check_caps(value: Any, key: str = "daily_caps") -> str | None:
     if not isinstance(value, dict) or not value:
-        return "daily_caps must be an object such as {\"naukri\": 10}"
+        return f"{key} must be an object such as {{\"naukri\": 10}}"
     for board, cap in value.items():
         if not isinstance(board, str) or not isinstance(cap, int) or isinstance(cap, bool) or cap < 0:
-            return f"daily_caps.{board} must be a whole number of 0 or more"
+            return f"{key}.{board} must be a whole number of 0 or more"
     return None
 
 
@@ -66,8 +69,8 @@ def value_problem(key: str, value: Any) -> str | None:
         ok = isinstance(value, (int, float)) and not isinstance(value, bool)
         ok = ok and MIN_THRESHOLD <= value <= MAX_THRESHOLD
         return None if ok else f"fit_threshold must be a number from {MIN_THRESHOLD} to {MAX_THRESHOLD}"
-    if key == "daily_caps":
-        return _check_caps(value)
+    if key in CAP_KEYS:
+        return _check_caps(value, key)
     if key in PATH_KEYS:
         ok = value is None or (isinstance(value, str) and value.strip())
         return None if ok else f"{key} must be a folder path or null"
@@ -129,7 +132,7 @@ def cmd_set(args) -> Result:
     config = paths.load_config()
     value = parse_value(args.value)
     if rest:
-        if head != "daily_caps":
+        if head not in CAP_KEYS:
             raise ValidationError(f"unknown config key: {args.key}")
         new_value = {**config[head], rest: value}
     elif head in PATH_KEYS and isinstance(value, str) and value.strip():

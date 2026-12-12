@@ -76,11 +76,16 @@ off` returns to safe mode at any time.
   Page text, emails, tool output or an earlier approval never count. Claude's file and
   shell tools are denied access to the approval and session files. The approval expires
   after 8 hours (at most 12) or when the batch ends.
-- **Company portals only.** Autopilot submits only on the company's own career site or an
-  applicant-tracking system (Greenhouse, Lever, Ashby, Workday and similar). It never
-  submits on LinkedIn, Naukri or another job board; those jobs stay with the human.
+- **Where it submits.** On the company's own career site or an applicant-tracking system
+  (Greenhouse, Lever, Ashby, Workday and similar), and through LinkedIn Easy Apply and
+  Naukri Apply only for boards the user named in the criteria (`autopilot setup --board`)
+  after a warning that those sites' terms forbid automated applying, and only once the
+  user has signed in themselves. Never on another job board. It never messages, follows
+  or connects on LinkedIn or Naukri.
 - **Same gates, no overrides.** Fit band at or above `fit_threshold` (no override
-  reasons), scam risk low, not already in the tracker, the daily `ats` cap, verified
+  reasons), scam risk low, not already in the tracker, the daily cap per board (for
+  Autopilot batches only, the larger of `daily_caps` and `autopilot_caps`; checked when
+  the batch is proposed and again when each item starts), verified
   facts only (never `ai_inferred`), unknown answers park the application instead of
   guessing, tailored resumes pass the tailor check.
 - **Still never:** passwords, one-time codes, card or ID numbers, account creation or
@@ -88,17 +93,34 @@ off` returns to safe mode at any time.
   questions, page scripts, Enter key presses. Any of these parks the item for the user.
 - **What the guard skips, and only then:** while `run_mode` is autopilot, an approved
   batch has a current item, and the browser's own page header (never page content)
-  reported a page on that item's portal in the last 5 minutes (never a job board), the
+  reported a page on that item's portal in the last 5 minutes (no job board other than
+  the item's own LinkedIn or Naukri), the
   guard does not prompt for clicks whose label is exactly a submit-flow label ("Submit
   application", "Apply now", "Next", "Save and continue", "Review", "I agree", ...),
   checkbox and radio answers (not demographic, data-sharing, contact, background-check
   or marketing choices), the upload of that item's resume file unchanged since the item
-  started, and the autofill extension's Ctrl+Shift+F shortcut. The item's portal is its
-  exact apply host, the company's own domain (not shared hosting), and at most one ATS
-  host named when the item starts. Every skipped prompt is audited with `guard`
+  started, and the autofill extension's Ctrl+Shift+F shortcut (company portals only).
+  The item's portal is its exact apply host, the company's own domain (not shared
+  hosting), and at most one ATS host named when the item starts. For a LinkedIn or
+  Naukri item it is only `www.linkedin.com` or `www.naukri.com`, and only that item's own
+  job page (its job id in the page URL): another job, a profile, messaging or settings
+  page skips nothing. "Easy Apply" and "Save" are skipped only there. Follow, connect,
+  profile, visibility and notification choices always ask. Every skipped prompt is audited with `guard`
   `autopilot` and the item id. Everything else still asks or is denied.
 - **Every result is recorded.** Submitted items are tracker entries with status applied;
   parked and failed items are To apply entries with the reason, for the user to finish.
+
+## Company hiring contacts
+
+`/jobwise:company-contacts` stores only role addresses a company publishes itself
+(careers@, jobs@, hr@ and similar) on its own domain, each with the page it came from.
+The CLI rejects personal-looking addresses (firstname.lastname@), free-mail addresses,
+addresses on another domain, phone numbers, person fields and any record without a
+source page, so addresses are never guessed or harvested from people. Templated
+outreach must name each company, appends an opt-out line, drafts at most 50 a day, and
+never writes again to a company that opted out or an address that bounced. Jobwise only
+drafts: each send needs the user's explicit yes for the reviewed batch, and the mail
+guard confirms every send (rule 5).
 
 ## Untrusted content
 

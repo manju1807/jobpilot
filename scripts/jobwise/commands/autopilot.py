@@ -25,7 +25,7 @@ from ..cli import group_parser
 from ..output import CliError, Result, UsageError, ValidationError
 from . import caps
 
-ATS_CAP_BOARD = "ats"
+CAP_BOARDS = ("ats", "linkedin", "naukri")
 
 
 def register(subparsers) -> None:
@@ -47,6 +47,8 @@ def _register_setup(verbs) -> None:
     setup.add_argument("--exclude-company", action="append", help="company to skip (repeat for more)")
     setup.add_argument("--batch-size", type=int, default=criteria.DEFAULT_BATCH_SIZE,
                        help=f"most applications per batch (1-{criteria.MAX_BATCH_SIZE})")
+    setup.add_argument("--board", action="append", choices=criteria.BOARDS,
+                       help="also submit on this job board after the user accepted its terms warning (repeat)")
     setup.set_defaults(func=cmd_setup)
 
 
@@ -169,7 +171,7 @@ def cmd_off(_args) -> Result:
 def cmd_setup(args) -> Result:
     value = criteria.build(roles=args.role, locations=args.location, work_mode=args.work_mode,
                            min_salary=args.min_salary, exclude_companies=args.exclude_company,
-                           batch_size=args.batch_size, finalized_at=db.utc_now())
+                           batch_size=args.batch_size, finalized_at=db.utc_now(), boards=args.board)
     problem = criteria.problem(value)
     if problem:
         raise ValidationError(problem)
@@ -213,12 +215,12 @@ def cmd_propose(args) -> Result:
     config = paths.load_config()
     if not batches.criteria_ready(config):
         raise ValidationError("set the Autopilot criteria first: 'autopilot setup'")
-    room = caps.status(ATS_CAP_BOARD)["remaining"]
-    slots = min(room, config["autopilot"]["batch_size"])
-    if slots < 1:
-        raise ValidationError("today's ats cap is used up: try again tomorrow or raise daily_caps.ats")
+    room = {board: _room(board) for board in CAP_BOARDS}
+    if not any(room.values()):
+        raise ValidationError("today's caps are used up on every board: try again tomorrow")
     with _connection() as conn:
-        data = batches.propose(conn, _job_ids(args.jobs), _apply_urls(args.apply_url), slots)
+        data = batches.propose(conn, _job_ids(args.jobs), _apply_urls(args.apply_url), room,
+                               config["autopilot"]["batch_size"])
     return Result(data=data, text=_batch_text(data))
 
 
@@ -243,8 +245,20 @@ def cmd_end(args) -> Result:
 # ------------------------------------------------------------------------ item
 
 
+def _room(board: str) -> int:
+    """Today's applications left on ``board`` for Autopilot; 0 when the board has no cap."""
+    try:
+        return caps.status(board, autopilot=True)["remaining"]
+    except ValidationError:
+        return 0
+
+
 def cmd_start(args) -> Result:
     with _connection() as conn:
+        item = db.get("autopilot_items", args.id, conn=conn)
+        board = batches.board_of(item["apply_host"]) if item else None
+        if board and _room(board) < 1:
+            raise ValidationError(f"today's {board} cap is used up: park the item or try again tomorrow")
         data = batches.start_item(conn, args.id, args.portal_url)
     return Result(data=data, text=f"Item {args.id} in progress: open {data['apply_url']}")
 
@@ -252,11 +266,12 @@ def cmd_start(args) -> Result:
 def cmd_done(args) -> Result:
     with _connection() as conn:
         data = batches.finish_item(conn, args.id, args.result, args.reason)
-    if data.pop("count_cap"):
+    board = data.pop("count_cap")
+    if board:
         try:  # after the commit: it writes its own audit row
-            data["caps"] = caps.record_use(ATS_CAP_BOARD)
+            data["caps"] = caps.record_use(board, autopilot=True)
         except (CliError, OSError) as exc:
-            data["warning"] = f"{data['warning'] or ''} Daily cap not counted: {exc}. Run 'caps use ats'.".strip()
+            data["warning"] = f"{data['warning'] or ''} Daily cap not counted: {exc}. Run 'caps use {board}'.".strip()
     text = f"Item {args.id}: {args.result}."
     if data["application_id"]:
         text += f" Tracker entry {data['application_id']}."

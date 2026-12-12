@@ -13,12 +13,15 @@ from __future__ import annotations
 from typing import Any
 
 WORK_MODES = ("any", "remote", "hybrid", "onsite")
-DEFAULT_BATCH_SIZE = 10
-MAX_BATCH_SIZE = 25
+DEFAULT_BATCH_SIZE = 20
+MAX_BATCH_SIZE = 50
 MAX_LIST_ITEMS = 20
 MAX_TEXT_CHARS = 80
 LIST_KEYS = ("roles", "locations", "exclude_companies")
-KNOWN_KEYS = frozenset({*LIST_KEYS, "work_mode", "min_salary", "batch_size", "finalized_at"})
+# Job boards Autopilot may submit on, named by the user after the terms warning. Criteria
+# saved before this key existed have none: company portals only.
+BOARDS = ("linkedin", "naukri")
+KNOWN_KEYS = frozenset({*LIST_KEYS, "boards", "work_mode", "min_salary", "batch_size", "finalized_at"})
 
 
 def _whole_number(value: Any) -> bool:
@@ -41,6 +44,8 @@ def _scalar_problem(key: str, value: Any) -> str | None:
         return "autopilot.min_salary must be a whole number of 0 or more, or null"
     if key == "batch_size" and not (_whole_number(value) and 1 <= value <= MAX_BATCH_SIZE):
         return f"autopilot.batch_size must be a whole number from 1 to {MAX_BATCH_SIZE}"
+    if key == "boards" and not (isinstance(value, list) and all(b in BOARDS for b in value)):
+        return f"autopilot.boards must be a list of {', '.join(BOARDS)}"
     if key == "finalized_at" and value is not None and not isinstance(value, str):
         return "autopilot.finalized_at must be a timestamp or null"
     return None
@@ -70,7 +75,8 @@ def is_finalized(value: Any) -> bool:
 
 
 def build(*, roles: list[str], locations: list[str] | None, work_mode: str, min_salary: int | None,
-          exclude_companies: list[str] | None, batch_size: int, finalized_at: str) -> dict:
+          exclude_companies: list[str] | None, batch_size: int, finalized_at: str,
+          boards: list[str] | None = None) -> dict:
     """A new criteria object from CLI values (strings stripped, duplicates dropped)."""
     def clean(items: list[str] | None) -> list[str]:
         return list(dict.fromkeys(item.strip() for item in items or [] if item and item.strip()))
@@ -82,5 +88,6 @@ def build(*, roles: list[str], locations: list[str] | None, work_mode: str, min_
         "min_salary": min_salary,
         "exclude_companies": clean(exclude_companies),
         "batch_size": batch_size,
+        "boards": list(dict.fromkeys(boards or [])),
         "finalized_at": finalized_at,
     }

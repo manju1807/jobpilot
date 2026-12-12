@@ -5,8 +5,9 @@ move ``queued`` -> ``in_progress`` -> ``submitted`` | ``parked`` | ``skipped`` |
 
 Only jobs that pass every gate enter a batch: a fit band at or above ``fit_threshold``
 (no overrides in Autopilot), scam risk ``low``, no application already in the tracker,
-an apply URL on the company's own site or an applicant-tracking system (never a job
-board), a resume file on disk, and room under today's ``ats`` cap.
+an apply URL on the company's own site, an applicant-tracking system, or a LinkedIn or
+Naukri job page (no other job board), a resume file on disk, and room under today's cap
+for that board (``ats``, ``linkedin`` or ``naukri``).
 
 ``approve`` needs the user's typed "yes, apply batch N" (see ``session.consume_approval``).
 State files for the guard are written only after the database commit (``session.py``).
@@ -34,6 +35,9 @@ FINISH_RESULTS = ("submitted", "parked", "skipped", "failed")
 # Results that leave a to-apply row in the tracker for the user to finish by hand.
 NEEDS_USER = ("parked", "failed")
 UPLOADABLE = (".pdf", ".docx", ".doc")
+# Job boards Autopilot applies on (their own Easy Apply / Apply flow), when the user's
+# criteria name them (``autopilot setup --board``).
+BOARD_SUFFIXES = {"linkedin": "linkedin.com", "naukri": "naukri.com"}
 
 
 def _now() -> datetime:
@@ -103,13 +107,29 @@ def _pick_resume(conn: sqlite3.Connection, job_id: int, config: dict) -> dict | 
     return rows[0] if rows else None
 
 
-def _apply_url_problem(url: str) -> str:
+def board_of(host: str) -> str:
+    """The daily-cap board for an apply host: linkedin, naukri or ats (company and ATS pages)."""
+    for board, suffix in BOARD_SUFFIXES.items():
+        if gate.host_matches(host, (suffix,)):
+            return board
+    return "ats"
+
+
+def _apply_url_problem(url: str, config: dict) -> str:
     host = gate.host_of(url)
     if not host:
         return "no usable apply URL: pass --apply-url JOB=URL with the company's application page"
+    board = board_of(host)
+    if board != "ats":
+        if board not in ((config.get("autopilot") or {}).get("boards") or []):
+            return (f"{board} is not in your Autopilot boards: add it with 'autopilot setup --board {board}' "
+                    "after the terms warning, or apply yourself")
+        if gate.board_job(url) is None:
+            return f"{url} is not one {board} job's page: give the job's own {board} URL"
+        return ""
     if gate.is_job_board(host):
-        return (f"{host} is a job board: Autopilot never submits there. Apply yourself with "
-                "/jobwise:linkedin-apply or /jobwise:naukri-apply, or pass --apply-url with the company's page")
+        return (f"{host} is a job board Autopilot does not apply on: pass --apply-url with the company's "
+                "page, or apply yourself")
     return ""
 
 
@@ -147,7 +167,7 @@ def _candidate(conn: sqlite3.Connection, job_id: int, apply_urls: dict[int, str]
     if job is None:
         return {"job_id": job_id, "reason": "job not found"}
     url = (apply_urls.get(job_id) or job.get("url") or "").strip()
-    problem = _gate_problem(conn, job, config) or _apply_url_problem(url)
+    problem = _gate_problem(conn, job, config) or _apply_url_problem(url, config)
     resume = None if problem else _pick_resume(conn, job_id, config)
     problem = problem or _resume_problem(resume)
     if problem:
@@ -155,8 +175,10 @@ def _candidate(conn: sqlite3.Connection, job_id: int, apply_urls: dict[int, str]
     return {"job_id": job_id, "apply_url": url, "resume_id": resume["id"]}
 
 
-def propose(conn: sqlite3.Connection, job_ids: list[int], apply_urls: dict[int, str], slots: int) -> dict:
-    """Create a proposed batch from the jobs that pass every gate (at most ``slots``)."""
+def propose(conn: sqlite3.Connection, job_ids: list[int], apply_urls: dict[int, str], room: dict[str, int],
+            size: int) -> dict:
+    """Create a proposed batch from the jobs that pass every gate: at most ``size`` items,
+    and per board no more than ``room`` (today's cap left)."""
     current = open_batch(conn)
     if current and current["status"] == "approved" and not _expired(current):
         raise ValidationError(f"autopilot batch {current['id']} is still running: finish it or run "
@@ -165,8 +187,13 @@ def propose(conn: sqlite3.Connection, job_ids: list[int], apply_urls: dict[int, 
     accepted, excluded = [], []
     for job_id in dict.fromkeys(job_ids):
         found = _candidate(conn, job_id, apply_urls, config)
-        if "reason" not in found and len(accepted) >= slots:
-            found = {**found, "reason": "over today's ats cap or the batch size"}
+        if "reason" not in found:
+            board = board_of(gate.host_of(found["apply_url"]))
+            taken = sum(1 for a in accepted if board_of(gate.host_of(a["apply_url"])) == board)
+            if len(accepted) >= size:
+                found = {**found, "reason": "over the batch size"}
+            elif taken >= room.get(board, 0):
+                found = {**found, "reason": f"over today's {board} cap"}
         (excluded if "reason" in found else accepted).append(found)
     if not accepted:
         raise ValidationError("no job passed the Autopilot gates", data={"excluded": excluded})
@@ -220,7 +247,14 @@ def _running_batch(conn: sqlite3.Connection, item: dict) -> dict:
 
 
 def _allowed_hosts(apply_host: str, portal_url: str | None) -> list[str]:
-    """The exact apply host, its company domain (not shared hosting or an ATS), and one ATS portal."""
+    """The exact apply host, its company domain (not shared hosting or an ATS), and one ATS
+    portal; on LinkedIn or Naukri only the board's main host, and no portal."""
+    board = board_of(apply_host)
+    if board != "ats":
+        if portal_url:
+            raise ValidationError(f"--portal-url is for company items: park this {board} item with the "
+                                  "company-site URL instead")
+        return [gate.BOARD_MAIN_HOSTS[board]]
     hosts = [apply_host]
     own = registrable_domain(apply_host)
     if own and own != apply_host and not gate.host_matches(apply_host, gate.ATS_SUFFIXES) \
@@ -264,11 +298,17 @@ def start_item(conn: sqlite3.Connection, item_id: int, portal_url: str | None = 
     conn.commit()
     current = {"item_id": item_id, "job_id": item["job_id"], "started_at": started_at, "allowed_hosts": hosts,
                "resume_path": resume_path, "resume_sha256": resume_sha}
+    found = gate.board_job(item["apply_url"]) if board_of(item["apply_host"]) != "ats" else None
+    if found:
+        current["board_job"] = {"board": found[0], "id": found[1]}
     session.write_session(batch, current)
     return {**db.get("autopilot_items", item_id, conn=conn), "allowed_hosts": hosts, "resume_path": resume_path}
 
 
 def _channel(item: dict) -> str:
+    board = board_of(item["apply_host"])
+    if board != "ats":
+        return board
     return "ats" if gate.host_matches(item["apply_host"], gate.ATS_SUFFIXES) else "company_site"
 
 
@@ -342,7 +382,8 @@ def finish_item(conn: sqlite3.Connection, item_id: int, result: str, reason: str
         if session.session_batch() == batch["id"]:
             session.write_session(batch, None)
     return {"item": db.get("autopilot_items", item_id, conn=conn), "application_id": app_id,
-            "queued_left": left, "count_cap": result == "submitted", "warning": warning}
+            "queued_left": left, "warning": warning,
+            "count_cap": board_of(item["apply_host"]) if result == "submitted" else None}
 
 
 # ------------------------------------------------------------------------- close

@@ -70,6 +70,8 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     "extension_path": None,
     "browser_backend": "playwright",
     "daily_caps": {"naukri": 10, "linkedin": 5, "ats": 15},
+    # Used while run_mode is autopilot: each board gets the higher of this and daily_caps.
+    "autopilot_caps": {"naukri": 25, "linkedin": 15, "ats": 40},
     "fit_threshold": 4.0,
     "apply_mode": "plan",
     "resume_mode": "tailor",

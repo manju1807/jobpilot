@@ -89,7 +89,7 @@ def test_flow_clicks_are_skipped(state, env, label):
 
 @pytest.mark.parametrize("host", ["www.linkedin.com", "www.naukri.com", "in.indeed.com", "evil.example.org", ""])
 def test_job_boards_and_unknown_hosts_still_ask(state, env, host):
-    _session(state, hosts=["linkedin.com", "naukri.com", "indeed.com", "acme.com"])
+    _session(state, hosts=["indeed.com", "acme.com"])
     if host:
         _page(state, host)
     assert _decision(_run(env, *SUBMIT)) == "ask"
@@ -315,3 +315,88 @@ def test_prompt_hook_writes_nothing_without_a_state_dir(tmp_path):
     env = {"JOBWISE_STATE": str(tmp_path / "missing")}
     assert approval_prompt.record(json.dumps({"prompt": "yes, apply batch 2"}), env) is False
     assert approval_prompt.main(io.StringIO("not json"), env) == 0
+
+
+# ------------------------------------------------------------ LinkedIn and Naukri items
+
+
+JOB = "https://www.linkedin.com/jobs/view/3912345678/"
+
+
+def _board_session(state, board="linkedin", job_id="3912345678"):
+    _session(state, hosts=[autopilot_gate.BOARD_MAIN_HOSTS[board]])
+    path = state / autopilot_gate.SESSION_FILE
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["current"]["board_job"] = {"board": board, "id": job_id}
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def _visit(state, env, url):
+    autopilot_gate.record_page("navigate", f"### Page state\n- Page URL: {url}\n", env)
+
+
+def test_board_item_skips_easy_apply_steps_on_its_own_job(state, env):
+    _board_session(state)
+    _visit(state, env, JOB)
+    for label in ("Easy Apply", "Next", "Review", "Submit application", "Save"):
+        assert _run(env, "click", {"element": label, "ref": "e1"}) == {}, label
+    _visit(state, env, "https://www.linkedin.com/jobs/search/?currentJobId=3912345678&keywords=x")
+    assert _run(env, *SUBMIT) == {}
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.linkedin.com/jobs/view/3999999999/",
+    "https://www.linkedin.com/in/me/edit/forms/",
+    "https://www.linkedin.com/messaging/?next=/jobs/view/3912345678/",
+    "https://help.linkedin.com/jobs/view/3912345678/",
+])
+def test_board_item_asks_off_its_own_job(state, env, url):
+    _board_session(state)
+    _visit(state, env, url)
+    for label in ("Easy Apply", "Save", "Submit application", "Done"):
+        assert _decision(_run(env, "click", {"element": label, "ref": "e1"})) == "ask", (url, label)
+
+
+def test_naukri_item_matches_its_job_id(state, env):
+    _board_session(state, "naukri", "120125001234")
+    _visit(state, env, "https://www.naukri.com/job-listings-data-analyst-acme-bengaluru-3-to-5-years-120125001234")
+    assert _run(env, "click", {"element": "Apply", "ref": "e1"}) == {}
+    _visit(state, env, "https://www.naukri.com/job-listings-other-role-acme-120125009999")
+    assert _decision(_run(env, "click", {"element": "Apply", "ref": "e1"})) == "ask"
+
+
+def test_board_labels_ask_on_company_portals(state, env):
+    _session(state)
+    _page(state, "careers.acme.com")
+    assert _decision(_run(env, "click", {"element": "Save", "ref": "e1"})) == "ask"
+
+
+def test_board_item_still_asks_for_other_actions(state, env):
+    _board_session(state)
+    _visit(state, env, JOB)
+    assert _decision(_run(env, "click", {"element": "Send message", "ref": "e1"})) == "ask"
+    assert _decision(_run(env, "press_key", {"key": "Control+Shift+F"})) == "ask"
+    for name in ("Follow Acme to stay up to date", "Update my profile with these answers",
+                 "Let recruiters see I'm open to work"):
+        field = {"name": name, "type": "checkbox", "ref": "e9", "value": "false"}
+        assert _decision(_run(env, "fill_form", {"fields": [field]})) == "ask", name
+
+
+def test_other_job_boards_never_skip_even_if_listed(state, env):
+    _session(state, hosts=["in.indeed.com"])
+    _page(state, "in.indeed.com")
+    assert _decision(_run(env, *SUBMIT)) == "ask"
+
+
+@pytest.mark.parametrize("url, expected", [
+    ("https://www.linkedin.com/jobs/view/3912345678", ("linkedin", "3912345678")),
+    ("https://www.linkedin.com/jobs/view/backend-engineer-at-acme-3912345678/", ("linkedin", "3912345678")),
+    ("https://www.linkedin.com/jobs/collections/recommended/?currentJobId=3912345678", ("linkedin", "3912345678")),
+    ("https://www.linkedin.com/feed/?currentJobId=3912345678", None),
+    ("https://www.linkedin.com/in/x?u=/jobs/view/3912345678", None),
+    ("https://www.naukri.com/job-listings-sde-acme-pune-2-to-4-years-120125001234", ("naukri", "120125001234")),
+    ("https://www.naukri.com/mnjuser/profile?job-listings-120125001234", None),
+    ("https://careers.acme.com/jobs/view/3912345678", None),
+])
+def test_board_job(url, expected):
+    assert autopilot_gate.board_job(url) == expected

@@ -15,8 +15,30 @@ All notable changes to Jobwise (formerly JobPilot) are listed here. The format f
   submits each item on the company's own portal with the Job Autofill extension
   (Ctrl+Shift+F) and records it in the tracker (`autopilot start` / `done`). Submitted
   items are logged as applied; parked and failed ones as To apply with the reason.
-  LinkedIn, Naukri and other job boards are never auto-submitted. Fit threshold (no
-  overrides), low scam risk and the daily `ats` cap still gate every job.
+  LinkedIn Easy Apply and Naukri Apply items are submitted too when the user names those
+  boards in the criteria (`autopilot setup --board`) after a warning about their terms,
+  and signs in themselves; the guard skips prompts only on the item's own job page.
+  Other job boards never are. Fit
+  threshold (no overrides), low scam risk and the daily cap per board still gate every
+  job. For Autopilot batches each board's cap is the higher of `daily_caps` and the new
+  `autopilot_caps` (default 40 company portals, 25 Naukri, 15 LinkedIn); the default
+  batch size is 20 (at most 50).
+- `/jobwise:linkedin-apply` and `/jobwise:naukri-apply` now open the board's sign-in page
+  in the jobwise-browser by default, wait for the user to sign in, then fill each
+  application (the user still submits outside Autopilot). The hand-off kit and plan stay
+  as the no-browser fallback.
+- `doctor` checks that the jobwise-browser's pinned `@playwright/mcp` package and its
+  Chromium build are installed (`playwright`, `chromium`), probed through Node
+  (`integrations/browser/probe.mjs`), and notes a Claude Code playwright plugin if one is
+  installed.
+- `/jobwise:company-contacts` and the `leads` command group: a daily finder that saves
+  only company-published hiring role addresses (careers@, jobs@, hr@ on the company's
+  own domain, each with its source page) plus company details, skips anything saved by
+  earlier runs (`leads add` reports added, duplicate and rejected per record), exports
+  only the new records to CSV or xlsx (`leads export`), and drafts one personalised
+  templated email per company (`leads draft`: at most 50 a day, an opt-out line on
+  every message, opt-out and bounce suppression, 90-day cooldown). Jobwise never sends;
+  each send needs the user's yes. Migration `003_company_contacts.sql` is additive.
 - Migration `002_autopilot.sql` adds the `autopilot_batches` and `autopilot_items`
   tables; it is additive and runs automatically on the next command.
 

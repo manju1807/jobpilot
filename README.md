@@ -81,7 +81,7 @@ now. The [user guide](docs/user-guide.md) walks through the whole flow.
 | `/jobwise:naukri-apply` | Plans Naukri applications (default) or fills the form in assist mode, then stops before submit |
 | `/jobwise:linkedin-apply` | Builds a hand-off kit by default. Assisted Easy Apply is opt-in, per job |
 | `/jobwise:ats-apply` | Fills Greenhouse, Lever, Ashby and Workday forms, then stops before submit |
-| `/jobwise:autopilot` | Autopilot mode (safe mode stays the default): one interview to set your criteria, then it finds, scores and tailors, shows each batch for **one** approval, and submits the listed applications on company portals with the autofill extension, recording each in the tracker. Never auto-submits on LinkedIn or Naukri |
+| `/jobwise:autopilot` | Autopilot mode (safe mode stays the default): one interview to set your criteria, then it finds, scores and tailors, shows each batch for **one** approval, and submits the listed applications on company portals (with the autofill extension) and through LinkedIn Easy Apply and Naukri Apply after you sign in, recording each in the tracker |
 | `/jobwise:add-extension` | Loads the built-in Job Autofill India extension (or your own unpacked one) into the Jobwise browser and syncs your profile into it (*user-only*) |
 
 **Track and improve**
@@ -97,6 +97,7 @@ now. The [user guide](docs/user-guide.md) walks through the whole flow.
 | Skill | What it does |
 |---|---|
 | `/jobwise:outreach` | Drafts referral, recruiter, follow-up and thank-you messages, and logs contacts. Drafts only |
+| `/jobwise:company-contacts` | Daily list of companies hiring your roles with the careers or HR addresses they publish themselves; skips everything found before, exports only the new records, and drafts personalised, capped emails you review and send |
 | `/jobwise:interview` | Job-specific prep, mock interviews, debriefs and follow-ups. It refuses to help during a live interview |
 | `/jobwise:salary` | Compensation research, offer comparison (including India CTC to in-hand) and negotiation prep |
 

@@ -1,11 +1,13 @@
 ---
 name: naukri-apply
-description: Plans and assists Naukri.com job applications - lists target jobs with fit band and whether each is a direct Naukri apply or a company-site apply, checks daily caps and the fit gate, prepares screening answers from verified profile facts, and in assist mode opens the job in the jobwise-browser and fills the chatbot questionnaire while the human clicks Apply and submits. Records the application after the user confirms. Use when the user wants to apply to Naukri jobs, plan a batch of Naukri applications, or answer a Naukri recruiter questionnaire.
+description: Plans and assists Naukri.com job applications - lists target jobs with fit band and whether each is a direct Naukri apply or a company-site apply, checks daily caps and the fit gate, prepares screening answers from verified profile facts, and by default opens Naukri in the jobwise-browser so the user signs in, then opens each job and fills the chatbot questionnaire while the human clicks Apply and submits (in Autopilot, an approved batch submits). Records the application after the user confirms. Use when the user wants to apply to Naukri jobs, plan a batch of Naukri applications, or answer a Naukri recruiter questionnaire.
 ---
 
 # Naukri apply
 
-Plan (default) or assist Naukri applications. **The human makes the final submit.**
+Open Naukri in the jobwise-browser, let the user **sign in**, then assist each
+application (default), or show a plan only. **The human makes the final submit** here;
+to have an approved batch submitted for them, use `/jobwise:autopilot`.
 On Naukri, clicking **Apply** (`#apply-button`) submits immediately, with no review
 page, so the Apply click itself is the final submit.
 
@@ -30,8 +32,11 @@ from, and continue the user's task.
 ## Step 0 - Mode and settings
 
 1. `config get apply_mode` and `config get fit_threshold`.
-2. Mode is `plan` unless `apply_mode` is `assist` or the user asks for assist now.
-   In plan mode Jobwise never touches the browser's forms.
+2. Mode is `assist` unless the user asks for a plan only, declines the browser, or the
+   browser is unavailable. In plan mode Jobwise never touches the browser's forms.
+3. Assist: follow `${CLAUDE_PLUGIN_ROOT}/references/boards/sign-in.md` now (terms
+   warning once, open `https://www.naukri.com/nlogin/login`, wait until the user has
+   signed in themselves).
 
 ## Step 1 - Pick the jobs
 
@@ -79,12 +84,11 @@ or `unknown` are never used: list them as "fill in yourself". Get facts with
 In plan mode, stop here: "Here is your plan. Review and submit it yourself on Naukri."
 When the user later confirms they applied, go to step 6.
 
-## Step 4 - Assist (opt-in)
+## Step 4 - Assist (default once signed in)
 
 Before each job:
 
 1. `caps check naukri`. Exit code 2 means today's cap is reached: stop and tell the user.
-   Then run `browser session start` (makes the guard check every browser server, not only jobwise-browser, for the next 2 hours).
 2. Open the job with `browser_navigate`, then `browser_snapshot`.
 3. Stop and hand over if you see a login page, OTP, CAPTCHA, "session expired" or any
    access check. The user signs in by hand; never type passwords or codes.

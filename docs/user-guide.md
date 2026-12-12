@@ -172,18 +172,26 @@ rather approve applications in batches, run `/jobwise:autopilot`:
    for each (or uses your fixed resume), and shows you the batch: company, role, portal,
    resume and fit, plus exactly what your approval covers.
 3. **One yes:** type "yes, apply batch N" yourself (Claude cannot approve for you).
-   Jobwise then opens each company's own
-   application page, runs the Job Autofill extension (Ctrl+Shift+F), fills the rest
-   from your confirmed facts, uploads the resume, submits, and records the result in
-   your tracker.
-4. **What it leaves for you:** anything on LinkedIn, Naukri or another job board,
-   sign-ins and account creation, CAPTCHAs, verification codes, questions it has no
-   confirmed answer for, and demographic questions. Those applications are parked in
-   the tracker as *To apply* with the reason.
+   For LinkedIn and Naukri jobs, Jobwise first opens their sign-in pages in the Jobwise
+   browser; you sign in yourself. It then opens each company's own application page,
+   runs the Job Autofill extension (Ctrl+Shift+F), fills the rest from your confirmed
+   facts, uploads the resume and submits; on LinkedIn it goes through Easy Apply and on
+   Naukri through Apply and the recruiter questions. Each result goes to your tracker.
+4. **What it leaves for you:** other job boards, sign-ins and account creation,
+   CAPTCHAs, verification codes, questions it has no confirmed answer for, and
+   demographic questions. Those applications are parked in the tracker as *To apply*
+   with the reason.
+
+LinkedIn's and Naukri's terms forbid automated applying, and they can restrict your
+account; Jobwise warns you once before it opens either site. Without Autopilot,
+`/jobwise:linkedin-apply` and `/jobwise:naukri-apply` also open the site for you to sign
+in and fill each application, but you click the final submit.
 
 `/jobwise:autopilot off` (or "turn safe mode on") switches back at any time and ends a
-running batch. The daily cap for company portals (`daily_caps.ats`) and your fit
-threshold still apply.
+running batch. Your fit threshold still applies, and so do daily caps per board: in
+Autopilot each board gets the higher of `daily_caps` and `autopilot_caps` (by default 40
+company portals, 25 Naukri and 15 LinkedIn a day; change them with
+`config set autopilot_caps.naukri 20`).
 
 ## 8. Track and follow up
 

@@ -104,7 +104,7 @@ def test_config_rejects_a_bad_autopilot_value(initialised, cli):
 
 def test_propose_applies_every_gate(ready, cli):
     good = _job("Acme", "https://careers.acme.example.com/jobs/1")
-    board = _job("Board Co", "https://www.linkedin.com/jobs/view/123")
+    board = _job("Board Co", "https://in.indeed.com/viewjob?jk=123")
     low = _job("Lowfit", "https://lowfit.example.com/jobs/2", band=2.0)
     scam = _job("Shady", "https://shady.example.com/jobs/3", scam="high")
     unscored = _job("Fresh", "https://fresh.example.com/jobs/4", band=None, scam=None)
@@ -133,9 +133,48 @@ def test_board_job_can_use_the_company_apply_url(ready, cli):
 def test_propose_respects_batch_size_and_daily_cap(ready, cli):
     jobs = [_job(f"Co{i}", f"https://co{i}.example.com/jobs/{i}") for i in range(5)]
     cli("config", "set", "daily_caps.ats", "2")
+    cli("config", "set", "autopilot_caps.ats", "2")
     data = cli("autopilot", "propose", "--jobs", ",".join(map(str, jobs)), "--json").json["data"]
     assert len(data["items"]) == 2
-    assert all("cap" in e["reason"] for e in data["excluded"])
+    assert all("ats cap" in e["reason"] for e in data["excluded"])
+
+
+def test_autopilot_raises_caps_but_keeps_higher_ones(ready, cli):
+    from jobwise.commands import caps
+
+    assert caps.status("naukri", autopilot=True)["cap"] == 25
+    assert cli("caps", "check", "naukri", "--json").json["data"]["cap"] == 10, "manual applies keep daily_caps"
+    cli("config", "set", "daily_caps.naukri", "60")
+    assert caps.status("naukri", autopilot=True)["cap"] == 60
+    cli("autopilot", "off")
+    assert caps.status("linkedin", autopilot=True)["cap"] == 5
+
+
+def test_boards_need_the_users_opt_in(ready, cli):
+    linked = _job("Linked Co", "https://www.linkedin.com/jobs/view/3912345678/")
+    data = cli("autopilot", "propose", "--jobs", str(linked), "--json").json
+    assert data["ok"] is False and "not in your Autopilot boards" in str(data)
+
+
+def test_linkedin_and_naukri_jobs_join_a_batch(ready, cli, jp_env):
+    assert cli(*CRITERIA, "--board", "linkedin", "--board", "naukri", "--json").code == 0
+    linked = _job("Linked Co", "https://linkedin.com/jobs/view/3912345678/")
+    nauk = _job("Nauk Co", "https://www.naukri.com/job-listings-data-analyst-nauk-co-bengaluru-3-to-5-years-120125001234")
+    search = _job("Search Co", "https://www.linkedin.com/in/someone?next=/jobs/view/3912345678")
+    data = cli("autopilot", "propose", "--jobs", f"{linked},{nauk},{search}", "--json").json["data"]
+    assert [i["job_id"] for i in data["items"]] == [linked, nauk]
+    assert "not one linkedin job" in data["excluded"][0]["reason"]
+    _approve(cli, jp_env, data["batch"]["id"])
+    item = data["items"][0]["id"]
+    assert cli("autopilot", "start", str(item), "--portal-url", "https://boards.greenhouse.io/x/jobs/1",
+               "--json").code == 2
+    started = cli("autopilot", "start", str(item), "--json").json["data"]
+    assert started["allowed_hosts"] == ["www.linkedin.com"]
+    assert _session(jp_env)["current"]["board_job"] == {"board": "linkedin", "id": "3912345678"}
+    done = cli("autopilot", "done", str(item), "--result", "submitted", "--json").json["data"]
+    assert done["caps"]["board"] == "linkedin" and done["caps"]["used"] == 1
+    app = db.query("SELECT channel FROM applications WHERE job_id = ?", (linked,))
+    assert app[0]["channel"] == "linkedin"
 
 
 def test_approve_needs_autopilot_on(ready, cli, jp_env):

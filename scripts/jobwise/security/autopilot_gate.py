@@ -42,6 +42,7 @@ import os
 import re
 import tempfile
 from datetime import datetime, timedelta, timezone
+from urllib.parse import parse_qs, urlsplit
 from pathlib import Path
 from typing import Any, Mapping
 from urllib.parse import urlsplit
@@ -92,12 +93,23 @@ FLOW_LABELS = frozenset({
     "save and next", "review", "review application", "review and submit", "finish", "done",
     "complete", "complete application", "confirm and submit", "i agree", "agree",
 })
+# Labels skipped only on the item's own LinkedIn or Naukri job page (Easy Apply; the
+# questionnaire's Save). On any other page, including profile and settings, they ask.
+BOARD_FLOW_LABELS = frozenset({"easy apply", "save"})
+# Job boards an approved item may be on (LinkedIn Easy Apply, Naukri Apply), and their
+# one allowed host; every other job board never skips a prompt.
+AUTOPILOT_BOARDS = ("linkedin.com", "naukri.com")
+BOARD_MAIN_HOSTS = {"linkedin": "www.linkedin.com", "naukri": "www.naukri.com"}
+LINKEDIN_VIEW_RE = re.compile(r"^/jobs/view/(?:[^/?#]*-)?(\d{6,})/?$")
+LINKEDIN_JOBS_RE = re.compile(r"^/jobs/[^?#]*$")
+NAUKRI_JOB_RE = re.compile(r"^/job-listings-[a-z0-9-]*?-?(\d{6,})/?$", re.IGNORECASE)
 LABEL_SUFFIX_RE = re.compile(r"\s+(button|link)$")
 # Checkbox and radio labels that still ask: demographic questions, data sharing, contact
 # and marketing opt-ins, and cookie choices stay the user's.
 CHOICE_NEVER = re.compile(
     r"(cookie|subscribe|newsletter|marketing|promotional|talent[\s_-]?(community|network|pool)"
-    r"|share|partner|third[\s_-]?part|whatsapp|sms|text message|alert|contact me|call me"
+    r"|share|partner|third[\s_-]?part|whatsapp|sms|text message|alert|contact me|call me|follow"
+    r"|connect|recruiters? (can|may|to) see|open to work|visib|profile|network|notif|update my|public"
     r"|i authori[sz]e|background[\s_-]?(check|verification|screening)|data transfer|gender|sex\b|race"
     r"|ethnic|disab|veteran|religio|caste"
     r"|pronoun|orientation|marital|age range|date of birth)"
@@ -192,18 +204,46 @@ def current_item(env: Mapping[str, str], now: datetime | None = None) -> dict | 
     return item
 
 
-def page_host(env: Mapping[str, str], item: dict, now: datetime | None = None) -> str:
-    """The page host recorded for this start of ``item`` within the last 5 minutes, or ""."""
+def board_job(url: str) -> tuple[str, str] | None:
+    """("linkedin" | "naukri", job id) when ``url`` is one LinkedIn or Naukri job's page."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    host = (parts.hostname or "").lower()
+    if parts.scheme not in ("http", "https"):
+        return None
+    if host_matches(host, ("linkedin.com",)):
+        match = LINKEDIN_VIEW_RE.match(parts.path)
+        if match:
+            return "linkedin", match.group(1)
+        ids = parse_qs(parts.query).get("currentJobId") or []
+        if LINKEDIN_JOBS_RE.match(parts.path) and len(ids) == 1 and ids[0].isdigit():
+            return "linkedin", ids[0]
+        return None
+    if host_matches(host, ("naukri.com",)):
+        match = NAUKRI_JOB_RE.match(parts.path)
+        return ("naukri", match.group(1)) if match else None
+    return None
+
+
+def page_record(env: Mapping[str, str], item: dict, now: datetime | None = None) -> dict:
+    """The page recorded for this start of ``item`` within the last 5 minutes, or {}."""
     data = _read_json(state_dir(env) / PAGE_FILE)
     if not isinstance(data, dict) or data.get("item_id") != item.get("item_id"):
-        return ""
+        return {}
     if data.get("started_at") != item.get("started_at"):
-        return ""
+        return {}
     stamp = _parse_time(data.get("ts"))
     now = now or datetime.now(timezone.utc)
     if stamp is None or not now - PAGE_TTL <= stamp <= now + timedelta(seconds=5):
-        return ""
-    host = data.get("host")
+        return {}
+    return data
+
+
+def page_host(env: Mapping[str, str], item: dict, now: datetime | None = None) -> str:
+    """The page host recorded for this start of ``item`` within the last 5 minutes, or ""."""
+    host = page_record(env, item, now).get("host")
     return host if isinstance(host, str) else ""
 
 
@@ -238,9 +278,11 @@ def record_page(tool: str, tool_response: Any, env: Mapping[str, str]) -> bool:
     item = current_item(env)
     if item is None:
         return False
-    host = host_of(page_url_from_response(tool_response)) if tool in PAGE_STATE_TOOLS else ""
+    url = page_url_from_response(tool_response) if tool in PAGE_STATE_TOOLS else ""
+    host = host_of(url)
+    found = board_job(url) if host else None
     record = {"item_id": item["item_id"], "started_at": item.get("started_at"), "host": host,
-              "ts": datetime.now(timezone.utc).isoformat()}
+              "board_job": list(found) if found else None, "ts": datetime.now(timezone.utc).isoformat()}
     return _write_json(state_dir(env) / PAGE_FILE, record)
 
 
@@ -265,15 +307,17 @@ def _same_resume(path: Any, item: dict) -> bool:
     return isinstance(pinned, str) and bool(pinned) and _sha256(real) == pinned
 
 
-def flow_label(label: str) -> bool:
-    """True when ``label`` (normalised) is exactly one of the submit-flow labels."""
+def flow_label(label: str, labels: frozenset = FLOW_LABELS) -> bool:
+    """True when ``label`` (normalised) is exactly one of ``labels`` (the submit-flow labels)."""
     text = LABEL_SUFFIX_RE.sub("", re.sub(r"\s+", " ", str(label or "")).strip())
-    return text in FLOW_LABELS
+    return text in labels
 
 
-def _kind_ok(kind: str, details: Mapping[str, Any], tool_input: Mapping[str, Any], item: dict) -> bool:
+def _kind_ok(kind: str, details: Mapping[str, Any], tool_input: Mapping[str, Any], item: dict,
+             host: str) -> bool:
     if kind == KIND_SUBMIT_CLICK:
-        return flow_label(str(details.get("label") or ""))
+        label = str(details.get("label") or "")
+        return flow_label(label) or (is_job_board(host) and flow_label(label, BOARD_FLOW_LABELS))
     if kind == KIND_CHOICE_FIELD:
         labels = details.get("labels")
         return (isinstance(labels, list) and bool(labels)
@@ -281,10 +325,20 @@ def _kind_ok(kind: str, details: Mapping[str, Any], tool_input: Mapping[str, Any
     if kind == KIND_UPLOAD:
         files = tool_input.get("paths")
         return isinstance(files, list) and len(files) == 1 and _same_resume(files[0], item)
-    if kind == KIND_KEY_COMBO:
+    if kind == KIND_KEY_COMBO:  # the autofill extension is for company portals only
         key = re.sub(r"\s+", "", str(tool_input.get("key") or "")).lower()
-        return key in EXTENSION_SHORTCUTS
+        return key in EXTENSION_SHORTCUTS and not is_job_board(host)
     return False
+
+
+def _on_items_board_job(page: Mapping[str, Any], item: Mapping[str, Any], host: str) -> bool:
+    """A job-board page counts only if it is exactly the item's own LinkedIn or Naukri job."""
+    wanted = item.get("board_job")
+    if not host_matches(host, AUTOPILOT_BOARDS) or not isinstance(wanted, Mapping):
+        return False
+    if host != BOARD_MAIN_HOSTS.get(str(wanted.get("board"))):
+        return False
+    return page.get("board_job") == [wanted.get("board"), wanted.get("id")]
 
 
 def permits(kind: str, details: Mapping[str, Any], tool_input: Mapping[str, Any],
@@ -295,7 +349,10 @@ def permits(kind: str, details: Mapping[str, Any], tool_input: Mapping[str, Any]
     item = current_item(env, now)
     if item is None:
         return False
-    host = page_host(env, item, now)
-    if not host or is_job_board(host) or not host_matches(host, item["allowed_hosts"]):
+    page = page_record(env, item, now)
+    host = page.get("host") if isinstance(page.get("host"), str) else ""
+    if not host or not host_matches(host, item["allowed_hosts"]):
         return False
-    return _kind_ok(kind, details, tool_input if isinstance(tool_input, Mapping) else {}, item)
+    if is_job_board(host) and not _on_items_board_job(page, item, host):
+        return False
+    return _kind_ok(kind, details, tool_input if isinstance(tool_input, Mapping) else {}, item, host)
