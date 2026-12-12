@@ -61,7 +61,9 @@ def test_apply_skills_keep_layer1_policy(name):
 
 def test_linkedin_warns_about_user_agreement():
     _, body, _ = _skill("linkedin-apply")
-    assert "8.2" in body and "hand-off kit" in body.lower() and "opt-in" in body.lower()
+    assert "8.2" in body and "hand-off kit" in body.lower() and "sign-in.md" in body
+    warning = (REPO_ROOT / "references" / "boards" / "sign-in.md").read_text(encoding="utf-8")
+    assert "8.2" in warning and "restricted" in warning
 
 
 def test_naukri_skill_knows_apply_button_submits():

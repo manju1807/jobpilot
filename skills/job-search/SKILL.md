@@ -39,6 +39,7 @@ Delegate only when parallel specialist work helps. Handle these directly, withou
 | Add or update one application | `/jobwise:track` |
 | One outreach draft for a known contact | `/jobwise:outreach` |
 | A weekly report file | `/jobwise:weekly-review` |
+| "Apply automatically", "apply in bulk", Autopilot, safe mode on or off | `/jobwise:autopilot` |
 
 Otherwise pick a workflow from the catalogue (section 3). If the request is ambiguous, ask
 one short question (which job, which company, which goal) before starting agents.

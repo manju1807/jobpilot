@@ -146,10 +146,26 @@ def _used(day_counts, board: str) -> int:
         return 0
 
 
-def status(board_name: str) -> dict:
-    caps = paths.load_config().get("daily_caps") or {}
+def effective_caps(config: dict, autopilot: bool = False) -> dict:
+    """``daily_caps``; for Autopilot batches (``autopilot`` and run_mode autopilot) each
+    board gets the higher of it and ``autopilot_caps``. Manual applies keep ``daily_caps``."""
+    caps = config.get("daily_caps") or {}
     if not isinstance(caps, dict):
         raise ValidationError("config daily_caps must be an object such as {\"naukri\": 20}")
+    raised = config.get("autopilot_caps") or {}
+    if not autopilot or config.get("run_mode") != "autopilot" or not isinstance(raised, dict):
+        return caps
+    merged = dict(caps)
+    for board, value in raised.items():
+        try:
+            merged[board] = max(int(value), int(caps.get(board, 0)))
+        except (TypeError, ValueError):
+            continue
+    return merged
+
+
+def status(board_name: str, autopilot: bool = False) -> dict:
+    caps = effective_caps(paths.load_config(), autopilot)
     board = resolve_board(board_name, caps)
     day = today()
     used = _used(read_counts().get(day, {}), board)
@@ -173,8 +189,15 @@ def cmd_check(args) -> Result:
 
 
 def cmd_use(args) -> Result:
+    updated = record_use(args.board)
+    text = f"{updated['board']}: {updated['used']}/{updated['cap']} used today, {updated['remaining']} left."
+    return Result(data=updated, text=text)
+
+
+def record_use(board_name: str, autopilot: bool = False) -> dict:
+    """Count one submitted application against today's cap for ``board_name``."""
     with counter_lock():
-        data = status(args.board)
+        data = status(board_name, autopilot)
         counts = read_counts()
         day_counts = counts.get(data["date"]) if isinstance(counts.get(data["date"]), dict) else {}
         used = data["used"] + 1
@@ -183,5 +206,4 @@ def cmd_use(args) -> Result:
                "allowed": data["cap"] - used > 0}
     if paths.db_path().exists():
         audit.log("caps.use", data["board"], details={"date": data["date"], "used": used, "cap": data["cap"]})
-    text = f"{data['board']}: {used}/{data['cap']} used today, {updated['remaining']} left."
-    return Result(data=updated, text=text)
+    return updated

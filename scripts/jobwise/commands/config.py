@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from .. import audit, db, paths
+from ..autopilot import criteria as autopilot_criteria
 from ..cli import group_parser
 from ..output import Result, ValidationError
 
@@ -16,6 +17,7 @@ CHOICES = {
     "browser_backend": ("playwright", "chrome"),
     "apply_mode": ("plan", "assist"),
     "resume_mode": ("tailor", "fixed"),
+    "run_mode": ("safe", "autopilot"),
 }
 _REGION_RE = re.compile(r"^[a-z][a-z0-9\-]*$")
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
@@ -41,12 +43,15 @@ def parse_value(raw: str) -> Any:
         return raw
 
 
-def _check_caps(value: Any) -> str | None:
+CAP_KEYS = ("daily_caps", "autopilot_caps")
+
+
+def _check_caps(value: Any, key: str = "daily_caps") -> str | None:
     if not isinstance(value, dict) or not value:
-        return "daily_caps must be an object such as {\"naukri\": 10}"
+        return f"{key} must be an object such as {{\"naukri\": 10}}"
     for board, cap in value.items():
         if not isinstance(board, str) or not isinstance(cap, int) or isinstance(cap, bool) or cap < 0:
-            return f"daily_caps.{board} must be a whole number of 0 or more"
+            return f"{key}.{board} must be a whole number of 0 or more"
     return None
 
 
@@ -64,14 +69,16 @@ def value_problem(key: str, value: Any) -> str | None:
         ok = isinstance(value, (int, float)) and not isinstance(value, bool)
         ok = ok and MIN_THRESHOLD <= value <= MAX_THRESHOLD
         return None if ok else f"fit_threshold must be a number from {MIN_THRESHOLD} to {MAX_THRESHOLD}"
-    if key == "daily_caps":
-        return _check_caps(value)
+    if key in CAP_KEYS:
+        return _check_caps(value, key)
     if key in PATH_KEYS:
         ok = value is None or (isinstance(value, str) and value.strip())
         return None if ok else f"{key} must be a folder path or null"
     if key == "fixed_resume_id":
         ok = value is None or (isinstance(value, int) and not isinstance(value, bool) and value >= 1)
         return None if ok else "fixed_resume_id must be a resume id (1 or more) or null"
+    if key == "autopilot":
+        return autopilot_criteria.problem(value)
     if key == "session_note":
         return None if isinstance(value, bool) else "session_note must be true or false"
     if key == "schema_version":
@@ -111,6 +118,13 @@ def _fixed_mode_problem(config: dict) -> str | None:
     return None
 
 
+def _autopilot_mode_problem(config: dict) -> str | None:
+    """`run_mode` autopilot needs criteria the user finalised."""
+    if config.get("run_mode") != "autopilot" or autopilot_criteria.is_finalized(config.get("autopilot")):
+        return None
+    return "run_mode autopilot needs finalised criteria: run /jobwise:autopilot (or 'autopilot setup') first"
+
+
 def cmd_set(args) -> Result:
     head, _, rest = args.key.partition(".")
     if head in READ_ONLY_KEYS:
@@ -118,19 +132,25 @@ def cmd_set(args) -> Result:
     config = paths.load_config()
     value = parse_value(args.value)
     if rest:
-        if head != "daily_caps":
+        if head not in CAP_KEYS:
             raise ValidationError(f"unknown config key: {args.key}")
         new_value = {**config[head], rest: value}
     elif head in PATH_KEYS and isinstance(value, str) and value.strip():
         new_value = str(paths.expand(value))
     else:
         new_value = value
-    problem = value_problem(head, new_value) or _fixed_mode_problem({**config, head: new_value})
+    candidate = {**config, head: new_value}
+    problem = (value_problem(head, new_value) or _fixed_mode_problem(candidate)
+               or _autopilot_mode_problem(candidate))
     if problem:
         raise ValidationError(problem)
     old_value = config.get(head)
     updated = {**paths.read_config_file(), head: new_value}
     paths.save_config(updated)
+    if head == "run_mode" and new_value == "safe" and old_value != "safe":
+        from .autopilot import end_open_batch  # safe mode ends a running Autopilot batch
+
+        end_open_batch()
     if paths.db_path().exists():
         audit.log("config.set", head, details={"old": old_value, "new": new_value})
     return Result(data={head: new_value}, text=f"{args.key} = {json.dumps(new_value)}")

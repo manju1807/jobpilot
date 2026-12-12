@@ -52,6 +52,11 @@ test("session mode maps to the hooks package", async () => {
   assert.match(source, /session: join\("hooks", "session_note\.py"\)/);
 });
 
+test("prompt mode maps to the hooks package", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("./run-python.mjs", import.meta.url), "utf8");
+  assert.match(source, /prompt: join\("hooks", "approval_prompt\.py"\)/);
+});
+
 const DENY = JSON.stringify({
   hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "x" },
 });

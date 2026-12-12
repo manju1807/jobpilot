@@ -1,5 +1,5 @@
 {
-  "description": "Jobwise safety: ask the human before submit-like browser actions (any browser MCP) and before Gmail / Google Workspace sends, deny typing into password, OTP, PIN and card fields, deny Claude's file and shell tools (Read, Edit, Write, Grep, Glob, Bash, PowerShell) access to secret files (.env, keys, credential and browser password stores) and environment dumps, and audit browser and mail actions. See references/safety.md. SessionStart prints one read-only line on what is due (config session_note).",
+  "description": "Jobwise safety: ask the human before submit-like browser actions (any browser MCP) and before Gmail / Google Workspace sends, deny typing into password, OTP, PIN and card fields, deny Claude's file and shell tools (Read, Edit, Write, Grep, Glob, Bash, PowerShell) access to secret files (.env, keys, credential and browser password stores) and environment dumps, and audit browser and mail actions. See references/safety.md. UserPromptSubmit records an Autopilot batch approval only when the user types 'yes, apply batch N'. SessionStart prints one read-only line on what is due (config session_note).",
   "hooks": {
     "SessionStart": [
       {
@@ -9,6 +9,18 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs", "session"],
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-python.mjs", "prompt"],
             "timeout": 15
           }
         ]

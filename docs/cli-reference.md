@@ -21,6 +21,7 @@ python scripts/jobwise.py [--json] [--workspace DIR] <command> [<verb>] [options
 |---|---|
 | [`app`](#app) | track job applications |
 | [`audit`](#audit) | read or append the audit trail |
+| [`autopilot`](#autopilot) | Autopilot mode: apply on company portals after one batch approval |
 | [`backup`](#backup) | back up or restore the database |
 | [`browser`](#browser) | configure the jobwise-browser (Playwright MCP) |
 | [`caps`](#caps) | daily application caps per board |
@@ -34,6 +35,7 @@ python scripts/jobwise.py [--json] [--workspace DIR] <command> [<verb>] [options
 | [`envelope`](#envelope) | check agent result envelopes |
 | [`interview`](#interview) | schedule interviews and record debriefs |
 | [`job`](#job) | add, discover, score and research jobs |
+| [`leads`](#leads) | company hiring contacts and templated outreach |
 | [`offer`](#offer) | record job offers and compare them |
 | [`profile`](#profile) | candidate facts with provenance |
 | [`report`](#report) | weekly review reports |
@@ -163,6 +165,129 @@ jobwise audit log --action ACTION --target TARGET [--approval {user,none,n/a}] [
 | `--actor ACTOR` | user, hook, skill:<name> or agent:<name> |
 | `--result RESULT` |  |
 | `--details DETAILS` | JSON object with extra details |
+
+## autopilot
+
+Autopilot mode: apply on company portals after one batch approval
+
+### `autopilot status`
+
+show run mode, criteria, extension and the open batch
+
+```
+jobwise autopilot status
+```
+
+### `autopilot on`
+
+switch run_mode to autopilot (needs finalised criteria)
+
+```
+jobwise autopilot on
+```
+
+### `autopilot off`
+
+switch back to safe mode and end any running batch
+
+```
+jobwise autopilot off
+```
+
+### `autopilot setup`
+
+finalise the Autopilot search criteria (replaces earlier ones)
+
+```
+jobwise autopilot setup --role ROLE [--location LOCATION] [--work-mode {any,remote,hybrid,onsite}] [--min-salary MIN_SALARY] [--exclude-company EXCLUDE_COMPANY] [--batch-size BATCH_SIZE] [--board {linkedin,naukri}]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--role ROLE` | required. target role (repeat for more) |
+| `--location LOCATION` | preferred location (repeat for more) |
+| `--work-mode {any,remote,hybrid,onsite}` |  |
+| `--min-salary MIN_SALARY` | lowest yearly salary to accept, in your currency |
+| `--exclude-company EXCLUDE_COMPANY` | company to skip (repeat for more) |
+| `--batch-size BATCH_SIZE` | most applications per batch (1-50) |
+| `--board {linkedin,naukri}` | also submit on this job board after the user accepted its terms warning (repeat) |
+
+### `autopilot propose`
+
+build a batch from jobs that pass every Autopilot gate
+
+```
+jobwise autopilot propose --jobs JOBS [--apply-url JOB=URL]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--jobs JOBS` | required. comma-separated job ids, best first |
+| `--apply-url JOB=URL` | the company's application page for a job (repeat for more) |
+
+### `autopilot approve`
+
+record the user's one approval for every item in a batch
+
+```
+jobwise autopilot approve ID [--hours HOURS]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` |  |
+| `--hours HOURS` | how long the approval lasts (1-12, default 8) |
+
+### `autopilot batch`
+
+show a batch and its items (default: the open one)
+
+```
+jobwise autopilot batch [ID]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` |  |
+
+### `autopilot end`
+
+close a batch; queued items are skipped
+
+```
+jobwise autopilot end [ID]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` |  |
+
+### `autopilot start`
+
+mark a batch item in progress (the guard then knows its portal)
+
+```
+jobwise autopilot start ID [--portal-url URL]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` | item id |
+| `--portal-url URL` | the applicant-tracking system page the company site hands over to, if any |
+
+### `autopilot done`
+
+record how a batch item ended and add it to the tracker
+
+```
+jobwise autopilot done ID --result {submitted,parked,skipped,failed} [--reason REASON]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` | item id |
+| `--result {submitted,parked,skipped,failed}` | required |
+| `--reason REASON` | why it was parked, skipped or failed (required for those) |
 
 ## backup
 
@@ -631,6 +756,142 @@ jobwise job note ID --text TEXT [--kind {note,research}] [--source SOURCE]
 | `--text TEXT` | required. note text, or '-' to read stdin |
 | `--kind {note,research}` |  |
 | `--source SOURCE` | url or file the note is based on |
+
+## leads
+
+company hiring contacts and templated outreach
+
+### `leads add`
+
+import company hiring-contact records (JSON or CSV) as one run
+
+```
+jobwise leads add --file FILE [--source SOURCE]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--file FILE` | required. a .json or .csv file, or - for JSON on stdin |
+| `--source SOURCE` | what was searched, e.g. 'backend engineer Bengaluru' |
+
+### `leads runs`
+
+list import runs, newest first
+
+```
+jobwise leads runs [--limit LIMIT]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--limit LIMIT` |  |
+
+### `leads list`
+
+list saved contacts with company details
+
+```
+jobwise leads list [--run RUN] [--new] [--status {active,opted_out,bounced}]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--run RUN` | only contacts this run added |
+| `--new` | only contacts the latest run added |
+| `--status {active,opted_out,bounced}` |  |
+
+### `leads export`
+
+write the records a run added (default: latest) as csv or xlsx
+
+```
+jobwise leads export [--run RUN] [--since SINCE] [--format {csv,xlsx}] [--out PATH]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--run RUN` | records this run added |
+| `--since SINCE` | records added on or after this date (YYYY-MM-DD) |
+| `--format {csv,xlsx}` |  |
+| `--out PATH` | target file (default: <workspace>/exports/leads-...) |
+
+### `leads draft`
+
+render one personalised message per eligible contact
+
+```
+jobwise leads draft --template TEMPLATE [--limit LIMIT] [--role ROLE] [--subject SUBJECT] [--candidate-name CANDIDATE_NAME] [--sender-line SENDER_LINE]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--template TEMPLATE` | required. UTF-8 text file; must use {company} |
+| `--limit LIMIT` | most messages (1-50, default 20) |
+| `--role ROLE` | fills {role} (default: the company's hiring_roles) |
+| `--subject SUBJECT` | subject template (default: the template's Subject: line) |
+| `--candidate-name CANDIDATE_NAME` | fills {candidate_name} (default: profile identity.name) |
+| `--sender-line SENDER_LINE` | fills {sender_line}, e.g. a signature line |
+
+### `leads batch`
+
+show an outreach batch and its messages (default: latest)
+
+```
+jobwise leads batch [ID]
+```
+
+| Argument | Meaning |
+|---|---|
+| `id` |  |
+
+### `leads sent`
+
+record messages the user sent themselves
+
+```
+jobwise leads sent MESSAGE_ID
+```
+
+| Argument | Meaning |
+|---|---|
+| `ids` |  |
+
+### `leads skip`
+
+drop drafted messages the user will not send
+
+```
+jobwise leads skip MESSAGE_ID [--reason REASON]
+```
+
+| Argument | Meaning |
+|---|---|
+| `ids` |  |
+| `--reason REASON` |  |
+
+### `leads optout`
+
+the company asked not to be contacted: never write again
+
+```
+jobwise leads optout CONTACT
+```
+
+| Argument | Meaning |
+|---|---|
+| `contact` | contact id or email address |
+
+### `leads bounced`
+
+the address bounced: never write to it again
+
+```
+jobwise leads bounced CONTACT
+```
+
+| Argument | Meaning |
+|---|---|
+| `contact` | contact id or email address |
 
 ## offer
 

@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: Checks a Jobwise installation - Python, uv, Node.js and npx, the workspace folder, database migrations, config and daily caps, the autofill extension path and the browser config - and explains how to fix each problem. Use when the user runs /jobwise:doctor, when a Jobwise command fails unexpectedly, or after installing or moving Jobwise.
+description: Checks a Jobwise installation - Python, uv, Node.js and npx, the workspace folder, database migrations, config and daily caps, the autofill extension path, the browser config and whether the browser's Playwright MCP and Chromium are installed - and explains how to fix each problem. Use when the user runs /jobwise:doctor, when a Jobwise command fails unexpectedly, or after installing or moving Jobwise.
 disable-model-invocation: true
 ---
 
@@ -37,11 +37,17 @@ Each check has `name`, `status` (`ok`, `warn`, `fail` or `skip`), `detail` and `
 | `python` | everything | Install Python 3.10+ |
 | `uv` | optional xlsx, PDF and docx support | `pip install uv` |
 | `node`, `npx` | the `jobwise-browser` only | Install Node.js 18+ |
+| `playwright`, `chromium` | the `jobwise-browser`: the pinned `@playwright/mcp` package and its Chromium build | The `npx ...` command in `fix` (needs internet) |
 | `workspace` | everything | Run /jobwise:setup |
 | `database` | everything | Run `init` (also applies pending migrations) |
 | `config`, `caps` | settings and daily caps | `config set <key> <value>` |
 | `extension` | autofill extension (optional) | Run /jobwise:add-extension |
 | `browser` | browser config (optional) | Created on first browser start |
+
+If `playwright` is `skip` because of the Microsoft Store Python, run the probe it names
+yourself (`node ".../integrations/browser/probe.mjs"`) and report from its JSON: `cached`
+null means the package is not downloaded; `chromium_installed` without `chromium_wanted`
+means Chromium must be installed with the `playwright` version it reports.
 
 ## Fixing
 

@@ -70,11 +70,16 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     "extension_path": None,
     "browser_backend": "playwright",
     "daily_caps": {"naukri": 10, "linkedin": 5, "ats": 15},
+    # Used while run_mode is autopilot: each board gets the higher of this and daily_caps.
+    "autopilot_caps": {"naukri": 25, "linkedin": 15, "ats": 40},
     "fit_threshold": 4.0,
     "apply_mode": "plan",
     "resume_mode": "tailor",
     "fixed_resume_id": None,
     "session_note": True,
+    # Run mode: "safe" (every submit is the user's) or "autopilot" (one approval per batch).
+    "run_mode": "safe",
+    "autopilot": None,
     "schema_version": None,
 }
 

@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .. import __version__, audit, db, deps, paths
+from .. import __version__, audit, db, deps, paths, playwright_env
 from ..output import Result, UsageError, ValidationError, say
 from . import config as config_cmd
 
@@ -291,10 +291,40 @@ def check_browser_config() -> dict:
     return _check("browser", "ok", str(path))
 
 
+def check_playwright() -> list[dict]:
+    """The jobwise-browser's Playwright MCP package and the Chromium build it drives."""
+    found = playwright_env.probe()
+    if found is None:
+        return [_check("playwright", "skip", "not checked: needs Node.js (see the node check)",
+                       "Install Node.js 18+, then run doctor again.")]
+    spec = found.get("package") or "@playwright/mcp"
+    if playwright_env.sandboxed_python() and not (found.get("cached") and found.get("chromium_installed")):
+        return [_check("playwright", "skip", "not visible from the Microsoft Store Python (it sees a private "
+                       "AppData folder)", f"Check from a terminal: {playwright_env.probe_command()}")]
+    other = playwright_env.claude_playwright_plugin()
+    note = f"; Claude Code plugin {other} is also installed (Jobwise uses its own jobwise-browser)" if other else ""
+    if found.get("cached"):
+        mcp = _check("playwright", "ok", f"{spec} in {found['cached']}{note}")
+    else:
+        mcp = _check("playwright", "warn", f"{spec} is not downloaded yet{note}",
+                     f"Run 'npx -y {spec} --version' once with internet access, or start the jobwise-browser.")
+    wanted, have = found.get("chromium_wanted"), found.get("chromium_installed") or []
+    where = found.get("browsers_dir")
+    fix = f"Run 'npx -y playwright@{found.get('playwright') or 'latest'} install chromium'."
+    if have and (not wanted or wanted in have):
+        chromium = _check("chromium", "ok", f"chromium-{wanted or have[-1]} in {where}")
+    elif have:
+        chromium = _check("chromium", "warn", f"{where} has chromium-{have[-1]}, the browser needs chromium-{wanted}",
+                          fix)
+    else:
+        chromium = _check("chromium", "warn", f"no Playwright Chromium in {where}", fix)
+    return [mcp, chromium]
+
+
 def run_checks() -> list[dict]:
     return [
-        check_python(), check_uv(), check_readers(), check_tex(), *check_node(), check_workspace(), check_database(),
-        *check_config(), check_extension(), check_browser_config(),
+        check_python(), check_uv(), check_readers(), check_tex(), *check_node(), *check_playwright(),
+        check_workspace(), check_database(), *check_config(), check_extension(), check_browser_config(),
     ]
 
 

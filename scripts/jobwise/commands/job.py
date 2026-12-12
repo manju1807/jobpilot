@@ -550,7 +550,7 @@ def _has_application(conn: sqlite3.Connection, job_id: int) -> bool:
     return bool(db.query("SELECT 1 FROM applications WHERE job_id = ? LIMIT 1", (job_id,), conn=conn))
 
 
-REPOINT_TABLES = ("outreach", "resumes")
+REPOINT_TABLES = ("outreach", "resumes", "autopilot_items")
 
 
 def _merge(conn: sqlite3.Connection, keep: dict, dup: dict) -> list[tuple[int, str]]:
